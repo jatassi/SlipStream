@@ -4,6 +4,7 @@ import { seedingOf } from "../test/torrents";
 import {
   endlessSentence,
   goalSentence,
+  lanesOf,
   marginSentence,
   ruleSentence,
   seedLine,
@@ -79,4 +80,9 @@ test("each seeding state reads its facts in sentences", () => {
       expect(all, state).toContain(fact);
     }
   }
+});
+
+test("the seeding-time lane rounds time seeded down, so 3 days 23 h 30 min of 4 days reads short", () => {
+  const [, time] = lanesOf(seedingOf({ time: { value: 4 * day - 1800, rule: 4 * day } }));
+  expect([time.words(time.value), time.words(time.rule ?? 0)]).toEqual(["3 days 23 h", "4 days"]);
 });

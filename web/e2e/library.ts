@@ -96,9 +96,12 @@ export async function readToast(page: Page, says: string | RegExp) {
   await toast.getByRole("button", { name: "Dismiss" }).click();
 }
 
+// A card mounts its pick box once a pointer reaches it.
 export async function pick(page: Page, ...labels: string[]) {
   for (const label of labels) {
-    // oxlint-disable-next-line no-await-in-loop -- each pick is a click after the last
+    // oxlint-disable-next-line no-await-in-loop -- each pick is a hover and a click after the last
+    await page.getByRole("main").getByRole("link", { name: label, exact: true }).hover();
+    // oxlint-disable-next-line no-await-in-loop -- each pick is a hover and a click after the last
     await page.getByRole("checkbox", { name: `Select ${label}` }).click();
   }
 }

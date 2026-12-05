@@ -173,14 +173,14 @@ export const SetWorksProfileQueryParams = zod.object({
     .min(setWorksProfileQueryConfirmMin)
     .exactOptional()
     .describe(
-      "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+      "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
     ),
   confirmMade: zod
     .int()
     .min(setWorksProfileQueryConfirmMadeMin)
     .exactOptional()
     .describe(
-      "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+      "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
     ),
 });
 

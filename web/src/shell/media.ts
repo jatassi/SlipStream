@@ -20,3 +20,6 @@ export const diagramQuery = "(min-width: 1000px)";
 
 /** Wide enough for the status sentence's totals and the top bar's rates, which hide at 1360px and below. */
 export const wideDesktopQuery = "(min-width: 1361px)";
+
+/** A touch screen, which has no hover to show what a pointer's hover shows. */
+export const coarsePointerQuery = "(pointer: coarse)";

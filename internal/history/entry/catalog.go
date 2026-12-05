@@ -37,11 +37,89 @@ func (c *Catalog) Register(owner string, rows []Entry) {
 	}
 }
 
-// Seal ends registration.
+// Seal ends registration. It panics on a Hearing that sets other than
+// exactly one of Label, Shares and BellOnly, sets On without Label, or
+// shares a kind that isn't a switch.
 func (c *Catalog) Seal() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	for _, e := range c.rows {
+		h, ok := e.Heard()
+		if !ok {
+			continue
+		}
+		kind := e.Declared().Kind
+		if !h.valid() {
+			panic(fmt.Sprintf("entry: %s's Hearing %+v needs exactly one of Label, Shares and BellOnly, and On only with Label", kind, h))
+		}
+		if h.Shares == "" {
+			continue
+		}
+		if !slices.ContainsFunc(c.rows, func(r Entry) bool {
+			shared, ok := r.Heard()
+			return ok && shared.Label != "" && r.Declared().Kind == h.Shares
+		}) {
+			panic(fmt.Sprintf("entry: %s shares %s, which isn't a Member switch", kind, h.Shares))
+		}
+	}
 	c.sealed = true
+}
+
+// Heard is how a Member hears k, false for none.
+func (c *Catalog) Heard(k Kind) (Hearing, bool) {
+	e, ok := c.row(k)
+	if !ok {
+		return Hearing{}, false
+	}
+	return e.Heard()
+}
+
+// Switches is every Member switch, in registration order.
+func (c *Catalog) Switches() []Switch {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	var out []Switch
+	for _, e := range c.rows {
+		if h, ok := e.Heard(); ok && h.Label != "" {
+			out = append(out, Switch{Kind: e.Declared().Kind, Label: h.Label, On: h.On, Kinds: []Kind{e.Declared().Kind}})
+		}
+	}
+	for _, e := range c.rows {
+		if h, ok := e.Heard(); ok && h.Shares != "" {
+			i := slices.IndexFunc(out, func(s Switch) bool { return s.Kind == h.Shares })
+			out[i].Kinds = append(out[i].Kinds, e.Declared().Kind)
+		}
+	}
+	return out
+}
+
+// Turned is the stored kinds of the switches on. A kind in on that isn't a
+// switch is an *UnknownSwitchError.
+func (c *Catalog) Turned(on []Kind) ([]Kind, error) {
+	switches := c.Switches()
+	for _, k := range on {
+		if !slices.ContainsFunc(switches, func(s Switch) bool { return s.Kind == k }) {
+			return nil, &UnknownSwitchError{Kind: k}
+		}
+	}
+	var out []Kind
+	for _, s := range switches {
+		if slices.Contains(on, s.Kind) {
+			out = append(out, s.Kinds...)
+		}
+	}
+	return out, nil
+}
+
+// SwitchesOf is the switches whose kind events holds.
+func (c *Catalog) SwitchesOf(events []Kind) []Kind {
+	var out []Kind
+	for _, s := range c.Switches() {
+		if slices.Contains(events, s.Kind) {
+			out = append(out, s.Kind)
+		}
+	}
+	return out
 }
 
 // Specs is every registered kind, in registration order.

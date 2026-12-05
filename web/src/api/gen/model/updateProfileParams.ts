@@ -2,7 +2,7 @@ import type { UpdateProfileUnwanted } from "./updateProfileUnwanted.ts";
 
 export type UpdateProfileParams = {
   /**
-   * The deleted subtitle count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed
+   * The deleted subtitle count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed
    * @minimum 0
    */
   confirmSubtitles?: number;
@@ -15,12 +15,12 @@ export type UpdateProfileParams = {
    */
   unwanted?: UpdateProfileUnwanted;
   /**
-   * The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed
+   * The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed
    * @minimum 0
    */
   confirm?: number;
   /**
-   * The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed
+   * The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed
    * @minimum 0
    */
   confirmMade?: number;

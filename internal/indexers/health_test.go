@@ -135,6 +135,7 @@ func TestEachStopRaisesOneFailThatNamesItsFixAndLinksToIt(t *testing.T) {
 		{&searching.Stopped{Cause: searching.CookieExpired}, "Fixture Site no longer accepts the browser cookie. Paste a new one on the Indexer.", false},
 		{&searching.Stopped{Cause: searching.DefinitionUnloadable}, "SlipStream can't load Fixture Site's definition. Replace it with a fixed custom definition, or wait for the next catalog refresh.", false},
 		{&searching.Stopped{Cause: searching.AccountRefused, Text: "Account suspended"}, "Fixture Site refused the API key and responded 'Account suspended'. Check the account, then test the Indexer.", false},
+		{&searching.Stopped{Cause: searching.AccountRefused}, "Fixture Site refused the API key. Check the account, then test the Indexer.", false},
 		{&searching.Stopped{Cause: searching.RequestRejected, Text: "Incorrect parameter"}, "Fixture Site refused a search and responded 'Incorrect parameter'. Test the Indexer once the site fixes the problem.", false},
 	}
 	for _, c := range cases {

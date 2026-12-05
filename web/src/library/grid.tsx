@@ -7,6 +7,7 @@ import { type CellHandlers, type Picking, useBrowsing } from "./picking";
 import { PosterCard } from "./poster-card";
 import type { PosterSize } from "./view";
 import { useWidth } from "./window-list";
+import { coarsePointerQuery, useMedia } from "../shell/media";
 import { usePageScrollMargin, usePageVirtualizer } from "../shell/page-scroll";
 
 const narrowest: { readonly [S in PosterSize]: number } = { small: 120, medium: 160, large: 240 };
@@ -46,6 +47,7 @@ function Row({
   tabbable: string | undefined;
   handlers: CellHandlers;
 }) {
+  const touch = useMedia(coarsePointerQuery);
   if (row.kind === "section") {
     return (
       <h2 className="flex items-baseline gap-2 pt-4 pb-3 text-body font-title text-text">
@@ -68,6 +70,7 @@ function Row({
               picked={picking.has(id)}
               selecting={picking.selecting}
               tabbable={tabbable === id}
+              touch={touch}
               handlers={handlers}
               onPick={picking.toggle}
             />

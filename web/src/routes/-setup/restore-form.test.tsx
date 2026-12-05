@@ -27,6 +27,8 @@ const summary: RestoreSummary = {
     { id: seedboxId, name: "vps-relay" },
   ],
   newMachine: true,
+  address: "slipstream.example.com",
+  copiesOn: ["vps-relay"],
 };
 
 type Answers = {
@@ -95,10 +97,8 @@ async function uploadAndOpen(passphrase = "acid bench cobra") {
   await userEvent.click(page.getByRole("button", { name: "Open the Backup" }));
 }
 
-test("a restore uploads the file, opens it, confirms the old Controller is off and signs in after the restart", async () => {
-  const server = restoring();
-  const { router } = await openRestore(server);
-  await uploadAndOpen();
+/** The summary of the new machine's Backup: when and by what, the PIN, its address and its later copies. */
+async function expectSummary() {
   await expect
     .element(
       page.getByText(
@@ -113,6 +113,27 @@ test("a restore uploads the file, opens it, confirms the old Controller is off a
       ),
     )
     .toBeVisible();
+  await expect
+    .element(
+      page.getByText(
+        "In this Backup, SlipStream's address is slipstream.example.com, and passkeys work only there. Sign in with your PIN, then add a passkey for this address.",
+      ),
+    )
+    .toBeVisible();
+  await expect
+    .element(
+      page.getByText(
+        `Copies taken ${saidInRestore(summary.takenAt, "after")} stay on vps-relay and aren't listed. Delete them by hand if you don't need them.`,
+      ),
+    )
+    .toBeVisible();
+}
+
+test("a restore uploads the file, opens it, warns of its address and later copies, confirms the old Controller is off and signs in after the restart", async () => {
+  const server = restoring();
+  const { router } = await openRestore(server);
+  await uploadAndOpen();
+  await expectSummary();
   const restore = page.getByRole("button", { name: "Restore", exact: true });
   await expect.element(restore).toBeDisabled();
   await userEvent.click(

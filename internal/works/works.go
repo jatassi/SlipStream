@@ -134,7 +134,7 @@ func (pinRefused) Is(target error) bool { return target == ErrRefused }
 type SourceError struct {
 	// Source names the provider in words, such as "TMDB".
 	Source string
-	// Until is when a rate-limited source takes calls again.
+	// Until is when a rate-limited source accepts requests again.
 	Until time.Time
 	Words string
 	Err   error

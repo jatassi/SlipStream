@@ -3,6 +3,7 @@ import { page } from "vitest/browser";
 
 import { frames } from "../test/frames";
 import { renderKit } from "../test/render-kit";
+import { BulkBar } from "./bulk-bar";
 import { dismissToast, toast } from "./toast";
 import { Toasts } from "./toasts";
 
@@ -55,4 +56,31 @@ test("a toast with an action stays until it is acted on", async () => {
     .element()
     .dispatchEvent(new MouseEvent("click", { bubbles: true }));
   expect(onClick).toHaveBeenCalledOnce();
+});
+
+test("a toast rises above a bulk bar stuck to the bottom of the view", async () => {
+  renderKit(
+    <>
+      <div className="fixed inset-0 overflow-y-auto">
+        <div className="h-[3000px]" />
+        <BulkBar
+          of="Works"
+          summary="3 films selected"
+          actions={[]}
+          onSelectAll={() => {}}
+          onDone={() => {}}
+        />
+      </div>
+      <Toasts />
+    </>,
+  );
+  show("Search started");
+  await frames(40);
+
+  const bar = page
+    .getByRole("toolbar", { name: "Selected Works" })
+    .element()
+    .getBoundingClientRect();
+  const message = notifications().getByText("Search started").element().getBoundingClientRect();
+  expect(message.bottom).toBeLessThanOrEqual(bar.top);
 });

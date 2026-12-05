@@ -1,3 +1,4 @@
+import type { MediaserversChangeProblem } from "./mediaserversChangeProblem.ts";
 import type { MediaserversChangeViewKind } from "./mediaserversChangeViewKind.ts";
 import type { MediaserversChangeViewLostItem } from "./mediaserversChangeViewLostItem.ts";
 import type { MediaserversChangeViewResult } from "./mediaserversChangeViewResult.ts";
@@ -16,6 +17,8 @@ export interface MediaserversChangeView {
   lost: MediaserversChangeViewLostItem[];
   /** The file's path in its root; empty for a whole library */
   path: string;
+  /** Why the last attempt failed; absent once a step succeeds */
+  problem?: MediaserversChangeProblem;
   /** Set once sent */
   result?: MediaserversChangeViewResult;
   sentAt?: string;

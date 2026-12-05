@@ -84,6 +84,7 @@ func New(t *testing.T, opts ...Option) *World {
 	}
 	w := &World{streams: map[string]*stream{}}
 	w.sim = sim.Launch(t, s, sim.WithWalk(), sim.Edit(func(name string, e *node.Env) {
+		e.Environ = append(e.Environ, publicEnv)
 		if name == controller {
 			e.Test.BeforeRequestsPass = w.beforePass
 			w.schemas = append(node.LibrarySchemas(e.Types), e.Test.Library...)
@@ -294,6 +295,40 @@ func (w *World) DeleteAccount(t *testing.T, p Person) {
 	if a := w.Keyed(t, http.MethodDelete, "/api/v1/accounts/"+p.Account, nil); a.Status != http.StatusNoContent {
 		t.Fatalf("deleting %s = %d %s, want 204", p.Name, a.Status, a.Body)
 	}
+}
+
+// Disable disables p's Account as the run's Admin.
+func (w *World) Disable(t *testing.T, p Person) {
+	t.Helper()
+	if a := w.Keyed(t, http.MethodPatch, "/api/v1/accounts/"+p.Account, map[string]bool{"disabled": true}); a.Status != http.StatusOK {
+		t.Fatalf("disabling %s = %d %s, want 200", p.Name, a.Status, a.Body)
+	}
+}
+
+// FollowAs has p follow Request id.
+func (w *World) FollowAs(t *testing.T, p Person, id string) {
+	t.Helper()
+	if a := w.Call(t, p, http.MethodPut, "/api/v1/account/requests/"+id+"/following", nil); a.Status != http.StatusNoContent {
+		t.Fatalf("%s following %s = %d %s, want 204", p.Name, id, a.Status, a.Body)
+	}
+}
+
+// Notification is one row of a Member's notifications list.
+type Notification struct {
+	Seq   int64   `json:"seq"`
+	Event string  `json:"event"`
+	Title string  `json:"title"`
+	Line  string  `json:"line"`
+	Link  *string `json:"link"`
+}
+
+// Notifications is the newest 100 rows of as's notifications list, newest
+// first.
+func (w *World) Notifications(t *testing.T, as Person) []Notification {
+	t.Helper()
+	return Decode[struct {
+		Rows []Notification `json:"rows"`
+	}](t, w.Call(t, as, http.MethodGet, "/api/v1/account/notifications?limit=100", nil), http.StatusOK).Rows
 }
 
 // History is the kind of each History entry, newest first.

@@ -49,13 +49,6 @@ func Routes(r *api.Router, n Owner) {
 	}, getMemberWork(n))
 
 	api.Register(o, api.Account, api.Op{
-		ID: "setMyRequestEmails", Method: http.MethodPut, Path: "/account/requests/emails",
-		Summary: "Choose whether you get an email when something is ready to watch",
-		Status:  http.StatusNoContent,
-		Fenced:  true,
-	}, setMyRequestEmails(n))
-
-	api.Register(o, api.Account, api.Op{
 		ID: "makeRequest", Method: http.MethodPost, Path: "/account/requests",
 		Summary: "Request a Work, or some of its levels and Items",
 		Status:  http.StatusCreated,

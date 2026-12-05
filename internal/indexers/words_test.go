@@ -79,6 +79,10 @@ func TestStatusWords(t *testing.T) {
 			"Stopped because TorrentLeech refused the API key and responded 'Account suspended'.", "Check the account, then test the Indexer.",
 		},
 		{
+			"account with no words", stop(searching.AccountRefused, ""),
+			"Stopped because TorrentLeech refused the API key.", "Check the account, then test the Indexer.",
+		},
+		{
 			"request", stop(searching.RequestRejected, "Incorrect parameter"),
 			"Stopped because TorrentLeech refused a search and responded 'Incorrect parameter'.", "Test the Indexer once the site fixes the problem.",
 		},

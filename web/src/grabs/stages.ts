@@ -1,4 +1,5 @@
 import type { GrabsFailure, GrabsFailureStage, GrabsGrab, GrabsGrabStage } from "../api/gen/model";
+import type { State } from "../torrents/model";
 import type { StatusMark } from "../ui/state-marks";
 import type { Stage, TrackProgress } from "../ui/stage-track";
 
@@ -9,6 +10,10 @@ export const stageWord = {
   imported: "Imported",
   failed: "Failed",
 } as const satisfies Record<GrabsGrabStage, string>;
+
+/** A Grab's stage word, Paused while its Torrent is paused mid-download. */
+export const stageWordOf = (grab: GrabsGrab, torrent: State | undefined): string =>
+  grab.stage === "downloading" && torrent === "paused" ? "Paused" : stageWord[grab.stage];
 
 /** A finished Grab's quiet mark, in place of a track whose work is done. */
 export const importedMark: StatusMark = {

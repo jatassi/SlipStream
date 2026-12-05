@@ -27,10 +27,11 @@ func (m *Model) Script(node string) (script.File, error) {
 	if n.site.WAN != "none" {
 		f.Gateway = netip.AddrFrom4([4]byte{192, 168, n.site.index + 1, 1})
 	}
+	f.Gateway6 = n.site.router6()
 	if n.tunnel {
 		tun := netip.PrefixFrom(netip.AddrFrom4([4]byte{10, 64, 0, n.index + 2}), 32)
 		f.Interfaces = append(f.Interfaces, script.Interface{Name: "wg0", Tunnel: true, Addresses: []script.Address{{Prefix: tun}}})
-		f.Egress, f.Gateway = "wg0", netip.Addr{}
+		f.Egress, f.Gateway, f.Gateway6 = "wg0", netip.Addr{}, netip.Addr{}
 	}
 	for _, r := range n.firewall {
 		rule := script.Rule{Family: script.Family(r.Family), Policy: script.Policy(r.Policy)}

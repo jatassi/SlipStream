@@ -25,7 +25,7 @@ const cellOf = (targetId: string) => ({
 const sheet = () => manualSheet(filmPlan);
 const main = () => page.getByRole("main");
 
-test("a filled cell has Manual search beside it and in its Details, and Details closes as the sheet opens", async () => {
+test("a filled cell has Manual search beside it and in its Details, no Search there or in the hero, and Details closes as the sheet opens", async () => {
   const { manual } = open(filled);
   await expect
     .element(main().getByRole("button", { name: "Manual search for 1080p, Any cut" }))
@@ -33,6 +33,7 @@ test("a filled cell has Manual search beside it and in its Details, and Details 
   expect(
     main().getByRole("button", { name: "Search for 1080p, Any cut", exact: true }).elements(),
   ).toHaveLength(0);
+  expect(main().getByRole("button", { name: "Search", exact: true }).elements()).toHaveLength(0);
 
   await userEvent.click(main().getByRole("button", { name: "Details of 1080p" }));
   const details = page.getByRole("dialog", { name: "Details of 1080p" });
@@ -55,10 +56,13 @@ test("an upgrade under Needs you opens Manual search on its Items", async () => 
   await expect.poll(() => manual.started).toEqual([{ itemIds: [orchardItemId] }]);
 });
 
-test("on a phone a filled cell's menu holds Manual search alone", async () => {
+test("on a phone a filled cell's menu holds Manual search alone, behind an actions trigger", async () => {
   await asPhone();
   const { manual } = open(filled);
-  await userEvent.click(main().getByRole("button", { name: "Search for 1080p, Any cut" }));
+  expect(main().getByRole("button", { name: "Search for 1080p, Any cut" }).elements()).toHaveLength(
+    0,
+  );
+  await userEvent.click(main().getByRole("button", { name: "Actions for 1080p, Any cut" }));
   const actions = page.getByRole("menu", { name: "Actions for 1080p, Any cut" });
   await expect.element(actions.getByRole("menuitem", { name: "Manual search" })).toBeVisible();
   expect(actions.getByRole("menuitem", { name: "Search", exact: true }).elements()).toHaveLength(0);

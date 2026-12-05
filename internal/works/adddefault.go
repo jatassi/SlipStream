@@ -142,13 +142,13 @@ func AddDefaultsIn(ctx context.Context, r storage.Reader[file], t TypeID) (AddDe
 	return defaultsOf(row), err
 }
 
-// RememberIn makes each choice m gives t's add default in tx. A choice
-// that already holds stays as stored, so remembering a default keeps it a
-// default.
-func RememberIn(ctx context.Context, tx *storage.Tx[file], t TypeID, m Remembering) error {
+// RememberIn makes each choice m gives t's add default in tx, and reports
+// whether one moved. A choice that already holds stays as stored, so
+// remembering a default keeps it a default.
+func RememberIn(ctx context.Context, tx *storage.Tx[file], t TypeID, m Remembering) (bool, error) {
 	row, err := storedAddDefault(ctx, tx, t)
 	if err != nil {
-		return err
+		return false, err
 	}
 	was, put := defaultsOf(row), row
 	if p := m.Preset; p != nil && *p != was.Monitor.Preset {
@@ -164,9 +164,9 @@ func RememberIn(ctx context.Context, tx *storage.Tx[file], t TypeID, m Rememberi
 		put.Search = new(string(*sc))
 	}
 	if put == row {
-		return nil
+		return false, nil
 	}
-	return db.New(tx).PutAddDefault(ctx, db.PutAddDefaultParams(put))
+	return true, db.New(tx).PutAddDefault(ctx, db.PutAddDefaultParams(put))
 }
 
 // addSetting is one of the core's add settings for a type, kept in its

@@ -2521,6 +2521,10 @@
             "$ref": "#/components/schemas/DownloadclientsDownloadsVolume",
             "description": "The downloads folder's volume as last sampled, absent until the first sample"
           },
+          "draining": {
+            "description": "The Node is draining Downloading: its Torrents finish, and it takes no new Grabs",
+            "type": "boolean"
+          },
           "externals": {
             "description": "The Node's external clients, by name",
             "items": {
@@ -2574,6 +2578,7 @@
           "grabsTo",
           "externals",
           "inStep",
+          "draining",
           "limits",
           "totals",
           "torrents",
@@ -5169,18 +5174,6 @@
         },
         "required": [
           "email"
-        ],
-        "type": "object"
-      },
-      "EmailsInputBody": {
-        "additionalProperties": false,
-        "properties": {
-          "on": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "on"
         ],
         "type": "object"
       },
@@ -8896,7 +8889,6 @@
               "goal_met",
               "no_video_file",
               "probe_failed",
-              "fills_nothing",
               "name_taken",
               "name_too_long",
               "transfer_failed",
@@ -8983,7 +8975,6 @@
               "goal_met",
               "no_video_file",
               "probe_failed",
-              "fills_nothing",
               "name_taken",
               "name_too_long",
               "transfer_failed",
@@ -12647,6 +12638,10 @@
         "additionalProperties": false,
         "type": "object"
       },
+      "HistoryCleared": {
+        "additionalProperties": false,
+        "type": "object"
+      },
       "HistoryFile": {
         "additionalProperties": false,
         "properties": {
@@ -13889,6 +13884,10 @@
             },
             "type": "array"
           },
+          "mail": {
+            "description": "Mail is set up, so Joining offers the email row",
+            "type": "boolean"
+          },
           "mediaServers": {
             "description": "Signup links only: the Media Servers the link offers that are still shown to Members. Absent on Reset and email links",
             "items": {
@@ -13921,7 +13920,8 @@
           "state",
           "email",
           "serverName",
-          "expiresAt"
+          "expiresAt",
+          "mail"
         ],
         "type": "object"
       },
@@ -18109,6 +18109,29 @@
         },
         "type": "object"
       },
+      "MediaserversChangeProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "description": "The server's own message or the transport error",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "unreachable",
+              "refused",
+              "other_server",
+              "unsupported",
+              "failed"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
       "MediaserversChangeView": {
         "additionalProperties": false,
         "properties": {
@@ -18159,6 +18182,10 @@
           "path": {
             "description": "The file's path in its root; empty for a whole library",
             "type": "string"
+          },
+          "problem": {
+            "$ref": "#/components/schemas/MediaserversChangeProblem",
+            "description": "Why the last attempt failed; absent once a step succeeds"
           },
           "result": {
             "description": "Set once sent",
@@ -18243,13 +18270,27 @@
             },
             "type": "array"
           },
+          "failing": {
+            "description": "The server's unsent changes whose last attempt failed, across every page",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
           "next": {
             "description": "The cursor of the next page; absent on the last",
             "type": "string"
+          },
+          "waiting": {
+            "description": "The server's unsent changes that aren't failing, across every page",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
           }
         },
         "required": [
-          "changes"
+          "changes",
+          "waiting",
+          "failing"
         ],
         "type": "object"
       },
@@ -19995,7 +20036,7 @@
             "type": "boolean"
           },
           "until": {
-            "description": "When a provider that is rate limiting SlipStream, or whose daily request limit is used up, takes calls again",
+            "description": "When a provider that is rate limiting SlipStream, or whose daily request limit is used up, accepts requests again",
             "format": "date-time",
             "type": [
               "string",
@@ -23854,6 +23895,336 @@
         ],
         "type": "object"
       },
+      "NotificationsMemberSwitch": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "on": {
+            "description": "On for a new Email and a new connection",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "label",
+          "on"
+        ],
+        "type": "object"
+      },
+      "NotificationsMine": {
+        "additionalProperties": false,
+        "properties": {
+          "connections": {
+            "description": "By name",
+            "items": {
+              "$ref": "#/components/schemas/NotificationsMyConnection"
+            },
+            "type": "array"
+          },
+          "email": {
+            "$ref": "#/components/schemas/NotificationsMyEmail"
+          },
+          "mailSetUp": {
+            "type": "boolean"
+          },
+          "switches": {
+            "description": "In the order Your Account shows them",
+            "items": {
+              "$ref": "#/components/schemas/NotificationsMemberSwitch"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "mailSetUp",
+          "switches",
+          "email",
+          "connections"
+        ],
+        "type": "object"
+      },
+      "NotificationsMyChanged": {
+        "additionalProperties": false,
+        "properties": {
+          "connections": {
+            "type": "boolean"
+          },
+          "feed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "feed",
+          "connections"
+        ],
+        "type": "object"
+      },
+      "NotificationsMyConnection": {
+        "additionalProperties": false,
+        "properties": {
+          "events": {
+            "description": "The switches it has on",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "on": {
+            "type": "boolean"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "sealed": {
+            "description": "The secret fields that have a value. Secrets are never returned",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "shown": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "A part of a secret value that is safe to show, such as a webhook URL's host",
+            "type": "object"
+          },
+          "status": {
+            "$ref": "#/components/schemas/NotificationsStatus"
+          },
+          "values": {
+            "additionalProperties": {},
+            "description": "The provider's settings that aren't secret",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "provider",
+          "on",
+          "events",
+          "values",
+          "sealed",
+          "shown",
+          "status"
+        ],
+        "type": "object"
+      },
+      "NotificationsMyDraftBody": {
+        "additionalProperties": false,
+        "properties": {
+          "events": {
+            "description": "Switches; left out, every switch that starts on",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "name": {
+            "maxLength": 100,
+            "type": "string"
+          },
+          "on": {
+            "type": "boolean"
+          },
+          "provider": {
+            "description": "One of the ids listMyNotificationProviders lists",
+            "type": "string"
+          },
+          "secrets": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The secret settings by key. Write-only",
+            "type": "object"
+          },
+          "values": {
+            "additionalProperties": {},
+            "description": "The provider's settings that aren't secret, by key",
+            "type": "object"
+          }
+        },
+        "required": [
+          "name",
+          "provider"
+        ],
+        "type": "object"
+      },
+      "NotificationsMyEditBody": {
+        "additionalProperties": false,
+        "properties": {
+          "events": {
+            "description": "Switches",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "on": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "secrets": {
+            "additionalProperties": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "description": "A secret to replace. Left out or empty keeps it; null removes an optional one. Write-only",
+            "type": "object"
+          },
+          "values": {
+            "additionalProperties": {},
+            "description": "Settings to change, by key; the others keep their values",
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "NotificationsMyEmail": {
+        "additionalProperties": false,
+        "properties": {
+          "events": {
+            "description": "The switches it has on",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/NotificationsStatus"
+          }
+        },
+        "required": [
+          "events",
+          "status"
+        ],
+        "type": "object"
+      },
+      "NotificationsMyEmailBody": {
+        "additionalProperties": false,
+        "properties": {
+          "events": {
+            "description": "The switches to turn on",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "events"
+        ],
+        "type": "object"
+      },
+      "NotificationsMyFeed": {
+        "additionalProperties": false,
+        "properties": {
+          "before": {
+            "description": "The cursor for the next page; null at the end",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "keptFor": {
+            "description": "How long History keeps entries, in seconds",
+            "format": "int64",
+            "type": "integer"
+          },
+          "rows": {
+            "description": "Newest first",
+            "items": {
+              "$ref": "#/components/schemas/NotificationsMyRow"
+            },
+            "type": "array"
+          },
+          "unread": {
+            "description": "How many rows are unread, at most 100",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rows",
+          "unread",
+          "before",
+          "keptFor"
+        ],
+        "type": "object"
+      },
+      "NotificationsMyRow": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "event": {
+            "type": "string"
+          },
+          "line": {
+            "description": "The message's first line; empty for none",
+            "type": "string"
+          },
+          "link": {
+            "description": "The portal path the row opens; null when its Work is gone",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "seq": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "unread": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "seq",
+          "at",
+          "event",
+          "title",
+          "line",
+          "link",
+          "unread"
+        ],
+        "type": "object"
+      },
       "NotificationsOption": {
         "additionalProperties": false,
         "properties": {
@@ -24814,6 +25185,29 @@
         ],
         "type": "object"
       },
+      "ReachabilityAddressView": {
+        "additionalProperties": false,
+        "properties": {
+          "deprecated": {
+            "description": "An IPv6 address the Node no longer uses for new connections",
+            "type": "boolean"
+          },
+          "temporary": {
+            "description": "A temporary IPv6 address, which the OS replaces regularly for privacy",
+            "type": "boolean"
+          },
+          "value": {
+            "description": "The address and its prefix length",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "temporary",
+          "deprecated"
+        ],
+        "type": "object"
+      },
       "ReachabilityCard": {
         "additionalProperties": false,
         "properties": {
@@ -24830,6 +25224,10 @@
               "warn",
               "fail"
             ],
+            "type": "string"
+          },
+          "note": {
+            "description": "A line under the step while the Origin hop offers IPv6 is enough",
             "type": "string"
           },
           "subject": {
@@ -24891,7 +25289,10 @@
           "connection.up",
           "connection.leg",
           "dns.bypass6",
-          "plex.allowed-networks"
+          "plex.allowed-networks",
+          "origin.class6",
+          "origin.pinhole",
+          "plex.ipv6"
         ],
         "type": "string"
       },
@@ -25027,6 +25428,10 @@
       "ReachabilityExposureChange": {
         "additionalProperties": false,
         "properties": {
+          "ipv6Enough": {
+            "description": "Whether players who connect over IPv6 are enough, so the route needs no IPv4",
+            "type": "boolean"
+          },
           "port": {
             "$ref": "#/components/schemas/ReachabilityPortChange",
             "description": "A named port's new ports and target"
@@ -25049,11 +25454,22 @@
             "format": "uuid",
             "type": "string"
           },
+          "ipv6Enough": {
+            "description": "Players who connect over IPv6 are enough, so the route needs no IPv4",
+            "type": "boolean"
+          },
           "kind": {
             "enum": [
               "ui-portal",
               "media-server",
               "named-port"
+            ],
+            "type": "string"
+          },
+          "notice": {
+            "description": "On a write's answer only. ipv6-enough-off: turning Through the Relay Node on turned IPv6 is enough off",
+            "enum": [
+              "ipv6-enough-off"
             ],
             "type": "string"
           },
@@ -25087,7 +25503,8 @@
           "subject",
           "public",
           "relayed",
-          "port"
+          "port",
+          "ipv6Enough"
         ],
         "type": "object"
       },
@@ -25125,7 +25542,17 @@
           "connect-back",
           "cloudflare",
           "ttl",
-          "relay-mismatched"
+          "relay-mismatched",
+          "nptv6",
+          "nat66-upstream",
+          "class6-unchecked",
+          "no-public6",
+          "tester-skip6",
+          "ipv6-enough-offer",
+          "cut-off.no-ipv6",
+          "cut-off.members",
+          "plex-ipv6-port",
+          "server-ipv6-off"
         ],
         "type": "string"
       },
@@ -25195,7 +25622,18 @@
           "bypass6",
           "allowed-networks",
           "turn-on-relay",
-          "turn-on-relay-ui"
+          "turn-on-relay-ui",
+          "drop-record",
+          "aaaa-missing",
+          "turn-off-ipv6-enough",
+          "aaaa-not-stable",
+          "bind-ipv6-port",
+          "nat66",
+          "open-pinhole",
+          "plex-ipv6-off",
+          "plex-pass",
+          "plex-no-ipv6",
+          "plex-temporary"
         ],
         "type": "string"
       },
@@ -25242,7 +25680,23 @@
         "additionalProperties": false,
         "properties": {
           "address": {
+            "description": "The IPv4 router, absent with none",
             "type": "string"
+          },
+          "address6": {
+            "description": "The IPv6 router, absent with none",
+            "type": "string"
+          },
+          "protocols6": {
+            "description": "The protocols the IPv6 router answers for opening ports in its firewall",
+            "items": {
+              "enum": [
+                "pcp",
+                "igd2"
+              ],
+              "type": "string"
+            },
+            "type": "array"
           },
           "wan": {
             "description": "The address the router says it has on the internet, empty when it said none",
@@ -25250,7 +25704,7 @@
           }
         },
         "required": [
-          "address"
+          "protocols6"
         ],
         "type": "object"
       },
@@ -25306,7 +25760,7 @@
         "properties": {
           "addresses": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/ReachabilityAddressView"
             },
             "type": "array"
           },
@@ -25321,6 +25775,35 @@
           "name",
           "tunnel",
           "addresses"
+        ],
+        "type": "object"
+      },
+      "ReachabilityIpv6EnoughView": {
+        "additionalProperties": false,
+        "properties": {
+          "cutOff": {
+            "description": "The confirm dialog's lines: who can't connect with the switch on, from the last check; empty turns it on with no dialog",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "on": {
+            "type": "boolean"
+          },
+          "relayed": {
+            "description": "The route goes through the Relay Node, so the switch is disabled",
+            "type": "boolean"
+          },
+          "relayedNote": {
+            "description": "Why the switch is disabled, while relayed",
+            "type": "string"
+          }
+        },
+        "required": [
+          "on",
+          "relayed",
+          "cutOff"
         ],
         "type": "object"
       },
@@ -25387,6 +25870,10 @@
       "ReachabilityMappingView": {
         "additionalProperties": false,
         "properties": {
+          "addr": {
+            "description": "The address the IPv6 router opened its firewall to, absent for IPv4",
+            "type": "string"
+          },
           "expires": {
             "format": "date-time",
             "type": [
@@ -25398,6 +25885,13 @@
             "format": "int64",
             "type": "integer"
           },
+          "family": {
+            "enum": [
+              "ipv4",
+              "ipv6"
+            ],
+            "type": "string"
+          },
           "internal": {
             "format": "int64",
             "type": "integer"
@@ -25408,6 +25902,7 @@
           }
         },
         "required": [
+          "family",
           "external",
           "internal",
           "permanent",
@@ -25531,6 +26026,18 @@
       "ReachabilityNodeNetwork": {
         "additionalProperties": false,
         "properties": {
+          "class6": {
+            "description": "The Node's IPv6 class; absent while unknown",
+            "enum": [
+              "none",
+              "local-only",
+              "global6",
+              "nptv6",
+              "nat66",
+              "nat66-upstream"
+            ],
+            "type": "string"
+          },
           "firewall": {
             "items": {
               "$ref": "#/components/schemas/ReachabilityRuleView"
@@ -25587,6 +26094,10 @@
               "string",
               "null"
             ]
+          },
+          "picked6": {
+            "description": "The Stable IPv6 address field's hint naming the address SlipStream picked; absent with no pick",
+            "type": "string"
           }
         },
         "required": [
@@ -25782,6 +26293,9 @@
             "format": "uuid",
             "type": "string"
           },
+          "ipv6Enough": {
+            "type": "boolean"
+          },
           "kind": {
             "enum": [
               "ui-portal",
@@ -25794,7 +26308,7 @@
             "type": "string"
           },
           "needsRelay": {
-            "description": "Its last verdict is Needs a relay, so the step ticks it",
+            "description": "Its last verdict is Needs a relay, so the step ticks it unless IPv6 is enough is on",
             "type": "boolean"
           },
           "port": {
@@ -25818,6 +26332,7 @@
           "kind",
           "relayed",
           "needsRelay",
+          "ipv6Enough",
           "port"
         ],
         "type": "object"
@@ -26072,14 +26587,12 @@
           "exposure": {
             "$ref": "#/components/schemas/ReachabilityExposureView"
           },
-          "facts": {
-            "items": {
-              "$ref": "#/components/schemas/ReachabilityFactView"
-            },
-            "type": "array"
-          },
           "families": {
             "description": "The families the route offers, as its tag",
+            "type": "string"
+          },
+          "familiesDefinition": {
+            "description": "The tag's definition, for IPv6 only",
             "type": "string"
           },
           "fix": {
@@ -26102,6 +26615,10 @@
               "$ref": "#/components/schemas/ReachabilityHopView"
             },
             "type": "array"
+          },
+          "ipv6Enough": {
+            "$ref": "#/components/schemas/ReachabilityIpv6EnoughView",
+            "description": "The route menu's IPv6 is enough; absent on a named port and a route through the Admin's own proxy"
           },
           "judgedAt": {
             "format": "date-time",
@@ -26151,8 +26668,7 @@
           "fix",
           "skipped",
           "judgedAt",
-          "hops",
-          "facts"
+          "hops"
         ],
         "type": "object"
       },
@@ -28355,14 +28871,6 @@
           "autoApprove": {
             "type": "boolean"
           },
-          "emailWhenReady": {
-            "description": "Whether you get an email when something you requested or follow is ready to watch",
-            "type": "boolean"
-          },
-          "mailSetUp": {
-            "description": "Whether SlipStream can send email",
-            "type": "boolean"
-          },
           "open": {
             "description": "Whether Members can request anything",
             "type": "boolean"
@@ -28383,9 +28891,7 @@
           "open",
           "autoApprove",
           "zone",
-          "types",
-          "emailWhenReady",
-          "mailSetUp"
+          "types"
         ],
         "type": "object"
       },
@@ -29105,9 +29611,20 @@
       "RestoreSummary": {
         "additionalProperties": false,
         "properties": {
+          "address": {
+            "description": "The host the Backup's SlipStream address names, where its passkeys work; empty while it set none",
+            "type": "string"
+          },
           "controller": {
             "description": "The name of the Controller the Backup is of",
             "type": "string"
+          },
+          "copiesOn": {
+            "description": "The names of the Nodes that hold the Backup's destinations. On a new machine the copies taken there after the Backup aren't listed",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "newMachine": {
             "description": "The Backup is of another machine. Confirm that its Controller stays off",
@@ -29137,7 +29654,9 @@
           "version",
           "controller",
           "nodes",
-          "newMachine"
+          "newMachine",
+          "address",
+          "copiesOn"
         ],
         "type": "object"
       },
@@ -30031,7 +30550,7 @@
         "additionalProperties": false,
         "properties": {
           "through": {
-            "description": "The seq of the newest row the Admin has seen",
+            "description": "The seq of the newest row seen",
             "format": "int64",
             "minimum": 0,
             "type": "integer"
@@ -31470,6 +31989,10 @@
             "description": "Where the default comes from, when it is another setting's value",
             "type": "string"
           },
+          "description": {
+            "description": "What the switch does, in whole sentences",
+            "type": "string"
+          },
           "isDefault": {
             "description": "The setting has no override; Reset to default leaves it unchanged",
             "type": "boolean"
@@ -32435,6 +32958,12 @@
       "SubtitlesLead": {
         "additionalProperties": false,
         "properties": {
+          "days": {
+            "description": "Days the missing subtitles take at the smallest daily download allowance a Subtitle Provider last reported, 0 when none reported one",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
           "interval": {
             "description": "Seconds between Subtitle search runs",
             "format": "int64",
@@ -32475,6 +33004,7 @@
           "kind",
           "uncovered",
           "missing",
+          "days",
           "interval",
           "scans"
         ],
@@ -32514,7 +33044,7 @@
             "type": "string"
           },
           "until": {
-            "description": "When a limited or capped provider takes calls again",
+            "description": "When a limited or capped provider accepts requests again",
             "format": "date-time",
             "type": [
               "string",
@@ -32832,7 +33362,7 @@
             ]
           },
           "until": {
-            "description": "When a provider that is out takes calls again",
+            "description": "When a provider that is out accepts requests again",
             "format": "date-time",
             "type": [
               "string",
@@ -44386,6 +44916,2179 @@
         "x-slipstream-access": "account"
       }
     },
+    "/account/notifications": {
+      "get": {
+        "operationId": "listMyNotifications",
+        "parameters": [
+          {
+            "description": "The before of the previous page; left out for the newest",
+            "explode": false,
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "description": "The before of the previous page; left out for the newest",
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 30,
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsMyFeed"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_account",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "invalid"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "controller_moving"
+                          ],
+                          "type": "string"
+                        },
+                        "until": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "List your notifications, newest first, with how many are unread",
+        "tags": [
+          "notifications"
+        ],
+        "x-slipstream-access": "account"
+      }
+    },
+    "/account/notifications/connections": {
+      "get": {
+        "operationId": "listMyConnections",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsMine"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_account",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "controller_moving"
+                          ],
+                          "type": "string"
+                        },
+                        "until": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "List your Email and your connections, each with whether it is sending, and the switches they can have on",
+        "tags": [
+          "notifications"
+        ],
+        "x-slipstream-access": "account"
+      },
+      "post": {
+        "operationId": "createMyConnection",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationsMyDraftBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsMyConnection"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_account",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "superseded",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "invalid",
+                            "notification_field_refused",
+                            "notification_provider_not_offered",
+                            "unknown_event"
+                          ],
+                          "type": "string"
+                        },
+                        "field": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "controller_moving"
+                          ],
+                          "type": "string"
+                        },
+                        "until": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Add a connection of yours",
+        "tags": [
+          "notifications"
+        ],
+        "x-slipstream-access": "account"
+      }
+    },
+    "/account/notifications/connections/test": {
+      "post": {
+        "operationId": "testMyConnectionDraft",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationsMyDraftBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsTestPassed"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_account",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "invalid",
+                            "notification_field_refused",
+                            "notification_provider_not_offered",
+                            "notification_test_failed",
+                            "unknown_event"
+                          ],
+                          "type": "string"
+                        },
+                        "field": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "controller_moving"
+                          ],
+                          "type": "string"
+                        },
+                        "until": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Send a Test message to a connection of yours that isn't saved yet",
+        "tags": [
+          "notifications"
+        ],
+        "x-slipstream-access": "account"
+      }
+    },
+    "/account/notifications/connections/{id}": {
+      "delete": {
+        "operationId": "deleteMyConnection",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_account",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "notification_connection_not_found"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "superseded",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "invalid"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "controller_moving"
+                          ],
+                          "type": "string"
+                        },
+                        "until": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Delete a connection of yours, whose waiting messages aren't sent",
+        "tags": [
+          "notifications"
+        ],
+        "x-slipstream-access": "account"
+      },
+      "patch": {
+        "operationId": "editMyConnection",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationsMyEditBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsMyConnection"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_account",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "notification_connection_not_found"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "superseded",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "invalid",
+                            "notification_field_refused",
+                            "unknown_event"
+                          ],
+                          "type": "string"
+                        },
+                        "field": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "controller_moving"
+                          ],
+                          "type": "string"
+                        },
+                        "until": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Change a connection of yours, which also sends the messages it held while paused",
+        "tags": [
+          "notifications"
+        ],
+        "x-slipstream-access": "account"
+      }
+    },
+    "/account/notifications/connections/{id}/test": {
+      "post": {
+        "operationId": "testMyConnection",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationsMyEditBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsTestPassed"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_account",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "notification_connection_not_found"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "invalid",
+                            "notification_field_refused",
+                            "notification_test_failed",
+                            "unknown_event"
+                          ],
+                          "type": "string"
+                        },
+                        "field": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "controller_moving"
+                          ],
+                          "type": "string"
+                        },
+                        "until": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Send a Test message to a connection of yours, with any unsaved edits applied",
+        "tags": [
+          "notifications"
+        ],
+        "x-slipstream-access": "account"
+      }
+    },
+    "/account/notifications/email": {
+      "patch": {
+        "operationId": "editMyEmail",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationsMyEmailBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsMyEmail"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_account",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "superseded",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "invalid",
+                            "unknown_event"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "controller_moving"
+                          ],
+                          "type": "string"
+                        },
+                        "until": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Choose what your Email gets",
+        "tags": [
+          "notifications"
+        ],
+        "x-slipstream-access": "account"
+      }
+    },
+    "/account/notifications/email/test": {
+      "post": {
+        "operationId": "testMyEmail",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsTestPassed"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_account",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "superseded",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "notification_test_failed"
+                          ],
+                          "type": "string"
+                        },
+                        "field": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "controller_moving"
+                          ],
+                          "type": "string"
+                        },
+                        "until": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Send a Test message to your email address",
+        "tags": [
+          "notifications"
+        ],
+        "x-slipstream-access": "account"
+      }
+    },
+    "/account/notifications/providers": {
+      "get": {
+        "operationId": "listMyNotificationProviders",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvidersOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_account",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "controller_moving"
+                          ],
+                          "type": "string"
+                        },
+                        "until": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "List the providers you can add a connection for, each with its fields",
+        "tags": [
+          "notifications"
+        ],
+        "x-slipstream-access": "account"
+      }
+    },
+    "/account/notifications/seen": {
+      "post": {
+        "operationId": "markMyNotificationsSeen",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeenInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_account",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "superseded",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "invalid"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "controller_moving"
+                          ],
+                          "type": "string"
+                        },
+                        "until": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Mark your notifications up to through as read",
+        "tags": [
+          "notifications"
+        ],
+        "x-slipstream-access": "account"
+      }
+    },
     "/account/pin": {
       "post": {
         "operationId": "changePIN",
@@ -45153,193 +47856,6 @@
           }
         ],
         "summary": "Request a Work, or some of its levels and Items",
-        "tags": [
-          "requests"
-        ],
-        "x-slipstream-access": "account"
-      }
-    },
-    "/account/requests/emails": {
-      "put": {
-        "operationId": "setMyRequestEmails",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EmailsInputBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "401": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Problem"
-                    },
-                    {
-                      "properties": {
-                        "code": {
-                          "enum": [
-                            "api_key_wrong",
-                            "signed_out"
-                          ],
-                          "type": "string"
-                        }
-                      },
-                      "type": "object"
-                    }
-                  ]
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Problem"
-                    },
-                    {
-                      "properties": {
-                        "code": {
-                          "enum": [
-                            "needs_account",
-                            "pin_required"
-                          ],
-                          "type": "string"
-                        }
-                      },
-                      "type": "object"
-                    }
-                  ]
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "409": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Problem"
-                    },
-                    {
-                      "properties": {
-                        "code": {
-                          "enum": [
-                            "superseded",
-                            "worker_node"
-                          ],
-                          "type": "string"
-                        }
-                      },
-                      "type": "object"
-                    }
-                  ]
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Problem"
-                    },
-                    {
-                      "properties": {
-                        "code": {
-                          "enum": [
-                            "invalid"
-                          ],
-                          "type": "string"
-                        }
-                      },
-                      "type": "object"
-                    }
-                  ]
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "500": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Problem"
-                    },
-                    {
-                      "properties": {
-                        "code": {
-                          "enum": [
-                            "internal"
-                          ],
-                          "type": "string"
-                        }
-                      },
-                      "type": "object"
-                    }
-                  ]
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          },
-          "503": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Problem"
-                    },
-                    {
-                      "properties": {
-                        "code": {
-                          "enum": [
-                            "controller_moving"
-                          ],
-                          "type": "string"
-                        },
-                        "until": {
-                          "format": "date-time",
-                          "type": "string"
-                        }
-                      },
-                      "type": "object"
-                    }
-                  ]
-                }
-              }
-            },
-            "description": "Service Unavailable"
-          }
-        },
-        "security": [
-          {
-            "session": []
-          }
-        ],
-        "summary": "Choose whether you get an email when something is ready to watch",
         "tags": [
           "requests"
         ],
@@ -60355,24 +62871,24 @@
             }
           },
           {
-            "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+            "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirm",
             "schema": {
-              "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+              "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
             }
           },
           {
-            "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+            "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirmMade",
             "schema": {
-              "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+              "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
@@ -60811,24 +63327,24 @@
             }
           },
           {
-            "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+            "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirm",
             "schema": {
-              "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+              "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
             }
           },
           {
-            "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+            "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirmMade",
             "schema": {
-              "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+              "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
@@ -61310,24 +63826,24 @@
             }
           },
           {
-            "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+            "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirm",
             "schema": {
-              "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+              "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
             }
           },
           {
-            "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+            "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirmMade",
             "schema": {
-              "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+              "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
@@ -62430,24 +64946,24 @@
             }
           },
           {
-            "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+            "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirm",
             "schema": {
-              "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+              "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
             }
           },
           {
-            "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+            "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirmMade",
             "schema": {
-              "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+              "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
@@ -64216,6 +66732,32 @@
                       {
                         "properties": {
                           "data": {
+                            "$ref": "#/components/schemas/HistoryCleared"
+                          },
+                          "event": {
+                            "const": "history.cleared",
+                            "description": "The event name.",
+                            "type": "string"
+                          },
+                          "id": {
+                            "description": "The event ID.",
+                            "type": "integer"
+                          },
+                          "retry": {
+                            "description": "The retry time in milliseconds.",
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "data",
+                          "event"
+                        ],
+                        "title": "Event history.cleared",
+                        "type": "object"
+                      },
+                      {
+                        "properties": {
+                          "data": {
                             "$ref": "#/components/schemas/HomeSettingsChanged"
                           },
                           "event": {
@@ -65043,6 +67585,32 @@
                           "event"
                         ],
                         "title": "Event notifications.changed",
+                        "type": "object"
+                      },
+                      {
+                        "properties": {
+                          "data": {
+                            "$ref": "#/components/schemas/NotificationsMyChanged"
+                          },
+                          "event": {
+                            "const": "notifications.my-changed",
+                            "description": "The event name.",
+                            "type": "string"
+                          },
+                          "id": {
+                            "description": "The event ID.",
+                            "type": "integer"
+                          },
+                          "retry": {
+                            "description": "The retry time in milliseconds.",
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "data",
+                          "event"
+                        ],
+                        "title": "Event notifications.my-changed",
                         "type": "object"
                       },
                       {
@@ -106910,24 +109478,24 @@
             }
           },
           {
-            "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+            "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirm",
             "schema": {
-              "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+              "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
             }
           },
           {
-            "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+            "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirmMade",
             "schema": {
-              "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+              "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
@@ -107387,12 +109955,12 @@
             }
           },
           {
-            "description": "The deleted subtitle count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+            "description": "The deleted subtitle count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirmSubtitles",
             "schema": {
-              "description": "The deleted subtitle count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+              "description": "The deleted subtitle count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
@@ -107424,24 +109992,24 @@
             }
           },
           {
-            "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+            "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirm",
             "schema": {
-              "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+              "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
             }
           },
           {
-            "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+            "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirmMade",
             "schema": {
-              "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+              "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
@@ -110866,6 +113434,8 @@
                       "properties": {
                         "code": {
                           "enum": [
+                            "always_relayed",
+                            "ipv6_enough_relayed",
                             "port_taken",
                             "relay_not_assigned",
                             "superseded",
@@ -110974,7 +113544,7 @@
             "apiKey": []
           }
         ],
-        "summary": "Change a Media Server's public address, whether a route goes through the Relay Node, or a named port, and check it again",
+        "summary": "Change a Media Server's public address, whether a route goes through the Relay Node, whether IPv6 is enough, or a named port, and check it again",
         "tags": [
           "reachability"
         ],
@@ -129206,12 +131776,12 @@
             }
           },
           {
-            "description": "The remade file count the Admin confirmed from the preview: a save that would remake more is refused with impact_changed",
+            "description": "The remade file count the Admin confirmed from the preview. A save that would remake more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirmRemake",
             "schema": {
-              "description": "The remade file count the Admin confirmed from the preview: a save that would remake more is refused with impact_changed",
+              "description": "The remade file count the Admin confirmed from the preview. A save that would remake more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
@@ -129243,24 +131813,24 @@
             }
           },
           {
-            "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+            "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirm",
             "schema": {
-              "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+              "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
             }
           },
           {
-            "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+            "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirmMade",
             "schema": {
-              "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+              "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
@@ -137487,24 +140057,24 @@
             }
           },
           {
-            "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+            "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirm",
             "schema": {
-              "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+              "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
             }
           },
           {
-            "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+            "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirmMade",
             "schema": {
-              "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+              "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
@@ -137744,24 +140314,24 @@
             }
           },
           {
-            "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+            "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirm",
             "schema": {
-              "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+              "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
             }
           },
           {
-            "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+            "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirmMade",
             "schema": {
-              "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+              "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
@@ -138370,24 +140940,24 @@
             }
           },
           {
-            "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+            "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirm",
             "schema": {
-              "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+              "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
             }
           },
           {
-            "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+            "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirmMade",
             "schema": {
-              "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+              "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
@@ -138853,24 +141423,24 @@
             }
           },
           {
-            "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+            "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirm",
             "schema": {
-              "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+              "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
             }
           },
           {
-            "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+            "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirmMade",
             "schema": {
-              "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+              "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
@@ -142644,24 +145214,24 @@
             }
           },
           {
-            "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+            "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirm",
             "schema": {
-              "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+              "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
             }
           },
           {
-            "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+            "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirmMade",
             "schema": {
-              "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+              "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
@@ -147282,24 +149852,24 @@
             }
           },
           {
-            "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+            "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirm",
             "schema": {
-              "description": "The unwanted file count the Admin confirmed from the preview: a save that would delete more is refused with impact_changed",
+              "description": "The unwanted file count the Admin confirmed from the preview. A save that would delete more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"
             }
           },
           {
-            "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+            "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
             "explode": false,
             "in": "query",
             "name": "confirmMade",
             "schema": {
-              "description": "The made file count the Admin confirmed from the preview: a save that would make more is refused with impact_changed",
+              "description": "The made file count the Admin confirmed from the preview. A save that would make more is refused with impact_changed",
               "format": "int64",
               "minimum": 0,
               "type": "integer"

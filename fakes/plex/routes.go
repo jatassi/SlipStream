@@ -101,15 +101,18 @@ func (s *server) identity(w http.ResponseWriter, _ *http.Request) {
 func (s *server) root(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, container{map[string]any{
 		"size": 0, "friendlyName": s.srv.Name, "machineIdentifier": s.srv.Identifier, "version": s.srv.Version,
-		"myPlexSubscription": s.srv.PlexPass, "myPlexUsername": s.srv.Owner, "claimed": true, "myPlex": true,
+		"myPlexSubscription": s.claimed().PlexPass, "myPlexUsername": s.srv.Owner, "claimed": true, "myPlex": true,
 		"myPlexMappingState": s.remote().Mapping.State, "myPlexSigninState": "ok",
 	}})
 }
 
-func (s *server) remote() plexaccount.Remote {
+// claimed is the server as the account holds it.
+func (s *server) claimed() plexaccount.Server {
 	srv, _ := s.account.Server(s.srv.Identifier)
-	return srv.Remote
+	return srv
 }
+
+func (s *server) remote() plexaccount.Remote { return s.claimed().Remote }
 
 // myPlexAccount is /myplex/account as the recorded run of 2026-11-24
 // read it, rooted at MyPlex. The private address is the front the request
@@ -120,7 +123,7 @@ func (s *server) myPlexAccount(w http.ResponseWriter, r *http.Request) {
 	out := map[string]any{
 		"mappingState": m.State, "mappingError": m.Error, "reachabilityPending": m.Pending, "signInState": "ok",
 		"publicAddress": "", "publicPort": 0, "privateAddress": "", "privatePort": 0,
-		"subscriptionActive": s.srv.PlexPass, "username": s.srv.Owner,
+		"subscriptionActive": s.claimed().PlexPass, "username": s.srv.Owner,
 	}
 	if m.Public.IsValid() {
 		out["publicAddress"], out["publicPort"] = m.Public.Addr().String(), m.Public.Port()
@@ -147,7 +150,7 @@ func (s *server) prefs(w http.ResponseWriter, _ *http.Request) {
 		setting("PublishServerOnPlexOnlineKey", "bool", false, rm.On, true),
 		setting("ManualPortMappingMode", "bool", false, false, true),
 		setting("ManualPortMappingPort", "int", 32400, 32400, true),
-		setting("EnableIPv6", "bool", true, true, true),
+		setting("EnableIPv6", "bool", true, !s.srv.NoIPv6, true),
 		setting("RelayEnabled", "bool", true, true, false),
 		setting("allowedNetworks", "text", "", allowed, false),
 	}

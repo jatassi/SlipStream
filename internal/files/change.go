@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/jatassi/slipstream/internal/files/internal/db"
@@ -102,18 +103,25 @@ type ImpactChangedError struct {
 func (e *ImpactChangedError) Error() string {
 	var grew []string
 	if e.Files {
-		grew = append(grew, fmt.Sprintf("leaves %d files unwanted, not %d", e.Impact.Unwanted, e.Confirmed))
+		grew = append(grew, "leaves "+numbered(e.Impact.Unwanted, "file")+" unwanted, not "+strconv.Itoa(e.Confirmed))
 	}
 	if e.Subtitles {
-		grew = append(grew, fmt.Sprintf("deletes %d subtitles, not %d", e.Impact.Subtitles.Deleted(), e.ConfirmedSubtitles))
+		grew = append(grew, "deletes "+numbered(e.Impact.Subtitles.Deleted(), "subtitle")+", not "+strconv.Itoa(e.ConfirmedSubtitles))
 	}
 	if e.Made {
-		grew = append(grew, fmt.Sprintf("makes %d files, not %d", e.Impact.Made.Files, e.ConfirmedMade))
+		grew = append(grew, "makes "+numbered(e.Impact.Made.Files, "file")+", not "+strconv.Itoa(e.ConfirmedMade))
 	}
 	if e.Remake {
-		grew = append(grew, fmt.Sprintf("makes %d files again, not %d", e.Impact.Remake.Files(), e.ConfirmedRemake))
+		grew = append(grew, "makes "+numbered(e.Impact.Remake.Files(), "file")+" again, not "+strconv.Itoa(e.ConfirmedRemake))
 	}
 	return "the change now " + strings.Join(grew, " and ")
+}
+
+func numbered(n int, noun string) string {
+	if n == 1 {
+		return "1 " + noun
+	}
+	return strconv.Itoa(n) + " " + noun + "s"
 }
 
 // refused is the *ImpactChangedError a save of impact under m is, nil

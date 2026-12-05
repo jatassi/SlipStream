@@ -49,6 +49,7 @@ test("while picking a click picks, and Monitor acts on every pick, the ones filt
 
 test("Select all picks every Work shown, and Done leaves picking with nothing picked", async () => {
   const { router } = renderApp({ path: "/library", handlers: cinemaLibrary().handlers });
+  await userEvent.hover(page.getByRole("link", { name: harvest.label }));
   await userEvent.click(page.getByRole("checkbox", { name: `Select ${harvest.label}` }));
   await expect.element(bar.getByText("1 film selected")).toBeVisible();
   await userEvent.click(bar.getByRole("button", { name: "Select all" }));

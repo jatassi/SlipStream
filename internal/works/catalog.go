@@ -418,6 +418,21 @@ func (d Date) String() string {
 	return fmt.Sprintf("%04d-%02d-%02d", d.Year, d.Month, d.Day)
 }
 
+// SortLabelOf moves an English title's leading article to its end, so
+// "The Salt Road" sorts as "Salt Road, The". It is empty when the title
+// sorts as it reads.
+func SortLabelOf(title, language string) string {
+	if !strings.HasPrefix(language, "en") {
+		return ""
+	}
+	for _, article := range []string{"The", "An", "A"} {
+		if rest, ok := strings.CutPrefix(title, article+" "); ok && rest != "" {
+			return rest + ", " + article
+		}
+	}
+	return ""
+}
+
 type Fetched struct {
 	Label string
 	// SortLabel is empty when it is Label.

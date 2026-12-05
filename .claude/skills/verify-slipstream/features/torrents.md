@@ -13,7 +13,7 @@ Activity's Torrents view lists every torrent the downloading Nodes' built-in cli
 - `torrents-pause-resume` `Pause` reads `Paused` and the tracker gets `stopped`; `Resume` inside the tracker's window reads `Resumes at <time>`, then starts, and the UNIT3D tracker accepts every announce of it (P-166).
 - `torrents-unregistered` a release the tracker calls unregistered reads `Announce error` over `Unregistered by 127.0.0.1` and is a failure in `Needs you`; once the tracker says so twice the unregistered gap apart, the Inspector adds `An announce URL responded that the torrent is no longer registered.`
 - `torrents-bulk` picking two rows shows the toolbar `Picked torrents` with `2 torrents picked`, and its `Pause` and `Resume` act on both and keep them picked; a paused torrent with an announce error still reads `Announce error`.
-- `torrents-mark-failed` a download fed only corrupt pieces by a bad peer reads `Stalled` with `No data is arriving` after `Stalled after`; `Mark failed` asks `Mark Salt Meadow failed?`, removes it with its download copy and fails its Grab `download_failed`.
+- `torrents-mark-failed` a download fed only corrupt pieces by a bad peer reads `Stalled` with `No data is arriving` after `Stalled after`; `Mark failed` asks `Mark Salt Meadow failed?`, removes it with its download copy, fails its Grab `marked_failed`, adds its release to the Blocklist with the cause `marked_failed`, and searches Salt Meadow again at once with the trigger `failed_grab` in the `now` lane.
 - `torrents-jobs` Jobs shows each Grab's quality and Target chips and its live percent, with time left and speed only while its torrent downloads (a paused one reads `<done> of <size>` as its speed winds down, as on the Work page's Grabs); its menu offers `Open its torrent`, which opens the Inspector (P-164).
 - `torrents-disk-guard` on a `home` run while the disk guard holds seedbox (see [download-clients.md](./download-clients.md)), a new grab reads `Queued` over `Waiting for disk space on seedbox` with `hold` `disk_guard`, `Needs you` holds `Waiting for disk` with `New downloads on seedbox wait for disk space.`, and the sentence counts it as a warning; once the guard lifts the torrent downloads and the signal row goes. A download already running keeps running.
 - `torrents-restart` restarting home stops each torrent with `stopped`, and the seeding torrent comes back `Seeding` with a `started` that reports nothing left and the same totals.
@@ -211,7 +211,7 @@ Steps:
   $FW exec $RUN -- $PW cli $D click 'getByRole("toolbar", { name: "Picked torrents" }).getByRole("button", { name: "Clear" })'
   ```
 
-- **Mark the bad release failed.** Once Salt Meadow reads `Stalled` again, a minute after it starts (which can wait out its tracker's window first), on the phone open its card's menu and `Mark failed`; the dialog `Mark Salt Meadow failed?` lists its Grab. Confirm: the row leaves, the tracker gets `stopped`, and its Grab fails `download_failed`.
+- **Mark the bad release failed.** Once Salt Meadow reads `Stalled` again, a minute after it starts (which can wait out its tracker's window first), on the phone open its card's menu and `Mark failed`; the dialog `Mark Salt Meadow failed?` lists its Grab. Confirm: the row leaves, the tracker gets `stopped`, its Grab fails `marked_failed`, the Blocklist lists its release with the cause `marked_failed`, and Salt Meadow's newest search has the trigger `failed_grab` in the `now` lane.
 
   ```sh
   $FW exec $RUN -- $PW cli $P goto '{nodes.home.browserUrl}/activity/torrents?tab=all'
@@ -223,7 +223,9 @@ Steps:
   $FW exec $RUN -- $PW cli $P click 'getByRole("dialog", { name: "Mark Salt Meadow failed?" }).getByRole("button", { name: "Mark failed" })'
   $FW announces wait $RUN --node home --where event=stopped --timeout 30s
   $FW exec $RUN --proof torrents/torrents-mark-failed -- $PW cli $P run-code 'async page => { await page.getByRole("table", { name: "Torrents" }).getByRole("row").filter({ hasText: "Salt Meadow" }).waitFor({ state: "detached", timeout: 30000 }); }'
-  $FW exec $RUN --proof torrents/torrents-mark-failed -- curl -sS -H 'X-Api-Key: {apiKey}' '{nodes.home.url}/api/v1/grabs'
+  $FW exec $RUN --proof torrents/torrents-mark-failed -- sh -c "curl -sS -H 'X-Api-Key: {apiKey}' '{nodes.home.url}/api/v1/grabs' | jq -c '.grabs[] | select(.releaseTitle | test(\"Salt\")) | {stage, code: .failure.code, workId}'"
+  $FW exec $RUN --proof torrents/torrents-mark-failed -- sh -c "curl -sS -H 'X-Api-Key: {apiKey}' '{nodes.home.url}/api/v1/blocklist' | jq -c '.entries[] | {title, cause, because}'"
+  $FW exec $RUN --proof torrents/torrents-mark-failed -- sh -c "curl -sS -H 'X-Api-Key: {apiKey}' '{nodes.home.url}/api/v1/grabs' | jq -r 'first(.grabs[] | select(.releaseTitle | test(\"Salt\"))) | .workId' | xargs -I@ curl -sS -H 'X-Api-Key: {apiKey}' '{nodes.home.url}/api/v1/works/@/searches' | jq -c '.searches[0] | {trigger, lane, startedAt}'"
   ```
 
 - **Finish The Quiet Orchard and read Jobs.** Save `Download limit` 0. The Quiet Orchard completes, imports and reads `Seeding` on `Seeding`. Jobs shows its quality `WEBDL-1080p` and Target `1080p` chips, and its menu's `Open its torrent` opens its Inspector.

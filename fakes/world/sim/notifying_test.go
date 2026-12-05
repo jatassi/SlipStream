@@ -19,7 +19,9 @@ import (
 	gosmtp "github.com/emersion/go-smtp"
 
 	"github.com/jatassi/slipstream/fakes/fault"
+	"github.com/jatassi/slipstream/fakes/scenario"
 	"github.com/jatassi/slipstream/fakes/world/internal/nodeapi"
+	"github.com/jatassi/slipstream/fakes/world/internal/setup"
 	"github.com/jatassi/slipstream/fakes/world/sim"
 	"github.com/jatassi/slipstream/fakes/world/sim/simtest"
 	"github.com/jatassi/slipstream/fakes/world/worldtest"
@@ -222,9 +224,9 @@ type hook struct {
 	from []netip.Addr
 }
 
-func serveHook(t *testing.T, w *sim.World, refused netip.Addr) *hook {
+func serveHook(t *testing.T, w *sim.World, at netip.AddrPort, refused netip.Addr) *hook {
 	t.Helper()
-	l, err := w.Listen(hookAt)
+	l, err := w.Listen(at)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -310,7 +312,7 @@ func TestANotificationGoesFromTheWorkerWhenTheControllerCant(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w := sim.Launch(t, simtest.Home(t))
 		a := w.API()
-		h := serveHook(t, w, netip.MustParseAddr("127.0.0.2"))
+		h := serveHook(t, w, hookAt, netip.MustParseAddr("127.0.0.2"))
 		id := addConnection(t, a, `{"name":"Family","provider":"webhook","on":true,"secrets":{"url":"http://`+hookAt.String()+`/hook"}}`)
 
 		if status, got := testConnection(t, a, id); status != http.StatusUnprocessableEntity {
@@ -324,6 +326,77 @@ func TestANotificationGoesFromTheWorkerWhenTheControllerCant(t *testing.T) {
 		}
 		if got := h.senders(); !slices.Equal(got, []netip.Addr{netip.MustParseAddr("127.0.0.3")}) {
 			t.Fatalf("the webhook host heard from %v, want seedbox at 127.0.0.3 alone", got)
+		}
+	})
+}
+
+// signInMember makes s's Members on home as the world does, and signs in
+// as the first.
+func signInMember(t *testing.T, w *sim.World, s scenario.Scenario) string {
+	t.Helper()
+	s.Mail = false
+	ready := make([]node.Ready, len(s.Nodes))
+	for i, n := range s.Nodes {
+		ready[i] = w.Node(n.Name).Ready()
+	}
+	if _, err := setup.Accounts(t.Context(), w.Client(), s, ready, w.Manifest().APIKey, netip.AddrPort{}); err != nil {
+		t.Fatal(err)
+	}
+	return w.API().SignInAs("home", s.Members[0].Email, s.Members[0].PIN)
+}
+
+type problem struct {
+	Code   string `json:"code"`
+	Detail string `json:"detail"`
+}
+
+// testMyHook sends a Test of an unsaved Webhook to url as the Member
+// signed in with session.
+func testMyHook(t *testing.T, a *worldtest.API, session, url string) (int, problem) {
+	t.Helper()
+	r := a.Signed("home", session, http.MethodPost, "/api/v1/account/notifications/connections/test", `{"name":"Hook","provider":"webhook","secrets":{"url":"`+url+`"}}`)
+	var out problem
+	if r.Status != http.StatusOK && json.Unmarshal([]byte(r.Body), &out) != nil {
+		t.Fatalf("testMyConnectionDraft = %d %s", r.Status, r.Body)
+	}
+	return r.Status, out
+}
+
+// TestAMemberConnectionSendsOnlyToPublicAddresses tests a Member's Webhook
+// at nas.home.test, which resolves to 10.0.0.5, and one at a TEST-NET
+// address the Nodes' endpoints.notifying.public names. The NAS is refused
+// after the dial with nothing written, and reached once an Admin lets
+// Member connections send to the local network.
+func TestAMemberConnectionSendsOnlyToPublicAddresses(t *testing.T) {
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		nasAt, publicAt := netip.MustParseAddrPort("10.0.0.5:80"), netip.MustParseAddrPort("192.0.2.80:80")
+		s := simtest.Home(t)
+		w := sim.Launch(t, s,
+			sim.WithNames(map[string]netip.Addr{"nas.home.test": nasAt.Addr()}),
+			sim.Edit(func(_ string, e *node.Env) {
+				e.Environ = append(e.Environ, "SLIPSTREAM_ENDPOINTS_NOTIFYING_PUBLIC="+publicAt.Addr().String()+"/32")
+			}))
+		a := w.API()
+		nas, public := serveHook(t, w, nasAt, netip.Addr{}), serveHook(t, w, publicAt, netip.Addr{})
+		session := signInMember(t, w, s)
+		home := []netip.Addr{netip.MustParseAddr("127.0.0.2")}
+
+		if status, got := testMyHook(t, a, session, "http://nas.home.test/hook"); status != http.StatusUnprocessableEntity || got.Code != "notification_test_failed" || !strings.HasPrefix(got.Detail, "nas.home.test ") {
+			t.Fatalf("a Test to the NAS = %d %+v, want refused naming nas.home.test", status, got)
+		}
+		if got := nas.senders(); len(got) != 0 {
+			t.Fatalf("the NAS heard from %v, want nothing", got)
+		}
+		if status, got := testMyHook(t, a, session, "http://"+publicAt.String()+"/hook"); status != http.StatusOK || !slices.Equal(public.senders(), home) {
+			t.Fatalf("a Test to the public hook = %d %+v, heard from %v; want 200 from home", status, got, public.senders())
+		}
+
+		if r := a.Admin("home", http.MethodPatch, "/api/v1/notifications/settings", `{"values":{"notifications.memberLocal":true}}`); r.Status != http.StatusOK {
+			t.Fatalf("updateNotificationSettings = %d %s, want 200", r.Status, r.Body)
+		}
+		if status, got := testMyHook(t, a, session, "http://nas.home.test/hook"); status != http.StatusOK || !slices.Equal(nas.senders(), home) {
+			t.Fatalf("a Test to the NAS with the local network allowed = %d %+v, heard from %v; want 200 from home", status, got, nas.senders())
 		}
 	})
 }

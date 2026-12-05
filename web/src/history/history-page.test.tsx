@@ -49,16 +49,16 @@ test("entries sit under Today, Yesterday and their weekday and date, each at its
 test("Load more reads the page before the last one shown, with no entry twice", async () => {
   const server = historyServer(entriesFrom(120, 120, new Date()));
   openHistory(server);
-  await expect.poll(() => rows().all().length).toBe(50);
+  await expect.poll(() => rows().elements().length).toBe(50);
   await userEvent.click(page.getByRole("button", { name: "Load more" }));
-  await expect.poll(() => rows().all().length).toBe(100);
+  await expect.poll(() => rows().elements().length).toBe(100);
   await userEvent.click(page.getByRole("button", { name: "Load more" }));
-  await expect.poll(() => rows().all().length).toBe(120);
+  await expect.poll(() => rows().elements().length).toBe(120);
   await expect.element(page.getByRole("button", { name: "Load more" })).not.toBeInTheDocument();
   expect(server.asked.map((asked) => asked.get("before"))).toEqual([null, "71", "21"]);
   const words = rows()
-    .all()
-    .map((row) => row.element().textContent);
+    .elements()
+    .map((row) => row.textContent);
   expect(new Set(words).size).toBe(120);
 });
 

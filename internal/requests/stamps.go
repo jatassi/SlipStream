@@ -2,6 +2,7 @@ package requests
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/history/entry"
@@ -10,13 +11,13 @@ import (
 )
 
 // stamp is one of a Request's two once-only stamps: when it is due, the
-// conditional write that sets it, the History it records, and whether it
-// stamps the Request Available.
+// conditional write that sets it, the History it records, and whether
+// its notice waits in the Request's notice window.
 type stamp struct {
-	due       func(r *Row) bool
-	mark      func(ctx context.Context, q *db.Queries, id ID, at storage.Time) (int64, error)
-	kind      entry.Row[Facts]
-	available bool
+	due   func(r *Row) bool
+	mark  func(ctx context.Context, q *db.Queries, id ID, at storage.Time) (int64, error)
+	kind  entry.Row[Facts]
+	waits bool
 }
 
 var stamps = [...]stamp{
@@ -25,8 +26,8 @@ var stamps = [...]stamp{
 		mark: func(ctx context.Context, q *db.Queries, id ID, at storage.Time) (int64, error) {
 			return q.MarkAvailable(ctx, db.MarkAvailableParams{At: at, ID: id})
 		},
-		kind:      readyToWatch,
-		available: true,
+		kind:  readyToWatch,
+		waits: true,
 	},
 	{
 		due: func(r *Row) bool { return r.Reading.Delayed != 0 && r.DelayedAt.IsZero() },
@@ -40,41 +41,55 @@ var stamps = [...]stamp{
 // bySlipStream is the actor of what the loop writes on its own.
 var bySlipStream = entry.Actor{Name: "SlipStream"}
 
-// stampIn re-derives ids in tx and sets each stamp still due, recording
-// its History only when the write changed a row, and is the ids it
-// stamped Available. It stamps nothing while Reconciling.
-func (s *Requests) stampIn(ctx context.Context, tx *storage.Tx[storage.Library], old *snapshot, ids []ID, delayed time.Duration) (available []ID, err error) {
+// stampDue is whether r is due a stamp or a level stamp.
+func stampDue(r *Row) bool {
+	return len(levelsDue(r)) > 0 || slices.ContainsFunc(stamps[:], func(st stamp) bool { return st.due(r) })
+}
+
+// stampIn re-derives ids in tx and sets each stamp and level stamp still
+// due, recording History only when a write changed a row. It stamps
+// nothing while Reconciling.
+func (s *Requests) stampIn(ctx context.Context, tx *storage.Tx[storage.Library], old *snapshot, ids []ID, read settingsRead) error {
 	if len(ids) == 0 {
-		return nil, nil
+		return nil
 	}
-	in, err := s.derive(ctx, tx, old, touch{requests: ids}, delayed)
+	in, err := s.derive(ctx, tx, old, touch{requests: ids}, read.DelayedAfter)
 	if err != nil || in.reconciling {
-		return nil, err
+		return err
 	}
 	q, at := db.New(tx), storage.FromTime(s.cfg.Clock())
 	for _, r := range in.rows {
 		for _, st := range stamps {
-			stamped, err := s.markIn(ctx, tx, q, st, r, at)
-			if err != nil {
-				return nil, err
-			}
-			if stamped && st.available {
-				available = append(available, r.ID)
+			if err := s.markIn(ctx, tx, q, st, r, at, read.ReadyWait); err != nil {
+				return err
 			}
 		}
+		if err := s.levelStampIn(ctx, tx, q, r, read.ReadyWait); err != nil {
+			return err
+		}
 	}
-	return available, nil
+	return nil
 }
 
-// markIn sets st on r while it is due, and is whether the write changed
-// the row, which records its History.
-func (s *Requests) markIn(ctx context.Context, tx *storage.Tx[storage.Library], q *db.Queries, st stamp, r *Row, at storage.Time) (bool, error) {
+// markIn sets st on r while it is due, recording its History when the
+// write changed the row: in r's notice window on History's clock when st
+// waits.
+func (s *Requests) markIn(ctx context.Context, tx *storage.Tx[storage.Library], q *db.Queries, st stamp, r *Row, at storage.Time, wait time.Duration) error {
 	if !st.due(r) {
-		return false, nil
+		return nil
 	}
-	n, err := st.mark(ctx, q, r.ID, at)
-	if err != nil || n == 0 {
-		return false, err
+	changed, err := st.mark(ctx, q, r.ID, at)
+	if err != nil || changed == 0 {
+		return err
 	}
-	return true, s.recordIn(ctx, tx, st.kind, r.ID, bySlipStream)
+	var w window
+	if st.waits {
+		w = windowOf(r.ID, r.Levels, storage.Now().Time(), wait)
+	}
+	n, err := s.noticeIn(ctx, tx, st.kind, r.ID, byLoop, w)
+	if err != nil {
+		return err
+	}
+	n.facts.After = slices.ContainsFunc(r.Levels, func(l Level) bool { return l.NoticeDue.Before(w.due) })
+	return n.recordIn(ctx, tx, s.cfg.History)
 }

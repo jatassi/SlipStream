@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/history/entry"
+	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/mail"
 	"github.com/jatassi/slipstream/internal/metadata/artwork"
@@ -19,6 +20,7 @@ import (
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/secret"
 	"github.com/jatassi/slipstream/internal/storage"
+	"github.com/jatassi/slipstream/internal/works"
 )
 
 type Config struct {
@@ -35,6 +37,7 @@ type Config struct {
 	Endpoints providers.Endpoints
 	Changed   ChangedPublisher
 	Seen      SeenPublisher
+	Mine      MyChangedPublisher
 	Timings   Timings
 	Rand      *rand.Rand
 	Zone      func() *time.Location
@@ -42,6 +45,11 @@ type Config struct {
 	// BeforePass runs before each dispatcher pass, and its error fails the
 	// pass as a storage error would: the test tier's seam. Nil in a Node.
 	BeforePass func(ctx context.Context) error
+	// OpenIn is the "Open in" buttons of w for who, read for an Email
+	// send.
+	OpenIn func(ctx context.Context, who identity.AccountID, w works.WorkID) ([]entry.OpenIn, error)
+	// AccountsChanged wakes on identity.accounts-changed.
+	AccountsChanged func(ctx context.Context) <-chan struct{}
 }
 
 // Courier reaches the Node that sends: notifying.Client. An error means

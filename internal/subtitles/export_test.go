@@ -117,6 +117,9 @@ func Intend(ctx context.Context, s *Subtitles, f files.ID, w Want, src Source, b
 	if src != FromUpload {
 		c.sidecar.Source, c.sidecar.Final = src, false
 		c.sidecar.Offer = &Offer{Provider: "subdl", Key: "key-" + a.String(), Release: "Film.2024.1080p.WEB-DL-GRP"}
+		if src == FromSibling {
+			c.sidecar.Offer, c.sidecar.SiblingOf = nil, storage.NewUUID()
+		}
 		c.sidecar.Fit = &Fit{Ratio: 1, Segments: 1, Match: 90}
 	}
 	if err := s.intend(ctx, WantKey{File: f, Want: w}, a, c); err != nil {

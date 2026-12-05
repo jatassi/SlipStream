@@ -420,10 +420,14 @@ func (gr *Grabs) storeListed(ctx context.Context, q *db.Queries, run SearchID, n
 		if err != nil {
 			return fmt.Errorf("encode a listed Release's formats: %w", err)
 		}
+		read, err := json.Marshal(a.read)
+		if err != nil {
+			return fmt.Errorf("encode a listed Release's title read: %w", err)
+		}
 		err = q.InsertListed(ctx, db.InsertListedParams{
 			SearchID: run, Position: int64(at), Title: r.Title, IndexerID: r.Indexer, IndexerName: indexer, Size: r.Size,
 			Seeders: int64(r.Seeders), Formats: string(fs), Release: &kept,
-			LinkSealed: gr.cfg.Sealer.Seal([]byte(r.Offered().Reveal()), keptLinkAD(run, at)), Read: &db.Reading{Read: a.read},
+			LinkSealed: gr.cfg.Sealer.Seal([]byte(r.Offered().Reveal()), keptLinkAD(run, at)), Read: new(string(read)),
 		})
 		if err != nil {
 			return err

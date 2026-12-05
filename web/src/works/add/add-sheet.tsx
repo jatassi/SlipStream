@@ -72,7 +72,7 @@ function Previewing({ adding: { type, candidate } }: { adding: Adding }) {
       </div>
     );
   }
-  if (preview.data === undefined || settings.data === undefined || settings.isFetching) {
+  if (preview.data === undefined || settings.data === undefined || !settings.isFetchedAfterMount) {
     return <Skeleton label={loading} shape="form" />;
   }
   return <AddForm type={type} previewed={preview.data} settings={settings.data.settings} />;

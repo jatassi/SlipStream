@@ -230,19 +230,37 @@ func (c *conn) signIn(ctx context.Context, user, password string) (link.Credenti
 	return link.Credential{APIKey: newest.AccessToken}, nil
 }
 
+// identityEvery is how many polls go by between the watch's checks that
+// the server at the address is still the saved one. Sessions carry no
+// server id, so another server taking the address shows only there.
+const identityEvery = 10
+
 // Watch polls GET /Sessions every every, and holds the server's socket
 // beside: its Sessions messages ask for a poll at once, so every session
 // read and version lookup runs on the poll, and a LibraryChanged names
-// the items it changed.
+// the items it changed. It checks the server's identity as it starts,
+// each time the socket opens again and every identityEvery polls.
 func (c *conn) Watch(ctx context.Context, every time.Duration, seen func(link.Seen)) error {
 	if _, err := c.same(ctx); err != nil {
 		return problem(ctx, err)
 	}
-	return link.Watcher{Poll: c.poll, Socket: c.socket}.Run(ctx, c.d.Timings, every, seen)
+	polls := 0
+	poll := func(ctx context.Context) link.Seen {
+		polls++
+		return c.poll(ctx, polls%identityEvery == 0)
+	}
+	return link.Watcher{Poll: poll, Socket: c.socket}.Run(ctx, c.d.Timings, every, seen)
 }
 
-func (c *conn) poll(ctx context.Context) link.Seen {
+func (c *conn) poll(ctx context.Context, identify bool) link.Seen {
 	s := link.Seen{At: time.Now(), Polled: true}
+	if identify {
+		_, err := c.same(ctx)
+		if p, ok := link.ServerProblem(problem(ctx, err)); ok {
+			s.Problem = &p
+			return s
+		}
+	}
 	all, err := c.c.Sessions(ctx)
 	if p, ok := link.ServerProblem(problem(ctx, err)); ok {
 		s.Problem = &p
@@ -253,6 +271,11 @@ func (c *conn) poll(ctx context.Context) link.Seen {
 }
 
 func (c *conn) socket(ctx context.Context, opened func(), push func(link.Seen), poll func()) error {
+	_, err := c.same(ctx)
+	if p, ok := link.ServerProblem(problem(ctx, err)); ok {
+		push(link.Seen{At: time.Now(), Problem: &p})
+		return err
+	}
 	return c.c.Socket(ctx, c.d.Timings.SessionsPush, opened, func(m jellyfin.Message) {
 		switch m.MessageType {
 		case jellyfin.MessageSessions:

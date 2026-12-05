@@ -72,6 +72,7 @@ function Steps({ reasons }: { reasons: readonly SubtitlesCandidateReasonsItem[] 
 
 type CardProps = {
   readonly candidate: SubtitlesCandidate;
+  readonly name: string;
   readonly best: boolean;
   readonly providers: readonly SubtitlesProvider[];
   readonly busy: boolean;
@@ -79,7 +80,7 @@ type CardProps = {
   readonly onPick: () => void;
 };
 
-function Card({ candidate, best, providers, busy, locked, onPick }: CardProps) {
+function Card({ candidate, name, best, providers, busy, locked, onPick }: CardProps) {
   const clock = useClock();
   const { tried } = candidate;
   return (
@@ -100,7 +101,7 @@ function Card({ candidate, best, providers, busy, locked, onPick }: CardProps) {
           size="small"
           busy={busy}
           disabled={candidate.disabled || locked}
-          aria-label={`Pick ${candidate.release} from ${providerName(providers, candidate.provider)}`}
+          aria-label={name}
           onClick={onPick}
         >
           Pick
@@ -137,15 +138,34 @@ function usePick(subject: SubtitleSubject, searchId: string, onClose: () => void
   return { picked, failure, sending, line, running, pick };
 }
 
+/** Each candidate's Pick button name, with its rank where two would read the same. */
+function pickNames(
+  candidates: readonly SubtitlesCandidate[],
+  providers: readonly SubtitlesProvider[],
+): ReadonlyMap<string, string> {
+  const plain = candidates.map(
+    (candidate) => `Pick ${candidate.release} from ${providerName(providers, candidate.provider)}`,
+  );
+  return new Map(
+    candidates.map((candidate, index) => {
+      const name = plain[index] ?? "";
+      const shared = plain.filter((other) => other === name).length > 1;
+      return [candidate.key, shared ? `${name}, ranked ${index + 1}` : name];
+    }),
+  );
+}
+
 function CandidateList({
   label,
   candidates,
+  names,
   subject,
   pick,
   firstIsBest,
 }: {
   label: string;
   candidates: readonly SubtitlesCandidate[];
+  names: ReadonlyMap<string, string>;
   subject: SubtitleSubject;
   pick: ReturnType<typeof usePick>;
   firstIsBest: boolean;
@@ -156,6 +176,7 @@ function CandidateList({
         <Card
           key={candidate.key}
           candidate={candidate}
+          name={names.get(candidate.key) ?? ""}
           best={firstIsBest && index === 0}
           providers={subject.providers}
           busy={pick.sending === candidate.key}
@@ -179,22 +200,25 @@ function Ranked({
 }) {
   const fresh = candidates.filter((candidate) => candidate.tried === null);
   const tried = candidates.filter((candidate) => candidate.tried !== null);
+  const names = pickNames(candidates, subject.providers);
   return (
     <>
       {fresh.length > 0 && (
         <CandidateList
           label="Candidates"
           candidates={fresh}
+          names={names}
           subject={subject}
           pick={pick}
           firstIsBest
         />
       )}
       {tried.length > 0 && (
-        <Details label="Tried before">
+        <Details label="Tried before" wide>
           <CandidateList
             label="Tried before"
             candidates={tried}
+            names={names}
             subject={subject}
             pick={pick}
             firstIsBest={false}

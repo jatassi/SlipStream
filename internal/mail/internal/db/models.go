@@ -6,6 +6,7 @@ package db
 
 import (
 	"github.com/jatassi/slipstream/internal/secret"
+	"github.com/jatassi/slipstream/internal/storage"
 )
 
 type MailSetting struct {
@@ -17,4 +18,5 @@ type MailSetting struct {
 	PasswordSealed secret.Sealed
 	FromAddress    string
 	FromName       string
+	SavedAt        storage.Time
 }

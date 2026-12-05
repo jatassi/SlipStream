@@ -55,10 +55,10 @@ func TestRemoteAccess(t *testing.T) {
 			name: "remote-mappable", scenario: "remote-mappable", plex: "http://plex.mappable.localhost:{port}",
 			rows: []matrixRow{
 				{subject: plexName, want: verdict{"fixable", "outside.connect", "mappable-plex", "warn", true}},
-				{play: mapPorts("atlas", true), subject: plexName, want: verdict{"reachable", "", "", "none", true}, by: "seedbox", writes: []string{"pcp map"}},
-				{play: mapPorts("atlas", false), subject: plexName, want: verdict{"fixable", "outside.connect", "mappable-plex", "warn", true}, writes: []string{"pcp map", "pcp delete"}},
-				{play: mapPorts("atlas", true), subject: plexName, want: verdict{"reachable", "", "", "none", true}, by: "seedbox", writes: []string{"pcp map", "pcp delete", "pcp map"}},
-				{play: removePlex, writes: []string{"pcp map", "pcp delete", "pcp map", "pcp delete"}},
+				{play: mapPorts("atlas", true), subject: plexName, want: verdict{"reachable", "", "", "none", true}, by: "seedbox", writes: []string{"pcp map ipv4"}},
+				{play: mapPorts("atlas", false), subject: plexName, want: verdict{"fixable", "outside.connect", "mappable-plex", "warn", true}, writes: []string{"pcp map ipv4", "pcp delete ipv4"}},
+				{play: mapPorts("atlas", true), subject: plexName, want: verdict{"reachable", "", "", "none", true}, by: "seedbox", writes: []string{"pcp map ipv4", "pcp delete ipv4", "pcp map ipv4"}},
+				{play: removePlex, writes: []string{"pcp map ipv4", "pcp delete ipv4", "pcp map ipv4", "pcp delete ipv4"}},
 			},
 		},
 		{
@@ -66,8 +66,8 @@ func TestRemoteAccess(t *testing.T) {
 			edit: plexOnDen,
 			rows: []matrixRow{
 				{subject: plexName, want: verdict{"fixable", "outside.connect", "mappable-plex", "warn", true}},
-				{play: mapPorts("den", true), subject: plexName, want: verdict{"reachable", "", "", "none", true}, by: "seedbox", writes: []string{"pcp map"}},
-				{play: removeNode("den"), writes: []string{"pcp map", "pcp delete"}},
+				{play: mapPorts("den", true), subject: plexName, want: verdict{"reachable", "", "", "none", true}, by: "seedbox", writes: []string{"pcp map ipv4"}},
+				{play: removeNode("den"), writes: []string{"pcp map ipv4", "pcp delete ipv4"}},
 			},
 		},
 		{
@@ -122,6 +122,15 @@ func TestRemoteAccess(t *testing.T) {
 				{play: networkCue(`{"site":"home","prefix6":"2001:db8:2::/64"}`), subject: plexName, want: verdict{"fixable", "outside.connect/ipv6", "prefix-change", "warn", true}, fails: "dns.aaaa/ipv6 prefix-change"},
 			},
 		},
+		{
+			name: "remote-ipv6-only", scenario: "remote-ipv6-only", plex: "http://plex.v6only.localhost:{port}",
+			rows: []matrixRow{
+				{subject: plexName, want: verdict{"needs-relay", "outside.connect", "no-a", "fail", true}, fails: "dns.a no-a", facts: []string{"ipv6-enough-offer"}},
+				{play: ipv6EnoughOn},
+				{play: mapPorts("atlas", true), subject: plexName, want: verdict{"reachable", "", "", "none", true}, by: "seedbox", facts: []string{"cut-off.no-ipv6"}, notRun: "plex.ipv6", writes: []string{"pcp map ipv6"}},
+				{play: mapPorts("atlas", false), writes: []string{"pcp map ipv6", "pcp delete ipv6"}},
+			},
+		},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
@@ -164,8 +173,9 @@ type verdict struct {
 // matrixRow plays play, then waits until subject's route, judged after
 // the time play answers, reads want, carries facts, has the check fails
 // names failing with its fix beside the deciding one, and was tested from
-// outside by by; and until the routers' write requests are writes, each
-// its protocol and op, in order. An empty subject waits for writes alone.
+// outside by by, and didn't run the check notRun names; and until the
+// routers' write requests are writes, each its protocol, op and family, in
+// order. An empty subject waits for writes alone.
 type matrixRow struct {
 	play    func(*testing.T, *remoteWorld) time.Time
 	subject string
@@ -173,6 +183,7 @@ type matrixRow struct {
 	facts   []string
 	fails   string
 	by      string
+	notRun  string
 	writes  []string
 }
 
@@ -191,17 +202,19 @@ type remoteRoute struct {
 	Exposure struct {
 		Subject string `json:"subject"`
 	} `json:"exposure"`
-	Checked  bool       `json:"checked"`
-	Verdict  string     `json:"verdict"`
-	Tested   bool       `json:"tested"`
-	Card     string     `json:"card"`
-	Fix      *idOnly    `json:"fix"`
-	JudgedAt *time.Time `json:"judgedAt"`
-	Hops     []struct {
-		Checks []remoteCheck `json:"checks"`
-		Facts  []idOnly      `json:"facts"`
-	} `json:"hops"`
-	Facts []idOnly `json:"facts"`
+	Checked  bool        `json:"checked"`
+	Verdict  string      `json:"verdict"`
+	Tested   bool        `json:"tested"`
+	Card     string      `json:"card"`
+	Fix      *idOnly     `json:"fix"`
+	JudgedAt *time.Time  `json:"judgedAt"`
+	Hops     []remoteHop `json:"hops"`
+	Facts    []idOnly    `json:"facts"`
+}
+
+type remoteHop struct {
+	Checks []remoteCheck `json:"checks"`
+	Facts  []idOnly      `json:"facts"`
 }
 
 type remoteCheck struct {
@@ -262,6 +275,12 @@ func (r remoteRoute) testedBy() string {
 	return ""
 }
 
+func (r remoteRoute) ran(check string) bool {
+	return slices.ContainsFunc(r.Hops, func(h remoteHop) bool {
+		return slices.ContainsFunc(h.Checks, func(c remoteCheck) bool { return c.ID == check })
+	})
+}
+
 func (r remoteRoute) facts() []string {
 	out := []string{}
 	for _, f := range r.Facts {
@@ -289,8 +308,8 @@ func (w *remoteWorld) route(t *testing.T, subject string) remoteRoute {
 }
 
 // await waits until r.subject's route, judged after since, reads r.want,
-// carries r.facts, fails r.fails and was tested by r.by, and until the
-// routers took r.writes.
+// carries r.facts, fails r.fails, was tested by r.by and didn't run
+// r.notRun, and until the routers took r.writes.
 func (w *remoteWorld) await(t *testing.T, r matrixRow, since time.Time) {
 	t.Helper()
 	var last remoteRoute
@@ -313,12 +332,13 @@ func (w *remoteWorld) await(t *testing.T, r matrixRow, since time.Time) {
 		return last.Checked && last.JudgedAt.After(since) && last.verdict() == r.want &&
 			!slices.ContainsFunc(r.facts, func(f string) bool { return !slices.Contains(has, f) }) &&
 			(r.fails == "" || slices.Contains(last.failing(), r.fails)) &&
-			(r.by == "" || last.testedBy() == r.by), nil
+			(r.by == "" || last.testedBy() == r.by) &&
+			(r.notRun == "" || !last.ran(r.notRun)), nil
 	})
 }
 
-// writes are the write requests the routers took, each its protocol and
-// op, in order.
+// writes are the write requests the routers took, each its protocol, op
+// and family, in order.
 func (w *remoteWorld) writes(t *testing.T) []string {
 	t.Helper()
 	recs, err := events.Select(w.run.Manifest().RunDir, events.Query{Kind: gateway.Requests.Kind, Match: map[string]string{"write": "true"}})
@@ -331,7 +351,7 @@ func (w *remoteWorld) writes(t *testing.T) []string {
 		if err := json.Unmarshal(rec.Data, &req); err != nil {
 			t.Fatal(err)
 		}
-		out = append(out, req.Protocol+" "+req.Op)
+		out = append(out, req.Protocol+" "+req.Op+" "+string(req.Family))
 	}
 	return out
 }
@@ -571,6 +591,20 @@ func relayPlexRoute(t *testing.T, w *remoteWorld) time.Time {
 		t.Fatalf("editExposure relayed = %d %s, want 200", r.Status, r.Body)
 	}
 	return at
+}
+
+// ipv6EnoughOn turns on IPv6 is enough for Plex, and waits until Plex's
+// stored result requires IPv6, whose Player hop lists who is cut off, so a
+// later intent maps only what that result wants.
+func ipv6EnoughOn(t *testing.T, w *remoteWorld) time.Time {
+	t.Helper()
+	if r := w.a.Admin("atlas", http.MethodPatch, "/api/v1/remote-access/exposures/"+w.plex, `{"ipv6Enough":true}`); r.Status != http.StatusOK {
+		t.Fatalf("editExposure ipv6Enough = %d %s, want 200", r.Status, r.Body)
+	}
+	worldtest.Until(t, "Plex is judged with IPv6 required", func() (bool, error) {
+		return slices.Contains(w.route(t, plexName).facts(), "cut-off.no-ipv6"), nil
+	})
+	return time.Time{}
 }
 
 func stopRelay(t *testing.T, w *remoteWorld) time.Time {

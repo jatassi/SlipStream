@@ -153,7 +153,7 @@ func TestASignupLinksLife(t *testing.T) {
 			`],"requests":null},"url":"`+first.URL+`"}`+"\n")
 	expect(t, n.do(call{method: http.MethodGet, target: "/api/v1/signup-links/by-token/" + firstToken}), 200,
 		`{"state":"live","adminName":"Admin","email":"grace@example.com","serverName":"slipstream.example.com","expiresAt":"`+first.Link.ExpiresAt.Format(time.RFC3339Nano)+
-			`","mediaServers":[{"name":"Den","kind":"Plex"},{"name":"Attic","kind":"Jellyfin"}],"requests":false,"library":[],"posters":[]}`+"\n")
+			`","mail":false,"mediaServers":[{"name":"Den","kind":"Plex"},{"name":"Attic","kind":"Jellyfin"}],"requests":false,"library":[],"posters":[]}`+"\n")
 
 	second := decode[issuedLink](t, n.as(a, http.MethodPost, "/api/v1/signup-links/"+first.Link.ID+"/resend", ""), http.StatusCreated)
 	if !slices.Equal(second.Dropped, []string{"Cellar"}) || len(second.Link.MediaServers) != 2 {

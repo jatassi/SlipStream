@@ -9,6 +9,7 @@ import (
 
 	fakeplex "github.com/jatassi/slipstream/fakes/plex"
 	fakeplextv "github.com/jatassi/slipstream/fakes/plextv"
+	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/mediaservers"
 	"github.com/jatassi/slipstream/internal/mediaservers/mstest"
 )
@@ -175,6 +176,21 @@ func TestAMemberReadsAnothersPlexSignInAsExpired(t *testing.T) {
 		}
 		if s := r.memberPin(t, r.sam, pin.ID); s != (mediaservers.MemberPinState{State: mediaservers.PinWaiting}) {
 			t.Errorf("Sam reads their sign-in as %+v", s)
+		}
+	})
+}
+
+// TestDeletingAMemberEndsTheirPlexSignIn deletes Sam's Account while
+// Sam's PIN waits: the sign-in is gone, so Lee reads it as not found.
+func TestDeletingAMemberEndsTheirPlexSignIn(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		r := newMemberRig(t)
+		pin := r.startMemberPin(t, r.sam)
+		if err := r.w.Identity.DeleteAccount(t.Context(), identity.Admin{}, r.sam.ID); err != nil {
+			t.Fatal(err)
+		}
+		if status, body := r.o.CallAs(t, http.MethodGet, mine+"/plex/pin/"+jsonInt(pin.ID), "", r.lee.Session); status != http.StatusNotFound {
+			t.Errorf("Lee reads the deleted Member's sign-in = %d %s, want 404", status, body)
 		}
 	})
 }

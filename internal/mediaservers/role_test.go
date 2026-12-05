@@ -91,6 +91,19 @@ func (h *holder) held() role.Held {
 	}, func(context.Context) error { return nil })
 }
 
+// version is the settings version of server id in h's last intent, 0 for
+// none.
+func (h *holder) version(id mslink.ServerID) int64 {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for _, s := range h.last.GetServers() {
+		if bytes.Equal(s.GetId(), id.Bytes()) {
+			return s.GetSettingsVersion()
+		}
+	}
+	return 0
+}
+
 // servers is the names of the servers in h's last intent.
 func (h *holder) servers() []string {
 	h.mu.Lock()
@@ -331,7 +344,7 @@ func TestUntickingTheRoleOnANodeServersNameIsRefused(t *testing.T) {
 // TestRemovingAReachingNodeWithAWriteOffNamesTheController removes
 // seedbox, which Den names: the removal is refused until it writes off,
 // and then Den names home, which calls its fallback address, and home's
-// intent lists it.
+// intent lists it at a newer settings version.
 func TestRemovingAReachingNodeWithAWriteOffNamesTheController(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		r := newRig(t)
@@ -339,6 +352,13 @@ func TestRemovingAReachingNodeWithAWriteOffNamesTheController(t *testing.T) {
 		den := addServer(t, r.lib, r.sealer, "Den", r.seedbox, "http://127.0.0.1:8096", &fallback)
 		at := time.Now()
 		r.onSeedbx.report(t, contactReport(den, mslink.ContactResponding, at))
+		var held int64
+		err := r.lib.Read(t.Context(), func(ctx context.Context, rd storage.Reader[storage.Library]) error {
+			return rd.QueryRowContext(ctx, "SELECT settings_version FROM mediaservers_server WHERE id = ?", den).Scan(&held)
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
 
 		if _, err := r.svc.Apply(t.Context(), nodes.Remove{Node: r.seedbox}); !errors.As(err, new(*nodes.BlockedError)) {
 			t.Fatalf("removing seedbox with no write-off = %v, want refused", err)
@@ -351,7 +371,7 @@ func TestRemovingAReachingNodeWithAWriteOffNamesTheController(t *testing.T) {
 		var reaching role.NodeID
 		var address string
 		var fallbackAfter *string
-		err := r.lib.Read(t.Context(), func(ctx context.Context, rd storage.Reader[storage.Library]) error {
+		err = r.lib.Read(t.Context(), func(ctx context.Context, rd storage.Reader[storage.Library]) error {
 			return rd.QueryRowContext(ctx, "SELECT reaching_node_id, address, fallback_address FROM mediaservers_server WHERE id = ?", den).
 				Scan(&reaching, &address, &fallbackAfter)
 		})
@@ -366,6 +386,9 @@ func TestRemovingAReachingNodeWithAWriteOffNamesTheController(t *testing.T) {
 		}
 		if got := r.atHome.servers(); len(got) != 1 || got[0] != "Den at "+fallback {
 			t.Errorf("home's intent lists %q, want Den at %s", got, fallback)
+		}
+		if got := r.atHome.version(den); got <= held {
+			t.Errorf("home's intent has Den at settings version %d, want newer than %d before", got, held)
 		}
 		roletest.CheckFresh(t, r.svc.Controls(), r.names())
 	})

@@ -6,7 +6,7 @@ export function NameSection({ draft, onChange }: SectionProps<TargetDraft>) {
   return (
     <div className="max-w-[400px]">
       <DraftField
-        label="Name"
+        name="Name"
         value={draft.name}
         description="Your Media Server's version picker shows this name."
         onChange={(name) => {

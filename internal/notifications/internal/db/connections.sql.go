@@ -7,7 +7,9 @@ package db
 
 import (
 	"context"
+	"strings"
 
+	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/secret"
 	"github.com/jatassi/slipstream/internal/storage"
@@ -22,6 +24,25 @@ func (q *Queries) BumpRevision(ctx context.Context, id ConnectionID) error {
 	return err
 }
 
+const countOwnedByName = `-- name: CountOwnedByName :one
+SELECT count(*) FROM notifications_connection
+WHERE coalesce(owner_id, x'') = coalesce(?1, x'') AND name = ?2 AND id <> ?3
+  AND (owner_id IS NULL OR provider <> 'email')
+`
+
+type CountOwnedByNameParams struct {
+	OwnerID *identity.AccountID
+	Name    string
+	ID      ConnectionID
+}
+
+func (q *Queries) CountOwnedByName(ctx context.Context, arg CountOwnedByNameParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countOwnedByName, arg.OwnerID, arg.Name, arg.ID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const deleteConnection = `-- name: DeleteConnection :exec
 DELETE FROM notifications_connection WHERE id = ?1
 `
@@ -31,8 +52,34 @@ func (q *Queries) DeleteConnection(ctx context.Context, id ConnectionID) error {
 	return err
 }
 
+const getBuiltinEmail = `-- name: GetBuiltinEmail :one
+SELECT id, name, provider, is_on, on_at, events, warnings, posters, node_id, settings, secrets_sealed, revision, created_at, owner_id FROM notifications_connection WHERE owner_id = ?1 AND provider = 'email'
+`
+
+func (q *Queries) GetBuiltinEmail(ctx context.Context, ownerID *identity.AccountID) (NotificationsConnection, error) {
+	row := q.db.QueryRowContext(ctx, getBuiltinEmail, ownerID)
+	var i NotificationsConnection
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Provider,
+		&i.IsOn,
+		&i.OnAt,
+		&i.Events,
+		&i.Warnings,
+		&i.Posters,
+		&i.NodeID,
+		&i.Settings,
+		&i.SecretsSealed,
+		&i.Revision,
+		&i.CreatedAt,
+		&i.OwnerID,
+	)
+	return i, err
+}
+
 const getConnection = `-- name: GetConnection :one
-SELECT id, name, provider, is_on, on_at, events, warnings, posters, node_id, settings, secrets_sealed, revision, created_at FROM notifications_connection WHERE id = ?1
+SELECT id, name, provider, is_on, on_at, events, warnings, posters, node_id, settings, secrets_sealed, revision, created_at, owner_id FROM notifications_connection WHERE id = ?1
 `
 
 func (q *Queries) GetConnection(ctx context.Context, id ConnectionID) (NotificationsConnection, error) {
@@ -52,13 +99,69 @@ func (q *Queries) GetConnection(ctx context.Context, id ConnectionID) (Notificat
 		&i.SecretsSealed,
 		&i.Revision,
 		&i.CreatedAt,
+		&i.OwnerID,
 	)
 	return i, err
 }
 
+const getOwnedConnection = `-- name: GetOwnedConnection :one
+SELECT id, name, provider, is_on, on_at, events, warnings, posters, node_id, settings, secrets_sealed, revision, created_at, owner_id FROM notifications_connection WHERE id = ?1 AND owner_id = ?2
+`
+
+type GetOwnedConnectionParams struct {
+	ID      ConnectionID
+	OwnerID *identity.AccountID
+}
+
+func (q *Queries) GetOwnedConnection(ctx context.Context, arg GetOwnedConnectionParams) (NotificationsConnection, error) {
+	row := q.db.QueryRowContext(ctx, getOwnedConnection, arg.ID, arg.OwnerID)
+	var i NotificationsConnection
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Provider,
+		&i.IsOn,
+		&i.OnAt,
+		&i.Events,
+		&i.Warnings,
+		&i.Posters,
+		&i.NodeID,
+		&i.Settings,
+		&i.SecretsSealed,
+		&i.Revision,
+		&i.CreatedAt,
+		&i.OwnerID,
+	)
+	return i, err
+}
+
+const insertBuiltinEmail = `-- name: InsertBuiltinEmail :exec
+INSERT INTO notifications_connection (id, name, provider, is_on, on_at, events, warnings, posters, node_id, settings, secrets_sealed, revision, created_at, owner_id)
+VALUES (?1, 'Email', 'email', 1, ?2, ?3, 0, 0, NULL, '{}', NULL, 1, ?4, ?5)
+`
+
+type InsertBuiltinEmailParams struct {
+	ID        ConnectionID
+	OnAt      storage.Time
+	Events    string
+	CreatedAt storage.Time
+	OwnerID   *identity.AccountID
+}
+
+func (q *Queries) InsertBuiltinEmail(ctx context.Context, arg InsertBuiltinEmailParams) error {
+	_, err := q.db.ExecContext(ctx, insertBuiltinEmail,
+		arg.ID,
+		arg.OnAt,
+		arg.Events,
+		arg.CreatedAt,
+		arg.OwnerID,
+	)
+	return err
+}
+
 const insertConnection = `-- name: InsertConnection :exec
-INSERT INTO notifications_connection (id, name, provider, is_on, on_at, events, warnings, posters, node_id, settings, secrets_sealed, revision, created_at)
-VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 1, ?12)
+INSERT INTO notifications_connection (id, name, provider, is_on, on_at, events, warnings, posters, node_id, settings, secrets_sealed, revision, created_at, owner_id)
+VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 1, ?12, ?13)
 `
 
 type InsertConnectionParams struct {
@@ -74,6 +177,7 @@ type InsertConnectionParams struct {
 	Settings      string
 	SecretsSealed secret.Sealed
 	CreatedAt     storage.Time
+	OwnerID       *identity.AccountID
 }
 
 func (q *Queries) InsertConnection(ctx context.Context, arg InsertConnectionParams) error {
@@ -90,16 +194,17 @@ func (q *Queries) InsertConnection(ctx context.Context, arg InsertConnectionPara
 		arg.Settings,
 		arg.SecretsSealed,
 		arg.CreatedAt,
+		arg.OwnerID,
 	)
 	return err
 }
 
-const listConnections = `-- name: ListConnections :many
-SELECT id, name, provider, is_on, on_at, events, warnings, posters, node_id, settings, secrets_sealed, revision, created_at FROM notifications_connection ORDER BY name
+const listAdminConnections = `-- name: ListAdminConnections :many
+SELECT id, name, provider, is_on, on_at, events, warnings, posters, node_id, settings, secrets_sealed, revision, created_at, owner_id FROM notifications_connection WHERE owner_id IS NULL ORDER BY name
 `
 
-func (q *Queries) ListConnections(ctx context.Context) ([]NotificationsConnection, error) {
-	rows, err := q.db.QueryContext(ctx, listConnections)
+func (q *Queries) ListAdminConnections(ctx context.Context) ([]NotificationsConnection, error) {
+	rows, err := q.db.QueryContext(ctx, listAdminConnections)
 	if err != nil {
 		return nil, err
 	}
@@ -121,6 +226,155 @@ func (q *Queries) ListConnections(ctx context.Context) ([]NotificationsConnectio
 			&i.SecretsSealed,
 			&i.Revision,
 			&i.CreatedAt,
+			&i.OwnerID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listDueConnections = `-- name: ListDueConnections :many
+SELECT id, name, provider, is_on, on_at, events, warnings, posters, node_id, settings, secrets_sealed, revision, created_at, owner_id FROM notifications_connection
+WHERE id IN (SELECT connection_id FROM notifications_delivery WHERE state = 'due')
+ORDER BY id
+`
+
+func (q *Queries) ListDueConnections(ctx context.Context) ([]NotificationsConnection, error) {
+	rows, err := q.db.QueryContext(ctx, listDueConnections)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []NotificationsConnection
+	for rows.Next() {
+		var i NotificationsConnection
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Provider,
+			&i.IsOn,
+			&i.OnAt,
+			&i.Events,
+			&i.Warnings,
+			&i.Posters,
+			&i.NodeID,
+			&i.Settings,
+			&i.SecretsSealed,
+			&i.Revision,
+			&i.CreatedAt,
+			&i.OwnerID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOwnedBy = `-- name: ListOwnedBy :many
+SELECT id, name, provider, is_on, on_at, events, warnings, posters, node_id, settings, secrets_sealed, revision, created_at, owner_id FROM notifications_connection WHERE owner_id IN (/*SLICE:owners*/?) ORDER BY owner_id, name
+`
+
+func (q *Queries) ListOwnedBy(ctx context.Context, owners []*identity.AccountID) ([]NotificationsConnection, error) {
+	query := listOwnedBy
+	var queryParams []interface{}
+	if len(owners) > 0 {
+		for _, v := range owners {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:owners*/?", strings.Repeat(",?", len(owners))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:owners*/?", "NULL", 1)
+	}
+	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []NotificationsConnection
+	for rows.Next() {
+		var i NotificationsConnection
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Provider,
+			&i.IsOn,
+			&i.OnAt,
+			&i.Events,
+			&i.Warnings,
+			&i.Posters,
+			&i.NodeID,
+			&i.Settings,
+			&i.SecretsSealed,
+			&i.Revision,
+			&i.CreatedAt,
+			&i.OwnerID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPausedOwned = `-- name: ListPausedOwned :many
+SELECT c.id, c.name, c.provider, c.is_on, c.on_at, c.events, c.warnings, c.posters, c.node_id, c.settings, c.secrets_sealed, c.revision, c.created_at, c.owner_id, l.reason FROM notifications_connection c
+JOIN notifications_line l ON l.connection_id = c.id
+WHERE c.owner_id IS NOT NULL AND l.state = 'paused' AND l.revision = c.revision
+  AND json_extract(l.reason, '$.code') IN (SELECT value FROM json_each(CAST(?1 AS TEXT)))
+ORDER BY c.id
+`
+
+type ListPausedOwnedRow struct {
+	NotificationsConnection NotificationsConnection
+	Reason                  *string
+}
+
+func (q *Queries) ListPausedOwned(ctx context.Context, codes string) ([]ListPausedOwnedRow, error) {
+	rows, err := q.db.QueryContext(ctx, listPausedOwned, codes)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPausedOwnedRow
+	for rows.Next() {
+		var i ListPausedOwnedRow
+		if err := rows.Scan(
+			&i.NotificationsConnection.ID,
+			&i.NotificationsConnection.Name,
+			&i.NotificationsConnection.Provider,
+			&i.NotificationsConnection.IsOn,
+			&i.NotificationsConnection.OnAt,
+			&i.NotificationsConnection.Events,
+			&i.NotificationsConnection.Warnings,
+			&i.NotificationsConnection.Posters,
+			&i.NotificationsConnection.NodeID,
+			&i.NotificationsConnection.Settings,
+			&i.NotificationsConnection.SecretsSealed,
+			&i.NotificationsConnection.Revision,
+			&i.NotificationsConnection.CreatedAt,
+			&i.NotificationsConnection.OwnerID,
+			&i.Reason,
 		); err != nil {
 			return nil, err
 		}
@@ -136,7 +390,7 @@ func (q *Queries) ListConnections(ctx context.Context) ([]NotificationsConnectio
 }
 
 const listScriptsOn = `-- name: ListScriptsOn :many
-SELECT id, name, provider, is_on, on_at, events, warnings, posters, node_id, settings, secrets_sealed, revision, created_at FROM notifications_connection WHERE node_id = ?1 ORDER BY name
+SELECT id, name, provider, is_on, on_at, events, warnings, posters, node_id, settings, secrets_sealed, revision, created_at, owner_id FROM notifications_connection WHERE node_id = ?1 ORDER BY name
 `
 
 func (q *Queries) ListScriptsOn(ctx context.Context, nodeID role.NodeID) ([]NotificationsConnection, error) {
@@ -162,6 +416,7 @@ func (q *Queries) ListScriptsOn(ctx context.Context, nodeID role.NodeID) ([]Noti
 			&i.SecretsSealed,
 			&i.Revision,
 			&i.CreatedAt,
+			&i.OwnerID,
 		); err != nil {
 			return nil, err
 		}
@@ -209,6 +464,32 @@ func (q *Queries) UpdateConnection(ctx context.Context, arg UpdateConnectionPara
 		arg.Settings,
 		arg.SecretsSealed,
 		arg.ID,
+	)
+	return err
+}
+
+const upsertBuiltinEmail = `-- name: UpsertBuiltinEmail :exec
+INSERT INTO notifications_connection (id, name, provider, is_on, on_at, events, warnings, posters, node_id, settings, secrets_sealed, revision, created_at, owner_id)
+VALUES (?1, 'Email', 'email', 1, ?2, ?3, 0, 0, NULL, '{}', NULL, 1, ?4, ?5)
+ON CONFLICT (owner_id) WHERE owner_id IS NOT NULL AND provider = 'email'
+DO UPDATE SET events = excluded.events, revision = revision + 1
+`
+
+type UpsertBuiltinEmailParams struct {
+	ID        ConnectionID
+	OnAt      storage.Time
+	Events    string
+	CreatedAt storage.Time
+	OwnerID   *identity.AccountID
+}
+
+func (q *Queries) UpsertBuiltinEmail(ctx context.Context, arg UpsertBuiltinEmailParams) error {
+	_, err := q.db.ExecContext(ctx, upsertBuiltinEmail,
+		arg.ID,
+		arg.OnAt,
+		arg.Events,
+		arg.CreatedAt,
+		arg.OwnerID,
 	)
 	return err
 }

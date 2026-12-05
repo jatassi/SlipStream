@@ -100,6 +100,48 @@
             },
             "additionalProperties": false,
             "type": "object"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "email_switches": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "connections": {
+            "items": {
+              "properties": {
+                "provider": {
+                  "type": "string",
+                  "enum": [
+                    "discord",
+                    "telegram",
+                    "slack",
+                    "pushover",
+                    "gotify",
+                    "ntfy",
+                    "pushbullet",
+                    "apprise",
+                    "webhook"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "host": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "provider"
+              ]
+            },
+            "type": "array"
           }
         },
         "additionalProperties": false,
@@ -132,6 +174,9 @@
       "type": "array"
     },
     "mail": {
+      "type": "boolean"
+    },
+    "mail_sign_in": {
       "type": "boolean"
     },
     "notify": {
@@ -325,6 +370,18 @@
                     "mapped",
                     "failed",
                     "pending"
+                  ]
+                },
+                "ipv6": {
+                  "type": "string",
+                  "enum": [
+                    "off"
+                  ]
+                },
+                "plex_pass": {
+                  "type": "string",
+                  "enum": [
+                    "off"
                   ]
                 },
                 "plays": {
@@ -1843,6 +1900,9 @@
             },
             "renew_fraction": {
               "type": "number"
+            },
+            "pinhole_tries": {
+              "type": "integer"
             }
           },
           "additionalProperties": false,
@@ -4073,6 +4133,13 @@
           "note": {
             "type": "string",
             "maxLength": 200
+          },
+          "followers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
           }
         },
         "additionalProperties": false,
@@ -4084,6 +4151,19 @@
         ]
       },
       "type": "array"
+    },
+    "request_settings": {
+      "properties": {
+        "ready_wait": {
+          "type": "string",
+          "pattern": "^[-+]?(0|(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+)$"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "ready_wait"
+      ]
     },
     "network": {
       "properties": {
@@ -4133,6 +4213,27 @@
               },
               "prefix6": {
                 "type": "string"
+              },
+              "pinholes": {
+                "type": "string",
+                "enum": [
+                  "pcp",
+                  "igd2",
+                  "none"
+                ]
+              },
+              "pinhole_refuse": {
+                "type": "string",
+                "enum": [
+                  "not-authorized",
+                  "no-resources",
+                  "inbound-not-allowed",
+                  "address-mismatch"
+                ]
+              },
+              "translate6": {
+                "type": "string",
+                "pattern": "^(nptv6 [0-9a-f:]+/64|nat66|nat66-upstream)$"
               },
               "firewall6": {
                 "type": "string",

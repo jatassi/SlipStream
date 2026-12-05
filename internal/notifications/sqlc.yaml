@@ -1,13 +1,14 @@
 version: "2"
 sql:
   - engine: sqlite
-    schema: schema
+    schema: [schema, ../identity/schema, ../mail/schema, ../history/schema]
     queries: queries
     gen:
       go:
         package: db
         out: internal/db
         emit_pointers_for_null_types: true
+        omit_unused_structs: true
         overrides:
           - column: "*.*_at"
             go_type:
@@ -41,6 +42,22 @@ sql:
           - column: notifications_seen.seq
             go_type:
               type: Seq
+          - column: notifications_member_shown.seq
+            go_type:
+              type: Seq
+          - column: notifications_member_seen.seq
+            go_type:
+              type: Seq
+          - column: notifications_connection.owner_id
+            go_type:
+              import: github.com/jatassi/slipstream/internal/identity
+              type: AccountID
+              pointer: true
+          - column: notifications_pending.fold
+            go_type:
+              import: github.com/jatassi/slipstream/internal/history/entry
+              type: Fold
+              pointer: true
           - column: "*.kind"
             go_type:
               import: github.com/jatassi/slipstream/internal/history/entry
@@ -67,3 +84,7 @@ sql:
             go_type: bool
           - column: notifications_bell.warnings
             go_type: bool
+          - column: notifications_settings.member_local
+            go_type:
+              type: bool
+              pointer: true

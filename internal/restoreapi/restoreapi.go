@@ -92,6 +92,8 @@ type summary struct {
 	Controller string        `json:"controller" doc:"The name of the Controller the Backup is of"`
 	Nodes      []summaryNode `json:"nodes" doc:"Every Node the Backup lists, the Controller first"`
 	NewMachine bool          `json:"newMachine" doc:"The Backup is of another machine. Confirm that its Controller stays off"`
+	Address    string        `json:"address" doc:"The host the Backup's SlipStream address names, where its passkeys work; empty while it set none"`
+	CopiesOn   []string      `json:"copiesOn" nullable:"false" doc:"The names of the Nodes that hold the Backup's destinations. On a new machine the copies taken there after the Backup aren't listed"`
 }
 
 type summaryOutput struct{ Body summary }
@@ -209,7 +211,7 @@ func Routes(r *api.Router, n Restorer) {
 }
 
 func summaryOf(s backups.Summary) summary {
-	out := summary{TakenAt: s.TakenAt, Version: s.Version, Controller: s.Controller, NewMachine: s.NewMachine, Nodes: []summaryNode{}}
+	out := summary{TakenAt: s.TakenAt, Version: s.Version, Controller: s.Controller, NewMachine: s.NewMachine, Address: s.Address, CopiesOn: append([]string{}, s.CopiesOn...), Nodes: []summaryNode{}}
 	for _, node := range s.Nodes {
 		out.Nodes = append(out.Nodes, summaryNode{ID: node.ID.String(), Name: node.Name})
 	}

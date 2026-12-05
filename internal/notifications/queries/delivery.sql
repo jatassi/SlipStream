@@ -37,8 +37,11 @@ LIMIT sqlc.arg(limit);
 -- name: ListDueOff :many
 SELECT d.event_id, d.connection_id FROM notifications_delivery d
 JOIN notifications_connection c ON c.id = d.connection_id
+LEFT JOIN identity_account a ON a.id = c.owner_id
 WHERE d.state = 'due'
-  AND (c.is_on = 0 OR d.kind NOT IN (SELECT value FROM json_each(c.events)))
+  AND (c.is_on = 0 OR d.kind NOT IN (SELECT value FROM json_each(c.events))
+       OR a.disabled_at IS NOT NULL
+       OR (c.owner_id IS NOT NULL AND c.provider = 'email' AND (SELECT host FROM mail_settings) = ''))
 ORDER BY d.event_id, d.connection_id
 LIMIT sqlc.arg(limit);
 
@@ -64,3 +67,12 @@ SELECT at FROM notifications_delivery WHERE state = 'due' ORDER BY at LIMIT 1;
 UPDATE notifications_delivery
 SET state = 'given_up', ended_at = sqlc.arg(ended_at), reason = sqlc.arg(reason)
 WHERE state = 'due' AND at < sqlc.arg(before);
+
+-- name: ListDueEmails :many
+-- The Members' built-in Emails with a message due, the one whose oldest
+-- message is oldest first.
+SELECT d.connection_id FROM notifications_delivery d
+JOIN notifications_connection c ON c.id = d.connection_id
+WHERE d.state = 'due' AND c.owner_id IS NOT NULL AND c.provider = 'email'
+GROUP BY d.connection_id
+ORDER BY min(d.event_id), d.connection_id;

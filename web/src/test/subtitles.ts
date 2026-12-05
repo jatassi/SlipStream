@@ -200,6 +200,7 @@ export const readyLead: SubtitlesLead = {
   kind: "ready",
   uncovered: [],
   missing: 1204,
+  days: 41,
   interval: 8 * hour,
   scans: [{ nodeId: homeId, name: "home", left: 312 }],
 };

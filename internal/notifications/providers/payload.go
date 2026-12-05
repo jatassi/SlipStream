@@ -32,4 +32,14 @@ type Payload struct {
 	Endpoints Endpoints
 	// Accepted are the Email addresses that already took this message.
 	Accepted []string
+	// Reader is nil for an Admin's connection.
+	Reader *Reader
+}
+
+// Reader is the Member a message on their own connection is for.
+type Reader struct {
+	// Email is the Account's address: the built-in Email's recipient.
+	Email string
+	// Settings is the absolute link to Your Account's Notifications.
+	Settings string
 }

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -124,12 +125,24 @@ func TestStageStreamRefuses(t *testing.T) {
 	}
 }
 
-func TestTheSummaryFindsTheControllerByKey(t *testing.T) {
+func TestTheSummaryFindsTheControllerByKeyWithItsAddressAndCopies(t *testing.T) {
 	w := newWorld(t)
 	vpsKey := make([]byte, 32)
 	vpsKey[0] = 2
 	w.controllerKey = vpsKey
 	eng := w.engine("2.1.0")
+	if err := w.lib.Write(t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+		_, err := tx.ExecContext(ctx, "UPDATE identity_settings SET address = 'https://slipstream.example.com' WHERE id = 1")
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := eng.Index().Update(func(l *backups.Ledger) error {
+		l.Destinations = append(l.Destinations, backups.Destination{ID: backups.DestinationOf("on-home"), Node: w.home, Folder: "/srv/backups", AddedAt: time.Now()})
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
 	taken, err := eng.TakeOffline(t.Context(), w.lib, w.keys, archive.Manual)
 	if err != nil {
 		t.Fatal(err)
@@ -147,6 +160,9 @@ func TestTheSummaryFindsTheControllerByKey(t *testing.T) {
 	t.Cleanup(func() { _ = s.Discard() })
 	if st.Summary.Controller != "vps" || len(st.Summary.Nodes) != 2 || st.Summary.Nodes[0].Name != "vps" {
 		t.Fatalf("the Summary is %+v, want the Controller vps by its key, listed first, though home has the lower id", st.Summary)
+	}
+	if st.Summary.Address != "slipstream.example.com" || !slices.Equal(st.Summary.CopiesOn, []string{"home"}) {
+		t.Errorf("the Summary reads address %q and copies on %v, want slipstream.example.com and home", st.Summary.Address, st.Summary.CopiesOn)
 	}
 }
 

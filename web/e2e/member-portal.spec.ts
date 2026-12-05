@@ -29,10 +29,7 @@ const Request = z.object({
   }),
 });
 const Listing = z.object({ rows: z.array(Request) });
-const Mail = z.object({
-  seq: z.int(),
-  data: z.object({ to: z.array(z.string()), subject: z.string() }),
-});
+const Mail = z.object({ data: z.object({ subject: z.string() }) });
 const Issued = z.object({ url: z.string() });
 const PlexItem = z.object({
   data: z.object({ ratingKey: z.string(), files: z.array(z.string()) }),
@@ -96,9 +93,6 @@ async function mailedAbout(mail: Capture, to: string, title: string): Promise<bo
   return sent.some((record) => Mail.parse(record).data.subject.includes(title));
 }
 
-const poster = (page: Page, title: string) =>
-  page.getByRole("link", { name: new RegExp(`^${title}\\b`, "u") });
-
 // Plex hears of a landed file after the 10 s Wait before sending, then scans it.
 const scanned = 30_000;
 
@@ -134,6 +128,8 @@ test("Sam requests a movie in one tap and watches it reach Home, and Noor follow
   newContext,
 }) => {
   const mail = world.fw.capture("mail");
+  // Ready to watch goes out at once, so Sam's email doesn't wait the 15-minute default.
+  await world.api("PUT", "/api/v1/requests/settings", { values: { "requests.readyWait": 0 } });
   // Sam's seeded Request lands before he signs in, so Home's lead later counts only his new one.
   await landed(world, "The Quiet Orchard");
   const sam = await memberPage(world, newContext, "sam@example.test");
@@ -145,7 +141,8 @@ test("Sam requests a movie in one tap and watches it reach Home, and Noor follow
   await expect(noor.getByRole("heading", { name: pineHollow })).toBeVisible();
 
   await search(sam, "Pine");
-  await poster(sam, pineHollow).click();
+  await sam.getByRole("link", { name: /^Pine Hollow\b/u }).click();
+  await expect(sam.getByRole("heading", { name: pineHollow, level: 1 })).toBeVisible();
   await sam.getByRole("button", { name: "Request", exact: true }).click();
   await expect
     .poll(async () => (await requestFor(world, pineHollow, "in-progress"))?.requester?.name)
@@ -176,23 +173,24 @@ test("Lin requests single episodes and a special through the sheet, and with Req
   world,
   newContext,
 }) => {
+  const sams = await requestFor(world, lanternKeepers, "in-progress", "Sam Reyes");
+  expect((await world.api("DELETE", `/api/v1/requests/${sams?.id ?? ""}`)).status).toBe(204);
   const lin = await memberPage(world, newContext, "lin@example.test");
 
   await lin.goto("/portal/works/series/1001");
   await lin.getByRole("button", { name: "Request more" }).click();
   const sheet = lin.getByRole("dialog", { name: lanternKeepers });
   await expect(sheet.getByText(/Noor Haddad/u).first()).toBeVisible();
-  await sheet.getByRole("button", { name: "Episodes of season 3" }).click();
-  await sheet.getByRole("checkbox", { name: /Far Shoal/u }).check();
+  await sheet.getByRole("button", { name: "Episodes of season 2" }).click();
+  await sheet.getByRole("checkbox", { name: /Fog Signal/u }).check();
   await sheet.getByRole("button", { name: "Episodes of specials" }).click();
   await sheet.getByRole("checkbox", { name: /Winter Watch/u }).check();
   await sheet.getByRole("button", { name: /^Request /u }).click();
-  await expect.poll(() => requestFor(world, lanternKeepers, "pending", "Lin Park")).toBeDefined();
-  const { picks } = (await requestFor(world, lanternKeepers, "pending", "Lin Park")) ?? {};
-  expect({ levels: picks?.levels, items: picks?.items.map(({ key }) => key).toSorted() }).toEqual({
-    levels: [],
-    items: ["100101", "100131"],
-  });
+  const lins = () => requestFor(world, lanternKeepers, "in-progress", "Lin Park");
+  await expect.poll(lins).toBeDefined();
+  const { picks } = (await lins()) ?? {};
+  expect(picks?.levels).toEqual([]);
+  expect(picks?.items.map(({ key }) => key).toSorted()).toEqual(["100101", "100122"]);
   await expect(sheet).toBeHidden();
   await expect(lin.getByRole("region", { name: "Your Request" })).toBeVisible();
   await expect(lin.getByRole("button", { name: "Request more" })).toBeVisible();
@@ -206,9 +204,7 @@ test("Lin requests single episodes and a special through the sheet, and with Req
 
   await go(lin, "Requests");
   await lin.getByRole("link", { name: /^Pending/u }).click();
-  const pendingRows = lin.getByRole("main");
-  await expect(pendingRows.getByRole("link", { name: lanternKeepers })).toBeVisible();
-  await pendingRows.getByRole("link", { name: longDivision }).click();
+  await lin.getByRole("main").getByRole("link", { name: longDivision }).click();
   await lin.getByRole("button", { name: "Cancel Request" }).click();
   await lin
     .getByRole("dialog", { name: `Cancel your Request for ${longDivision}?` })
@@ -270,6 +266,8 @@ test(
     if (await joiningOffersPasskey(page)) {
       await page.getByRole("button", { name: "Not now" }).click();
     }
+    await expect(page.getByRole("switch", { name: "Email me at jo@example.test" })).toBeChecked();
+    await page.getByRole("button", { name: "Next: sign in" }).click();
 
     const opened = isPhone(page) ? undefined : page.context().waitForEvent("page");
     await page.getByRole("button", { name: "Continue with Plex" }).click();

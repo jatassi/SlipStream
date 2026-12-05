@@ -143,7 +143,7 @@ func shelfSeries() *TVDB {
 
 func TestLoadRefusesANameOutsideTheCatalog(t *testing.T) {
 	_, err := Load("office")
-	if want := "scenario office is not in the catalog (auto-search, busy-feed, catalog-sites, cgnat-home, conversion, dead-controller, external-clients, external-kinds, fault-loop, first-run, five-indexers-one-late, full-backups-folder, gone-with-rss, handover, hold, home, hostile-worker, imports, indexers, limited-tracker, low-space-warning, low-space, magnets, manual-search, media-servers, moves, movies, music, offline-destination, pack-beats-singles, packs, playback, ported-sites, remote-cgnat, remote-double-nat, remote-ipv6, remote-mappable, remote-open, remote-own-proxy, remote-relay-move, remote-relay, remote-single-machine, remote-vpn, repair, requests, restore-in-place-after-grab, scale, seedbox-nas, seeding-routing, seeding, series-files-scale, series-scale, series, serving, showcase, single-machine, sizes, subtitles, targets, torrents, update-backup-fails, update-everywhere, update-pulled, update-rollback, update-trial-fails, update-worker-fails)"; err == nil || err.Error() != want {
+	if want := "scenario office is not in the catalog (auto-search, busy-feed, catalog-sites, cgnat-home, conversion, dead-controller, external-clients, external-kinds, fault-loop, first-run, five-indexers-one-late, full-backups-folder, gone-with-rss, handover, hold, home, hostile-worker, imports, indexers, limited-tracker, low-space-warning, low-space, magnets, manual-search, media-servers, moves, movies, music, offline-destination, pack-beats-singles, packs, playback, ported-sites, remote-cgnat, remote-double-nat, remote-ipv6-igd2, remote-ipv6-only, remote-ipv6, remote-mappable, remote-nat66, remote-nptv6, remote-open, remote-own-proxy, remote-relay-move, remote-relay, remote-single-machine, remote-vpn, repair, requests, restore-in-place-after-grab, scale, seedbox-nas, seeding-routing, seeding, series-files-scale, series-scale, series, serving, showcase, single-machine, sizes, subtitles, targets, torrents, update-backup-fails, update-everywhere, update-pulled, update-rollback, update-trial-fails, update-worker-fails)"; err == nil || err.Error() != want {
 		t.Fatalf("err = %v, want %s", err, want)
 	}
 }
@@ -261,6 +261,51 @@ func TestParseRefuses(t *testing.T) {
 				"scenario x: request 2 asks for series 1, which the catalog doesn't list",
 		},
 		{
+			"request followers",
+			"seed: x\nadmin: {email: ada@example.test, display_name: Ada, pin: \"2468\"}\n" +
+				"members: [{email: sam@example.test, display_name: Sam, pin: \"1357\"}, {email: lin@example.test, display_name: Lin, pin: \"9753\"}]\n" +
+				"nodes: [{name: home, setup: controller}]\n" +
+				"tmdb: {movies: [{id: 1, imdb_id: tt0000001, title: A}]}\n" +
+				"library:\n  roots: [{content_type: movie, folder: movies}]\n" +
+				"requests: [{by: sam@example.test, content_type: movie, key: \"1\", followers: [Sam@example.test, kim@example.test, lin@example.test, LIN@example.test]}]\n",
+			"scenario x: request 1 is followed by Sam@example.test, who made it\n" +
+				"scenario x: request 1 is followed by kim@example.test, who isn't a member\n" +
+				"scenario x: request 1 lists follower LIN@example.test twice",
+		},
+		{
+			"member connections",
+			"seed: x\nadmin: {email: ada@example.test, display_name: Ada, pin: \"2468\"}\n" +
+				"members:\n" +
+				"  - email: sam@example.test\n    display_name: Sam\n    pin: \"1357\"\n" +
+				"    connections:\n" +
+				"      - {provider: email}\n" +
+				"      - {provider: discord}\n" +
+				"      - {provider: discord}\n" +
+				"      - {provider: pushover, host: \"http://192.168.1.20\"}\n" +
+				"      - {provider: webhook, host: \"http://hooks.example.test/x\"}\n" +
+				"      - {provider: gotify, host: \"ftp://192.168.1.20\"}\n" +
+				"nodes: [{name: home, setup: controller}]\n",
+			"scenario x: member sam@example.test connection email is not a provider a Member adds\n" +
+				"scenario x: member sam@example.test has two connections named Discord\n" +
+				"scenario x: member sam@example.test connection Pushover has a host, and Pushover's address is fixed\n" +
+				`scenario x: member sam@example.test connection Webhook host "http://hooks.example.test/x" is not an http or https URL with an IP address` + "\n" +
+				`scenario x: member sam@example.test connection Gotify host "ftp://192.168.1.20" is not an http or https URL with an IP address`,
+		},
+		{
+			"ready wait",
+			"seed: x\nadmin: {email: ada@example.test, display_name: Ada, pin: \"2468\"}\nnodes: [{name: home, setup: controller}]\n" +
+				"request_settings: {ready_wait: 25h}\n",
+			"scenario x: request_settings is set, and no library seeds the Requests\n" +
+				"scenario x: request_settings ready_wait is 25h0m0s; it is whole minutes from 0 to 24h0m0s",
+		},
+		{
+			"ready wait between minutes",
+			"seed: x\nadmin: {email: ada@example.test, display_name: Ada, pin: \"2468\"}\nnodes: [{name: home, setup: controller}]\n" +
+				"library:\n  roots: [{content_type: movie, folder: movies}]\n" +
+				"request_settings: {ready_wait: 90s}\n",
+			"scenario x: request_settings ready_wait is 1m30s; it is whole minutes from 0 to 24h0m0s",
+		},
+		{
 			"two controllers",
 			"seed: x\nadmin: {email: ada@example.test, display_name: Ada, pin: \"2468\"}\nnodes: [{name: home, setup: controller}, {name: work, setup: controller}]\n",
 			"scenario x: nodes home, work are all controller; a Scenario has at most one",
@@ -291,6 +336,14 @@ func TestParseRefuses(t *testing.T) {
 				"scenario x: tmdb movie \"Again\" has id 0; ids start at 1\n" +
 				"scenario x: tmdb movie 0 is listed twice\n" +
 				"scenario x: tmdb movie 0 released \"2021-02-30\" is not YYYY-MM-DD",
+		},
+		{
+			"series ids that disagree",
+			"seed: x\nnodes: [{name: home, setup: none}]\n" +
+				"tmdb: {series: [{id: 10, tvdb: 1, name: A}, {id: 20, tvdb: 3, name: B}]}\n" +
+				"tvdb: {series: [{id: 1, name: A, status: ended, tmdb: 11}, {id: 2, name: B, status: ended, tmdb: 20}]}\n",
+			"scenario x: tmdb series 10 names tvdb series 1, which names tmdb series 11\n" +
+				"scenario x: tvdb series 2 names tmdb series 20, which names tvdb series 3",
 		},
 		{
 			"tmdb recorded artwork",
@@ -379,7 +432,7 @@ func TestParseRefuses(t *testing.T) {
 			"media servers",
 			"seed: x\nnodes:\n  - name: home\n    setup: controller\n    media_servers: [{kind: plex, name: P, sign_in: key, roots: [{folder: films}], runs_on: attic, custom: [plex.example.test]}]\n" +
 				"  - name: den\n    setup: join\n    media_servers: [{kind: kodi, name: K}, {kind: plex, name: Q, users: [grace]}]\n" +
-				"  - name: nas\n    setup: join\n    roles: [storage, media-server-link]\n    media_servers: [{kind: jellyfin, name: J, runs_on: nas, mapping: mapped, published: [\"https://jf.example.test\"]}]\n" +
+				"  - name: nas\n    setup: join\n    roles: [storage, media-server-link]\n    media_servers: [{kind: jellyfin, name: J, runs_on: nas, mapping: mapped, plex_pass: off, published: [\"https://jf.example.test\"]}]\n" +
 				"admin: {email: a@example.test, display_name: A, pin: \"1234\"}\n" +
 				"library: {roots: [{content_type: movie, folder: movies}]}\n",
 			"scenario x: media server P signs in with key, but Plex signs in only with the plex.tv PIN\n" +
@@ -392,7 +445,7 @@ func TestParseRefuses(t *testing.T) {
 				"scenario x: node den reaches a second plex; the world plays at most one of each kind\n" +
 				"scenario x: media server Q lists users, which only Jellyfin and Emby take\n" +
 				"scenario x: media server Q holds no library root\n" +
-				"scenario x: media server J sets custom or mapping, which only Plex takes\n" +
+				"scenario x: media server J sets custom, mapping, ipv6 or plex_pass, which only Plex takes\n" +
 				"scenario x: media server J holds no library root",
 		},
 		{

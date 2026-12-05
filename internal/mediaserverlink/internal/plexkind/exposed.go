@@ -60,6 +60,7 @@ func (c *conn) Exposed(ctx context.Context) (link.Exposed, error) {
 	x := link.Exposed{
 		Local:       addrPort(a.PrivateAddress, a.PrivatePort),
 		MappingRoot: s.MyPlexMappingState,
+		PlexPass:    plexPass(s.MyPlexSubscription),
 		Mapping: &link.PlexMapping{
 			State: a.MappingState, Error: a.MappingError, Pending: a.ReachabilityPending, Public: addrPort(a.PublicAddress, a.PublicPort),
 		},
@@ -75,6 +76,13 @@ func (c *conn) Exposed(ctx context.Context) (link.Exposed, error) {
 	}
 	x.Custom, x.AllowedNetworks = list(custom), list(allowed)
 	return x, nil
+}
+
+func plexPass(sub *bool) link.Tri {
+	if sub == nil {
+		return link.Unknown
+	}
+	return link.TriOf(*sub)
 }
 
 // list is a comma-separated pref's entries, nil when it holds none.

@@ -10,6 +10,8 @@ type Context struct {
 	Hour12 bool
 	// Sender is the name of the Node that sends this message, for Test.
 	Sender string
+	// Reader is the Member the message is worded for, nil for the Admins.
+	Reader *Reader
 }
 
 // Clock is t's time of day in the Zone, in the reader's hour cycle.

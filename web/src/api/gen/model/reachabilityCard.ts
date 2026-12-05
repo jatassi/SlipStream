@@ -6,6 +6,8 @@ export interface ReachabilityCard {
   exposureId: string;
   fix: ReachabilityFixView;
   kind: ReachabilityCardKind;
+  /** A line under the step while the Origin hop offers IPv6 is enough */
+  note?: string;
   subject: string;
   verdict: ReachabilityCardVerdict;
 }

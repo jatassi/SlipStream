@@ -20,6 +20,7 @@ import (
 var (
 	ErrRelayNotAssigned = errors.New("no Node has the Relaying Role")
 	ErrAlwaysRelayed    = errors.New("a named port always goes through the Relay Node")
+	ErrRelayedIPv6      = errors.New("the route goes through the Relay Node, so IPv6 is enough doesn't apply")
 )
 
 // CollisionError refuses a save whose forward's transport and public port
@@ -121,12 +122,14 @@ func (r *Reachability) collides(ctx context.Context, tx *storage.Tx[storage.Libr
 }
 
 // SetRelayed turns Through the Relay Node on or off for the UI and portal
-// or a Media Server, and checks it again.
+// or a Media Server, and checks it again. Turning it on turns IPv6 is
+// enough off.
 func (r *Reachability) SetRelayed(ctx context.Context, _ identity.Admin, id judge.ExposureID, on bool) (Named, error) {
 	holder, _ := r.relaySeats()
 	var (
 		e       Exposure
 		subject string
+		ipv6Off bool
 	)
 	err := r.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
 		q := db.New(tx)
@@ -153,7 +156,7 @@ func (r *Reachability) SetRelayed(ctx context.Context, _ identity.Admin, id judg
 				return err
 			}
 		}
-		row.Relayed = int64(btoi(on))
+		ipv6Off = relay(&row, on)
 		e = exposureOf(row)
 		subject, err = subjectIn(ctx, tx, e)
 		return err
@@ -165,7 +168,9 @@ func (r *Reachability) SetRelayed(ctx context.Context, _ identity.Admin, id judg
 	if on && e.Kind == judge.MediaServer {
 		_, err := r.SyncPlexURLs(ctx, id)
 		if err == nil {
-			return r.namedNow(ctx, id, subject)
+			n, err := r.namedNow(ctx, id, subject)
+			n.IPv6EnoughOff = ipv6Off
+			return n, err
 		}
 		if !errors.Is(err, ErrNotFound) {
 			r.cfg.Log.WarnContext(ctx, "publish a relayed Plex server at the Relay Node", "server", e.Server, "err", err)
@@ -173,7 +178,18 @@ func (r *Reachability) SetRelayed(ctx context.Context, _ identity.Admin, id judg
 	}
 	r.changed(ctx, id.UUID)
 	r.start(ctx, e.Unit())
-	return Named{Exposure: e, Subject: subject}, nil
+	return Named{Exposure: e, Subject: subject, IPv6EnoughOff: ipv6Off}, nil
+}
+
+// relay is SetRelayed's write on row, answering whether it turned IPv6 is
+// enough off.
+func relay(row *db.ReachabilityExposure, on bool) bool {
+	off := on && row.Ipv6Enough == 1
+	row.Relayed = int64(btoi(on))
+	if off {
+		row.Ipv6Enough = 0
+	}
+	return off
 }
 
 // namedNow reads id back after a write that changed its public address.

@@ -90,12 +90,13 @@ type proc struct {
 	at   time.Time
 }
 
-// cue plays once, at step on node: a crash, or do with the step then
-// running.
+// cue plays once, at step on node: a crash of node or of the Node kill
+// names, or do with the step then running.
 type cue struct {
 	node    string
 	step    handover.Step
 	crash   bool
+	kill    string
 	do      func()
 	reached chan struct{}
 }
@@ -153,6 +154,11 @@ func (r *rig) before(name string, p *proc, s handover.Step) error {
 			p.dead, p.at = true, time.Now()
 			return errCrash
 		}
+		if c.kill != "" {
+			other := r.procs[c.kill]
+			other.dead, other.at = true, time.Now()
+			continue
+		}
 		c.do()
 	}
 	return nil
@@ -169,6 +175,11 @@ func isClosed(c chan struct{}) bool {
 
 func (r *rig) crashAt(name string, s handover.Step) *cue {
 	return r.cue(&cue{node: name, step: s, crash: true})
+}
+
+// killAt crashes other when name reaches s, which name's step survives.
+func (r *rig) killAt(name string, s handover.Step, other string) *cue {
+	return r.cue(&cue{node: name, step: s, kill: other})
 }
 
 // at plays do at s on name. do runs inside the step, so it may only
@@ -573,7 +584,12 @@ func TestAHandoverWalksToNas(t *testing.T) {
 		}
 		holders := holdersOf(t, home)
 		frozen := rows(t, home)
+		// A cut after the commit only holds the pause, which then outlasts
+		// each torrent's wait to start again after home's restart.
+		r.partitionAt("home", handover.Step{Side: "sender", Stage: "committed", Do: "commit-send"})
 		r.change("home", "nas")
+		r.seedsThroughPause()
+		r.heal()
 		r.settle("nas")
 		r.until("home stops redirecting once every Worker followed", func() bool { return pairingOf(t, home).Redirecting == nil })
 		r.assertEnd("nas")
@@ -595,6 +611,46 @@ func TestAHandoverWalksToNas(t *testing.T) {
 			simtest.ExpectImported(t, g)
 		}
 	})
+}
+
+// seedsThroughPause holds home's pause for pauseHeld, failing at any tick
+// home stops a walked torrent, and checks each ends the pause seeding on
+// home.
+func (r *rig) seedsThroughPause() {
+	t := r.t
+	t.Helper()
+	paused := time.Now()
+	r.until("the pause is held", func() bool {
+		for _, rel := range walked {
+			if a := lastFrom("home", r.w.Announces(r.w.InfoHash(rel)), paused); a != nil && a.Event == "stopped" {
+				t.Fatalf("home stopped %s %v into the pause", rel, a.At.Sub(paused))
+			}
+		}
+		return time.Since(paused) >= pauseHeld
+	})
+	if _, held, err := lifecycleOf(r.w.Node("home")).Read(); !held || err != nil {
+		t.Fatalf("home's record is gone (%v) before the cut heals", err)
+	}
+	for _, rel := range walked {
+		if a := lastFrom("home", r.w.Announces(r.w.InfoHash(rel)), paused); a == nil || a.Event != "" || a.Left != 0 || !a.Accepted {
+			t.Errorf("home's last announce of %s in the pause is %+v, want an accepted regular one, seeding", rel, a)
+		}
+	}
+}
+
+// pauseHeld is how long the walk holds home's pause: past a torrent's
+// wait to start again after a restart and a regular announce after it.
+const pauseHeld = 10 * time.Minute
+
+// lastFrom is the last announce the Node named name sent after since,
+// nil for none.
+func lastFrom(name string, heard []sim.Announced, since time.Time) *sim.Announced {
+	for i := len(heard) - 1; i >= 0; i-- {
+		if heard[i].Node == name && heard[i].At.After(since) {
+			return &heard[i]
+		}
+	}
+	return nil
 }
 
 // walked are the Scenario's two seeded releases.
@@ -790,6 +846,42 @@ func TestEveryCrashPointConverges(t *testing.T) {
 	}
 }
 
+// TestEveryCrashOfTheOtherMachineConverges crashes the machine that
+// isn't taking the step, at each step a walk reaches: the change ends with
+// one Controller every Worker pins, and a change that ends on home leaves
+// its library as it was.
+func TestEveryCrashOfTheOtherMachineConverges(t *testing.T) {
+	t.Parallel()
+	for point, c := range crashes {
+		if c.drive.name != walk.name {
+			continue
+		}
+		t.Run(point.Side+"/"+point.Stage+"/"+point.Do, func(t *testing.T) {
+			t.Parallel()
+			synctest.Test(t, func(t *testing.T) {
+				r := launchHandover(t)
+				other := map[string]string{"home": "nas", "nas": "home"}[machineOf(point)]
+				kill := r.killAt(machineOf(point), point, other)
+				before := rows(t, r.w.Node("home"))
+				r.change("home", "nas")
+				r.until("both records go", r.recordsGone("home", "nas"))
+				if !isClosed(kill.reached) {
+					t.Fatalf("the walk never reached %+v", point)
+				}
+				want := "nas"
+				if r.w.Node("home").Half().Controls != nil {
+					want = "home"
+				}
+				r.settle(want)
+				r.assertEnd(want)
+				if want == "home" {
+					assertHomeUnchanged(t, r, before)
+				}
+			})
+		})
+	}
+}
+
 // assertHomeUnchanged checks an abort's end: home's change stamped failed
 // and its library rows as they were before the change.
 func assertHomeUnchanged(t *testing.T, r *rig, before []string) {
@@ -960,6 +1052,54 @@ func TestARemovedNasWipes(t *testing.T) {
 			})
 		})
 	}
+}
+
+// TestAPausePastTheOfflineGraceLapsesNoWorker holds home's pause past the
+// offline grace with late stopped: once nas runs the control half no
+// Worker reads lapsed, and late, still away, lapses only a grace after
+// nas started.
+func TestAPausePastTheOfflineGraceLapsesNoWorker(t *testing.T) {
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		r := launchHandover(t)
+		r.stop("late")
+		r.partitionAt("home", handover.Step{Side: "sender", Stage: "committed", Do: "commit-send"})
+		r.change("home", "nas")
+		paused := time.Now()
+		r.until("the pause outlasts the offline grace", func() bool { return time.Since(paused) > nodes.OfflineGrace.Default+time.Minute })
+		r.heal()
+		nas := r.w.Node("nas")
+		r.until("nas runs the control half", func() bool { return nas.Half().Controls != nil })
+		started := time.Now()
+		for name, standing := range standings(t, r) {
+			if standing == "lapsed" {
+				t.Errorf("%s reads lapsed as nas starts after a pause of %v", name, started.Sub(paused))
+			}
+		}
+		r.until("late lapses", func() bool { return standings(t, r)["late"] == "lapsed" })
+		if away := time.Since(started); away < nodes.OfflineGrace.Default {
+			t.Errorf("late lapsed %v after nas started, want the offline grace of %v", away, nodes.OfflineGrace.Default)
+		}
+		r.start("late")
+		r.settle("nas")
+		r.assertEnd("nas")
+	})
+}
+
+// standings is each Node's standing as nas's Admin reads it.
+func standings(t *testing.T, r *rig) map[string]string {
+	t.Helper()
+	list := simtest.Decode[struct {
+		Nodes []struct {
+			Name     string `json:"name"`
+			Standing string `json:"standing"`
+		} `json:"nodes"`
+	}](t, "listNodes", r.w.API().Admin("nas", http.MethodGet, "/api/v1/nodes", ""))
+	out := map[string]string{}
+	for _, n := range list.Nodes {
+		out[n.Name] = n.Standing
+	}
+	return out
 }
 
 func TestEveryWorkerFollows(t *testing.T) {

@@ -1,0 +1,10 @@
+{{define "subject"}}{{.Heading}}{{end}}
+{{define "body"}}{{.Heading}}
+
+{{range .Lines}}{{.}}
+{{end}}{{range .Buttons}}
+{{button .Label .URL}}
+{{end}}{{end}}
+{{define "footer"}}{{with .Footer}}
+You get these emails about Requests you made or follow. Turn them off in Your Account.
+{{button "Your Account" .Settings}}{{end}}{{end}}

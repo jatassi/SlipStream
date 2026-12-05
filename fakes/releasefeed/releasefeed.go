@@ -348,6 +348,22 @@ func (r Release) Cued(key minisign.PrivateKey, cues ...string) (Release, error) 
 	return r, seal(r.Assets, m, key)
 }
 
+// WithWhole is r with data as its one platform's Whole of kind, published
+// as the asset name names, signed again by key.
+func (r Release) WithWhole(key minisign.PrivateKey, kind manifest.WholeKind, name string, data []byte) (Release, error) {
+	var m manifest.Manifest
+	if err := json.Unmarshal(r.Assets[manifestAsset], &m); err != nil {
+		return Release{}, fmt.Errorf("releasefeed: read the manifest of %s: %w", r.Tag, err)
+	}
+	line := &m.Platforms[0]
+	sum := sha256.Sum256(data)
+	w := manifest.Whole{Kind: kind, Asset: manifest.AssetName(m.Version, line.OS, line.Arch, name), Size: int64(len(data)), SHA256: hex.EncodeToString(sum[:])}
+	line.Wholes = append(line.Wholes, w)
+	r.Assets = maps.Clone(r.Assets)
+	r.Assets[w.Asset] = data
+	return r, seal(r.Assets, m, key)
+}
+
 // seal writes m into assets with key's signature as its only one.
 func seal(assets map[string][]byte, m manifest.Manifest, key minisign.PrivateKey) error {
 	body, err := manifest.Encode(m)

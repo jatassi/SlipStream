@@ -45,6 +45,7 @@ type settingsRead struct {
 	LongestGap      time.Duration
 	SearchesAMinute int
 	Defaults        Defaults
+	ReadyWait       time.Duration
 }
 
 type deadline struct {

@@ -11,8 +11,10 @@ import (
 
 	"github.com/jatassi/slipstream/internal/history"
 	"github.com/jatassi/slipstream/internal/history/entry"
+	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/notifications/internal/db"
 	"github.com/jatassi/slipstream/internal/notifications/providers"
+	"github.com/jatassi/slipstream/internal/notifying"
 	"github.com/jatassi/slipstream/internal/storage"
 )
 
@@ -27,10 +29,23 @@ const (
 )
 
 // published is what a pass changed that screens read.
-type published struct{ feed, connections bool }
+type published struct {
+	// feed and connections are the Admins'.
+	feed, connections bool
+	// health is whether a built-in Email's line changed state, which
+	// Health reads and the Admins' list doesn't show.
+	health bool
+	mine   map[identity.AccountID]MyChanged
+}
 
-// inFlight is the event each connection's send in flight carries.
-type inFlight map[ConnectionID]EventID
+// inFlight is each connection's send in flight.
+type inFlight map[ConnectionID]flight
+
+type flight struct {
+	event EventID
+	// email is whether it goes to a built-in Email.
+	email bool
+}
 
 // job is one message to send, outside any Write.
 type job struct {
@@ -39,6 +54,7 @@ type job struct {
 	event    event
 	items    []string
 	accepted []string
+	dial     notifying.DialRule
 }
 
 // result is what a job's send answered, kept in memory until a pass that
@@ -61,6 +77,7 @@ func (s *Service) Run(ctx context.Context) error {
 	busy := inFlight{}
 	var unsettled []result
 	failed := 0
+	accounts := s.cfg.AccountsChanged(ctx)
 	for {
 		wake := s.cfg.Roster.Changed()
 		next, claimed, pub, err := s.pass(ctx, unsettled, busy)
@@ -88,6 +105,10 @@ func (s *Service) Run(ctx context.Context) error {
 			return nil
 		case r := <-results:
 			unsettled = drain(results, append(unsettled, r))
+		case <-accounts:
+			if err := s.Freshened(ctx); err != nil && ctx.Err() == nil {
+				s.cfg.Log.Error("resume the Emails paused for a changed address", "err", err.Error())
+			}
 		case <-s.doorbell:
 		case <-wake:
 		case <-timer.C:
@@ -99,7 +120,7 @@ func (s *Service) Run(ctx context.Context) error {
 // start sends each claimed job on its own goroutine.
 func (s *Service) start(ctx context.Context, claimed []job, busy inFlight, results chan<- result) {
 	for _, j := range claimed {
-		busy[j.conn.ID] = j.event.ID
+		busy[j.conn.ID] = flight{event: j.event.ID, email: j.conn.Builtin()}
 		go func() {
 			r := s.send(ctx, j)
 			select {
@@ -123,8 +144,11 @@ func drain(results <-chan result, unsettled []result) []result {
 }
 
 func (s *Service) publish(ctx context.Context, p published) {
-	if p.feed || p.connections {
+	if p.feed || p.connections || p.health {
 		s.cfg.Changed.Publish(ctx, Changed{Feed: p.feed, Connections: p.connections})
+	}
+	for a, m := range p.mine {
+		s.cfg.Mine.Publish(ctx, a.UUID, m)
 	}
 }
 
@@ -147,13 +171,14 @@ func (s *Service) pass(ctx context.Context, unsettled []result, busy inFlight) (
 	var p *passing
 	err := s.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
 		var err error
-		if p, err = s.begin(ctx, tx); err != nil {
+		if p, err = s.begin(ctx, tx, unsettled); err != nil {
 			return err
 		}
 		for _, step := range []func(context.Context) error{
 			func(ctx context.Context) error { return p.settle(ctx, unsettled) },
 			p.release, func(ctx context.Context) error { return p.giveUp(ctx, busy) }, p.drop, p.refresh,
 			func(ctx context.Context) error { return p.claim(ctx, busy) },
+			func(ctx context.Context) error { return p.claimEmail(ctx, busy) },
 			func(ctx context.Context) error { return p.nextAt(ctx, busy) },
 		} {
 			if err := step(ctx); err != nil {
@@ -170,49 +195,115 @@ func (s *Service) pass(ctx context.Context, unsettled []result, busy inFlight) (
 
 // passing is one pass's state inside its Write.
 type passing struct {
-	s           *Service
-	tx          *storage.Tx[file]
-	q           *db.Queries
-	now         time.Time
+	s      *Service
+	tx     *storage.Tx[file]
+	q      *db.Queries
+	now    time.Time
+	admins []Connection
+	// conns are the connections the pass loaded: the Admins', those with
+	// a message due or a result to settle, and its readers'.
 	conns       []Connection
 	byID        map[ConnectionID]Connection
 	lines       map[ConnectionID]Line
 	dirty       map[ConnectionID]bool
 	giveUpAfter time.Duration
 	warn        time.Duration
+	world       world
 	hit         bool
 	pub         published
 	claimed     []job
 	next        time.Time
 }
 
-func (s *Service) begin(ctx context.Context, tx *storage.Tx[file]) (*passing, error) {
-	conns, err := connectionsIn(ctx, tx)
-	if err != nil {
-		return nil, err
-	}
-	lines, err := linesIn(ctx, tx)
-	if err != nil {
-		return nil, err
-	}
+// begin loads the Admins' connections, those with a message due and
+// those of unsettled results, with their lines, and reads the world their
+// pauses read.
+func (s *Service) begin(ctx context.Context, tx *storage.Tx[file], unsettled []result) (*passing, error) {
 	q := db.New(tx)
 	settings, err := q.GetSettings(ctx)
 	if err != nil {
 		return nil, err
 	}
+	admins, err := q.ListAdminConnections(ctx)
+	if err != nil {
+		return nil, err
+	}
+	due, err := q.ListDueConnections(ctx)
+	if err != nil {
+		return nil, err
+	}
+	rows := slices.Concat(admins, due)
+	for _, r := range unsettled {
+		row, err := q.GetConnection(ctx, r.conn)
+		if errors.Is(err, storage.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		rows = append(rows, row)
+	}
+	conns := make([]Connection, len(rows))
+	for i, row := range rows {
+		if conns[i], err = connectionOf(row); err != nil {
+			return nil, err
+		}
+	}
 	p := &passing{
-		s: s, tx: tx, q: q, now: time.Now(), conns: conns, byID: map[ConnectionID]Connection{}, lines: lines, dirty: map[ConnectionID]bool{},
+		s: s, tx: tx, q: q, now: time.Now(), admins: conns[:len(admins)], byID: map[ConnectionID]Connection{}, lines: map[ConnectionID]Line{}, dirty: map[ConnectionID]bool{},
 		giveUpAfter: GiveUp.Value(settings.GiveUpSeconds), warn: WarnAfter.Value(settings.WarnSeconds),
 	}
-	for _, c := range conns {
-		p.byID[c.ID] = c
+	if p.world, err = s.worldIn(ctx, tx, nil); err != nil {
+		return nil, err
+	}
+	if err := p.adopt(ctx, conns); err != nil {
+		return nil, err
 	}
 	return p, nil
+}
+
+// adopt adds conns the pass hasn't loaded, with their lines.
+func (p *passing) adopt(ctx context.Context, conns []Connection) error {
+	var ids []ConnectionID
+	for _, c := range conns {
+		if _, ok := p.byID[c.ID]; ok {
+			continue
+		}
+		p.conns, p.byID[c.ID] = append(p.conns, c), c
+		ids = append(ids, c.ID)
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	lines, err := linesOf(ctx, p.q, ids)
+	maps.Copy(p.lines, lines)
+	return err
+}
+
+// moved notes that what c's row says changed, for whoever reads it.
+func (p *passing) moved(c Connection) {
+	if c.Owner == nil {
+		p.pub.connections = true
+		return
+	}
+	p.tell(*c.Owner, MyChanged{Connections: true})
+}
+
+// tell adds m to what the pass publishes to a.
+func (p *passing) tell(a identity.AccountID, m MyChanged) {
+	if p.pub.mine == nil {
+		p.pub.mine = map[identity.AccountID]MyChanged{}
+	}
+	was := p.pub.mine[a]
+	p.pub.mine[a] = MyChanged{Feed: was.Feed || m.Feed, Connections: was.Connections || m.Connections}
 }
 
 func (p *passing) line(c Connection) Line { return lineFor(p.lines, c) }
 
 func (p *passing) setLine(id ConnectionID, l Line) {
+	if c := p.byID[id]; c.Builtin() && p.line(c).State != l.State {
+		p.pub.health = true
+	}
 	p.lines[id], p.dirty[id] = l, true
 }
 
@@ -240,7 +331,9 @@ func (p *passing) settle(ctx context.Context, unsettled []result) error {
 		}
 		nl, nd := applyVerdict(l, d, r.revision, r.verdict, p.now, p.s.cfg.Timings.Ladder, p.s.cfg.Rand)
 		p.setLine(c.ID, nl)
-		p.pub.connections = p.pub.connections || nl.State != l.State || nd.State != Due
+		if nl.State != l.State || nd.State != Due {
+			p.moved(c)
+		}
 		if err := p.store(ctx, c, r, nd); err != nil {
 			return err
 		}
@@ -295,13 +388,6 @@ func (p *passing) giveUpOne(ctx context.Context, e EventID, conn ConnectionID, w
 	return err
 }
 
-func (p *passing) release(ctx context.Context) error {
-	pub, hit, err := p.s.releaseDue(ctx, p.q, p.tx, p.now, p.conns)
-	p.pub.feed, p.pub.connections = p.pub.feed || pub.feed, p.pub.connections || pub.connections
-	p.hit = p.hit || hit
-	return err
-}
-
 // giveUp gives up the messages that waited longer than Give up on a
 // message after, counting each on its connection's line. A message in
 // flight is left to its send.
@@ -311,17 +397,18 @@ func (p *passing) giveUp(ctx context.Context, busy inFlight) error {
 		return err
 	}
 	for _, d := range old {
-		if e, sending := busy[d.ConnectionID]; sending && e == d.EventID {
+		if f, sending := busy[d.ConnectionID]; sending && f.event == d.EventID {
 			continue
 		}
-		if err := p.giveUpOne(ctx, d.EventID, d.ConnectionID, providers.Reason{Code: providers.TooOld}, nil); err != nil {
+		if err := p.giveUpOne(ctx, d.EventID, d.ConnectionID, providers.Reason{Code: providers.TooOld, After: p.giveUpAfter}, nil); err != nil {
 			return err
 		}
-		l := p.line(p.byID[d.ConnectionID])
+		c := p.byID[d.ConnectionID]
+		l := p.line(c)
 		l.GivenUp++
-		p.setLine(d.ConnectionID, l)
+		p.setLine(c.ID, l)
+		p.moved(c)
 	}
-	p.pub.connections = p.pub.connections || len(old) > 0
 	p.hit = p.hit || len(old) == giveUpBound
 	return nil
 }
@@ -337,50 +424,86 @@ func (p *passing) drop(ctx context.Context) error {
 		if err := p.q.DeleteDelivery(ctx, db.DeleteDeliveryParams(d)); err != nil {
 			return err
 		}
+		p.moved(p.byID[d.ConnectionID])
 	}
-	p.pub.connections = p.pub.connections || len(off) > 0
 	p.hit = p.hit || len(off) == dropBound
 	return nil
 }
 
 // refresh starts afresh each line whose connection was edited, or passed a
-// Test of its saved values, since the line was judged.
-func (p *passing) refresh(context.Context) error {
+// Test of its saved values, since the line was judged, and each Member's
+// line whose pause the world lifted. It first reads the address of each
+// owner whose Email the mail server refused, this pass included.
+func (p *passing) refresh(ctx context.Context) error {
+	if err := p.world.learn(ctx, p.tx, recipients(p.conns, p.lines)); err != nil {
+		return err
+	}
 	for _, c := range p.conns {
-		if l := p.line(c); l.Revision < c.Revision {
+		if l := p.line(c); fresh(c, l, p.world) {
 			p.setLine(c.ID, l.fresh(c.Revision, p.now))
-			p.pub.connections = true
+			p.moved(c)
 		}
 	}
 	return nil
 }
 
-// claim reads the oldest message of each idle connection that may send.
-// A clear is first cut to the items its connection was told, and goes
-// when none are left.
+// claim reads the oldest message of each idle connection that may send,
+// but the built-in Emails. A clear is first cut to the items its
+// connection was told, and goes when none are left.
 func (p *passing) claim(ctx context.Context, busy inFlight) error {
 	for _, c := range p.conns {
-		l := p.line(c)
-		if _, sending := busy[c.ID]; sending || !statusOf(c, l, p.s.nodeView(c), 0, p.now, p.warn).MaySend(l, p.now) {
+		if c.Builtin() || !p.maySend(c, busy) {
 			continue
 		}
-		claimed := false
-		for range claimBound {
-			j, ok, err := p.oldest(ctx, c)
-			if err != nil {
-				return err
-			}
-			if !ok {
-				claimed = true
-				break
-			}
-			if j != nil {
-				p.claimed, claimed = append(p.claimed, *j), true
-				break
-			}
+		if err := p.claimOne(ctx, c); err != nil {
+			return err
 		}
-		p.hit = p.hit || !claimed
 	}
+	return nil
+}
+
+// claimEmail claims the built-in Email whose oldest due delivery is
+// oldest, when no built-in Email is in flight, so one mail server sees
+// one Member's message at a time.
+func (p *passing) claimEmail(ctx context.Context, busy inFlight) error {
+	for _, f := range busy {
+		if f.email {
+			return nil
+		}
+	}
+	due, err := p.q.ListDueEmails(ctx)
+	if err != nil {
+		return err
+	}
+	for _, id := range due {
+		if c := p.byID[id]; p.maySend(c, busy) {
+			return p.claimOne(ctx, c)
+		}
+	}
+	return nil
+}
+
+// maySend is whether c is idle and its line lets it send now.
+func (p *passing) maySend(c Connection, busy inFlight) bool {
+	l := p.line(c)
+	_, sending := busy[c.ID]
+	return !sending && statusOf(c, l, p.s.nodeView(c), 0, p.now, p.warn, fresh(c, l, p.world)).MaySend(l, p.now)
+}
+
+// claimOne claims c's oldest message, skipping at most claimBound clears
+// narrowed to nothing.
+func (p *passing) claimOne(ctx context.Context, c Connection) error {
+	for range claimBound {
+		j, ok, err := p.oldest(ctx, c)
+		if err != nil || !ok {
+			return err
+		}
+		if j != nil {
+			p.claimed = append(p.claimed, *j)
+			return nil
+		}
+	}
+	p.hit = true
 	return nil
 }
 
@@ -411,7 +534,7 @@ func (p *passing) oldest(ctx context.Context, c Connection) (*job, bool, error) 
 	if e, err = e.cut(d.Items); err != nil {
 		return nil, false, err
 	}
-	return &job{conn: c, event: e, items: d.Items, accepted: d.Accepted}, true, nil
+	return &job{conn: c, event: e, items: d.Items, accepted: d.Accepted, dial: c.dial(p.world)}, true, nil
 }
 
 // narrowed is cleared delivery d cut to the items c was told. One left
@@ -430,7 +553,7 @@ func (p *passing) narrowed(ctx context.Context, c Connection, d Delivery) ([]str
 	keep := narrow(d.Items, was)
 	switch {
 	case len(keep) == 0:
-		p.pub.connections = true
+		p.moved(c)
 		return nil, p.q.DeleteDelivery(ctx, db.DeleteDeliveryParams{EventID: d.Event, ConnectionID: c.ID})
 	case len(keep) < len(d.Items):
 		return keep, p.q.SetItems(ctx, db.SetItemsParams{EventID: d.Event, ConnectionID: c.ID, Items: jsonText(keep)})
@@ -467,7 +590,7 @@ func (p *passing) nextAt(ctx context.Context, busy inFlight) error {
 			continue
 		}
 		l := p.line(c)
-		if st := statusOf(c, l, p.s.nodeView(c), 0, p.now, p.warn).Shown; st == ShownFailing || st == ShownWaiting {
+		if st := statusOf(c, l, p.s.nodeView(c), 0, p.now, p.warn, fresh(c, l, p.world)).Shown; st == ShownFailing || st == ShownWaiting {
 			earliest(l.Next)
 		}
 	}
