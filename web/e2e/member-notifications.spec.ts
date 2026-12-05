@@ -55,6 +55,33 @@ async function linAfterMeadowlark(world: World, newContext: () => Promise<Browse
   return { lin, other };
 }
 
+const approvedRow = (page: Page) =>
+  feed(page)
+    .getByRole("list", { name: "Notifications" })
+    .getByRole("link", { name: new RegExp(`approved your Request for ${longDivision}`, "u") });
+
+// Opening the list posts the seen mark, which tells every tab, this one too,
+// to read the list again.
+function listAfterSeen(page: Page) {
+  let marked = false;
+  page.on("request", (request) => {
+    if (
+      request.method() === "POST" &&
+      request.url().endsWith("/api/v1/account/notifications/seen")
+    ) {
+      marked = true;
+    }
+  });
+  return page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return (
+      marked &&
+      url.pathname === "/api/v1/account/notifications" &&
+      url.searchParams.get("limit") === "30"
+    );
+  });
+}
+
 async function hearsApproval(world: World, lin: Page, other: Page): Promise<string> {
   const before = await unreadOf(lin);
   await expect(bell(lin)).toHaveAccessibleName(bellWords(before));
@@ -64,16 +91,16 @@ async function hearsApproval(world: World, lin: Page, other: Page): Promise<stri
   await expect(bell(lin)).toHaveAccessibleName(bellWords(before + 1));
   await expect(bell(other)).toHaveAccessibleName(bellWords(before + 1));
 
+  const reread = listAfterSeen(lin);
   await bell(lin).click();
   await expect(bell(other)).toHaveAccessibleName("Notifications");
+  await reread;
+  await expect(approvedRow(lin)).toHaveAccessibleName(/^Unread /u);
   return id;
 }
 
 async function opensRequest(lin: Page, id: string) {
-  await feed(lin)
-    .getByRole("list", { name: "Notifications" })
-    .getByRole("link", { name: new RegExp(`approved your Request for ${longDivision}`, "u") })
-    .click();
+  await approvedRow(lin).click();
   await expect(lin).toHaveURL(new RegExp(`/portal/requests/${id}$`, "u"));
   await expect(lin.getByRole("heading", { name: longDivision, level: 1 })).toBeVisible();
 }
