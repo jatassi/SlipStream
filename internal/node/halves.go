@@ -1803,7 +1803,7 @@ func (n *Node) serveSystem(d *rpc.Dispatch) {
 func housekeepingSteps(registry *indexers.Indexers, servers *mediaservers.MediaServers, h *history.Service, pipeline *grabs.Grabs, found *imports.Imports, converts *conversions.Conversions, shelf *files.Files, subtitler *subtitles.Subtitles) []housekeeping.Step {
 	return []housekeeping.Step{
 		housekeeping.Plain("indexer-queries", "Indexer queries and sessions", tasks.Runs, registry.Prune), servers.Housekeeping(),
-		h.Retention(), pipeline.Retention(), found.Retention(), converts.Retention(), shelf.Retention(), subtitler.Retention(),
+		h.Retention(), pipeline.Retention(), found.Retention(), converts.Retention(), shelf.Retention(), subtitler.Retention(), subtitler.MapPrune(),
 	}
 }
 

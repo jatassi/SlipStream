@@ -47,6 +47,7 @@ func TestHousekeepingPrunesInItsUnitsOrder(t *testing.T) {
 	want := []unit{
 		{"Indexer queries and sessions", tasks.Runs}, {"Media Server history", tasks.Runs}, {"History", tasks.Pauses},
 		{"Finished Grabs", tasks.Pauses}, {"Finished Imports", tasks.Pauses}, {"Finished Conversions", tasks.Pauses}, {"Import records", tasks.Pauses}, {"Subtitle tries", tasks.Runs},
+		{"Audio scans", tasks.Runs},
 	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("Housekeeping's units are %v, want %v", got, want)

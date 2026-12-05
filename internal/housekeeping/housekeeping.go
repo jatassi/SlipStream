@@ -75,6 +75,12 @@ func Plain(key tasks.UnitKey, label string, while tasks.WhileReconciling, run fu
 	return Step{Key: key, Label: label, WhileReconciling: while, run: func(ctx context.Context, _ time.Time, _ int, _ *tasks.Progress) error { return run(ctx) }}
 }
 
+// Paged is a step with its own age rule that reads its rows at most
+// batch at a time.
+func Paged(key tasks.UnitKey, label string, while tasks.WhileReconciling, run func(ctx context.Context, batch int) error) Step {
+	return Step{Key: key, Label: label, WhileReconciling: while, run: func(ctx context.Context, _ time.Time, batch int, _ *tasks.Progress) error { return run(ctx, batch) }}
+}
+
 // Swept is what one batch Write saw: how many rows it read and deleted,
 // and the last row it read, where the next batch starts after.
 type Swept[C any] struct {

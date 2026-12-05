@@ -57,3 +57,8 @@ ON CONFLICT (node_id) DO UPDATE SET fault_at = excluded.fault_at, fault_words = 
 
 -- name: NodeBuilt :exec
 UPDATE subtitles_node SET fault_at = NULL, fault_words = NULL WHERE node_id = sqlc.arg(node_id) AND fault_at IS NOT NULL;
+
+-- name: ListBuiltMaps :many
+SELECT file_id FROM subtitles_file
+WHERE map_node_id = sqlc.arg(node_id) AND map_state = 'built' AND file_id >= coalesce(sqlc.arg(after), x'')
+ORDER BY file_id LIMIT sqlc.arg(n);
