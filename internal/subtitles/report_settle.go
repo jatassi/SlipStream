@@ -66,8 +66,6 @@ func (rw *reportTx) searched(context.Context, WantKey, storage.UUID, bool) (sear
 func (rw *reportTx) mapFailed(context.Context, files.ID) error { return nil }
 
 // opened marks id as opened or joined in this Write.
-//
-//nolint:unused // RF calls it from filing in S47 (Subtitle reports) wave 1
 func (rw *reportTx) opened(ReportID) {}
 
 // done settles every report the Write touched: closes, Needs you, pace

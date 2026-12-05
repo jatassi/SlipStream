@@ -71,7 +71,6 @@ type Marker struct {
 
 func AdminMarker(a entry.Actor) Marker { return Marker{actor: a} }
 
-//nolint:unused // RF marks bad from filing in S47 (Subtitle reports) wave 1
 func reportMarker(account identity.AccountID, name string) Marker {
 	return Marker{actor: entry.Actor{Report: name}, reporter: &account}
 }
@@ -116,6 +115,8 @@ func (s *Subtitles) MarkBad(ctx context.Context, tx *storage.Tx[storage.Library]
 	return rw.done(ctx)
 }
 
+// markBad marks sc bad for m, in tx. A report's mark also keeps sc's own
+// sibling key, so no other file's copy of sc is copied back.
 func (s *Subtitles) markBad(ctx context.Context, tx *storage.Tx[storage.Library], rw *reportTx, q *db.Queries, sub files.Subject, sc Sidecar, now time.Time, m Marker) error {
 	at := sc.at(sub.Path.String())
 	if err := s.keeper.removal(ctx, q, sub.ID, sub.Root, at, sc.SHA256, "marked_bad"); err != nil {
@@ -124,8 +125,14 @@ func (s *Subtitles) markBad(ctx context.Context, tx *storage.Tx[storage.Library]
 	if err := dropSidecar(ctx, q, rw, sc, storage.FromTime(now)); err != nil {
 		return err
 	}
-	if err := putTry(ctx, q, WantKey{File: sub.ID, Want: sc.want()}, markedBad(sc), now); err != nil {
+	k := WantKey{File: sub.ID, Want: sc.want()}
+	if err := putMark(ctx, q, k, markedBad(sc), now, m.reporter); err != nil {
 		return err
+	}
+	if m.reporter != nil {
+		if err := putMark(ctx, q, k, try{key: siblingKey(sc.ID), outcome: TriedMarkedBad}, now, m.reporter); err != nil {
+			return err
+		}
 	}
 	rel, err := storing.ParseRel(at)
 	if err != nil {

@@ -11,11 +11,14 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/jatassi/slipstream/fakes/scenario"
 	"github.com/jatassi/slipstream/internal/files"
+	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/mediaservers/mstest"
 	"github.com/jatassi/slipstream/internal/storage"
 )
@@ -125,7 +128,7 @@ func (w *World) SubtitleLibrary(t *testing.T) Subtitles {
 			t.Fatalf("keying %s = %d %s, want 200", p, a.Status, a.Body)
 		}
 	}
-	w.wantEnglish(t)
+	w.WantSubtitles(t, "en")
 	subs := Subtitles{Heat: w.subtitled(t, Heat, "movies"), Ronin: w.subtitled(t, Ronin, "movies"), Thief: w.subtitled(t, Thief, "movies"), Severance: w.subtitled(t, Severance, "series")}
 	for _, f := range subs.Heat.Files {
 		if a := w.Keyed(t, http.MethodPost, "/api/v1/files/"+f.ID+"/subtitles/en/search", nil); a.Status != http.StatusAccepted {
@@ -134,7 +137,7 @@ func (w *World) SubtitleLibrary(t *testing.T) Subtitles {
 	}
 	w.RunSubtitleSearch(t)
 	for _, f := range subs.Heat.Files {
-		if got := w.english(t, subs.Heat, f); got != "met provider" {
+		if got := w.English(t, subs.Heat, f); !strings.HasPrefix(got, "met provider ") {
 			t.Fatalf("after a search %s's English reads %s, want met by a provider's subtitle", f.Path, got)
 		}
 	}
@@ -146,21 +149,26 @@ type profiles struct {
 	Profiles []map[string]json.RawMessage `json:"profiles"`
 }
 
-func (w *World) wantEnglish(t *testing.T) {
+// WantSubtitles puts wants, each as "en" or "en-forced", on every
+// Profile, whatever the audio.
+func (w *World) WantSubtitles(t *testing.T, wants ...string) {
 	t.Helper()
+	languages := make([]map[string]any, len(wants))
+	for i, want := range wants {
+		l, forced := strings.CutSuffix(want, "-forced")
+		languages[i] = map[string]any{"language": l, "forced": forced, "hearingImpaired": "allow", "audio": "always"}
+	}
 	for _, p := range Decode[profiles](t, w.Keyed(t, http.MethodGet, "/api/v1/profiles", nil), http.StatusOK).Profiles {
 		var id string
 		if err := json.Unmarshal(p["id"], &id); err != nil {
 			t.Fatal(err)
 		}
-		body := map[string]any{
-			"name": p["name"], "contentType": p["contentType"], "targets": p["targets"], "editions": p["editions"],
-			"languages": []map[string]any{{"language": "en", "forced": false, "hearingImpaired": "allow", "audio": "always"}},
-		}
+		body := map[string]any{"name": p["name"], "contentType": p["contentType"], "targets": p["targets"], "editions": p["editions"], "languages": languages}
 		if a := w.Keyed(t, http.MethodPut, "/api/v1/profiles/"+id+"?confirm=0&confirmSubtitles=0", body); a.Status != http.StatusOK {
-			t.Fatalf("wanting English on Profile %s = %d %s, want 200", id, a.Status, a.Body)
+			t.Fatalf("wanting %v on Profile %s = %d %s, want 200", wants, id, a.Status, a.Body)
 		}
 	}
+	synctest.Wait()
 }
 
 type wantState struct {
@@ -169,7 +177,8 @@ type wantState struct {
 		Kind    string  `json:"kind"`
 		Missing *string `json:"missing"`
 		Sidecar *struct {
-			Source string `json:"source"`
+			Source   string  `json:"source"`
+			Provider *string `json:"provider"`
 		} `json:"sidecar"`
 	} `json:"state"`
 }
@@ -187,9 +196,10 @@ func (w *World) fileSubtitles(t *testing.T, work string) []fileSubtitles {
 	}](t, w.Keyed(t, http.MethodGet, "/api/v1/works/"+work+"/subtitles", nil), http.StatusOK).Files
 }
 
-// english is f's English want as "kind", "missing <reason>" or "met
-// <source>", "unwanted" when it has none.
-func (w *World) english(t *testing.T, work SubtitledWork, f SubtitledFile) string {
+// English is f's English want as "kind", "missing <reason>", or "met
+// <source>" with the provider of a provider's subtitle, "unwanted" when it
+// has none.
+func (w *World) English(t *testing.T, work SubtitledWork, f SubtitledFile) string {
 	t.Helper()
 	for _, fs := range w.fileSubtitles(t, work.ID) {
 		if fs.FileID != f.ID {
@@ -200,6 +210,8 @@ func (w *World) english(t *testing.T, work SubtitledWork, f SubtitledFile) strin
 			case ws.Want != "en":
 			case ws.State.Missing != nil:
 				return ws.State.Kind + " " + *ws.State.Missing
+			case ws.State.Sidecar != nil && ws.State.Sidecar.Provider != nil:
+				return ws.State.Kind + " " + ws.State.Sidecar.Source + " " + *ws.State.Sidecar.Provider
 			case ws.State.Sidecar != nil:
 				return ws.State.Kind + " " + ws.State.Sidecar.Source
 			default:
@@ -360,6 +372,44 @@ func (w *World) Played(t *testing.T, as Person, f SubtitledFile, at time.Time) {
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+// MyReportsChanged starts recording each subtitles.my-reports-changed
+// as's stream receives, and answers the ones so far, as JSON.
+func (w *World) MyReportsChanged(t *testing.T, as Person) func() []string {
+	t.Helper()
+	account, err := storage.ParseUUID(as.Account)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sub := w.Hub().Subscribe(live.Viewer{Account: account}, "")
+	t.Cleanup(sub.Close)
+	var mu sync.Mutex
+	var got []string
+	go func() {
+		for {
+			msg, err := sub.Next(t.Context())
+			if err != nil {
+				return
+			}
+			if msg.Name != "subtitles.my-reports-changed" {
+				continue
+			}
+			b, err := json.Marshal(msg.Data)
+			if err != nil {
+				b = []byte(err.Error())
+			}
+			mu.Lock()
+			got = append(got, string(b))
+			mu.Unlock()
+		}
+	}()
+	return func() []string {
+		synctest.Wait()
+		mu.Lock()
+		defer mu.Unlock()
+		return slices.Clone(got)
 	}
 }
 

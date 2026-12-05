@@ -9,6 +9,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/calls"
 	"github.com/jatassi/slipstream/internal/files"
+	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/language"
 	"github.com/jatassi/slipstream/internal/pacing"
 	"github.com/jatassi/slipstream/internal/storage"
@@ -238,6 +239,15 @@ func dropSidecar(ctx context.Context, q *db.Queries, rw *reportTx, s Sidecar, no
 		return err
 	}
 	return rw.unfixed(ctx, WantKey{File: s.File, Want: s.want()})
+}
+
+// putMark keeps t in Tried before for k, with the reporter whose report
+// marked it, nil for a pass or an Admin's mark.
+func putMark(ctx context.Context, q *db.Queries, k WantKey, t try, now time.Time, reporter *identity.AccountID) error {
+	return q.PutTried(ctx, db.PutTriedParams{
+		FileID: k.File, Language: k.Language.String(), Forced: k.Forced, CandidateKey: t.key, Provider: some(string(t.provider)), Release: some(t.release),
+		Match: t.match, Outcome: string(t.outcome), TriedAt: storage.FromTime(now), ReporterID: deref(reporter),
+	})
 }
 
 func setUnmet(ctx context.Context, q *db.Queries, f files.ID, w Want, now storage.Time) error {
