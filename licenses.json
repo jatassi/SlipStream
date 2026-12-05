@@ -46,6 +46,7 @@
 		{"name": "Prowlarr", "path": "internal/notices/prowlarr"},
 		{"name": "Radarr", "path": "internal/notices/radarr"},
 		{"name": "Sonarr", "path": "internal/notices/sonarr"},
-		{"name": "TRaSH Guides", "path": "internal/notices/trash"}
+		{"name": "TRaSH Guides", "path": "internal/notices/trash"},
+		{"name": "TRaSH Guides", "path": "internal/trash/bundle", "data": true}
 	]
 }

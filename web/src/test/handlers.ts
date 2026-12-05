@@ -159,7 +159,7 @@ const nothingRemote = http.get("*/api/v1/remote-access", () => HttpResponse.json
 const quietHome = [
   getGetHomeMockHandler({
     jobs: { rows: [], moving: 0 },
-    needsYou: { rows: [], moves: [], failed: 0, waiting: 0 },
+    needsYou: { rows: [], moves: [], failed: 0, waiting: 0, trash: null },
     recent: { rows: [], today: { imported: 0, upgraded: 0 } },
     relay: null,
   }),
@@ -176,6 +176,11 @@ const noMoves = [
 // A Member offered no Media Server, so the portal shows no Watch card or Where to watch.
 const noMemberAccess = http.get("*/api/v1/account/media-servers", () =>
   HttpResponse.json({ rows: [], plexPassLine: false, mailSetUp: true }),
+);
+
+// Nothing in the library came from TRaSH Guides, so no format or Target carries its mark.
+const nothingFromTrash = http.get("*/api/v1/trash-guides/tracking", () =>
+  HttpResponse.json({ tracking: [] }),
 );
 
 // A portal with Requests open, no requestable type, no Requests of the caller's and nothing ready to watch.
@@ -226,6 +231,7 @@ export const baseHandlers: RequestHandler[] = [
   theQualities,
   ...noSubtitles,
   noMemberAccess,
+  nothingFromTrash,
   ...quietPortal,
   ...tagMocks,
 ];
