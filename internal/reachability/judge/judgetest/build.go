@@ -55,7 +55,11 @@ var (
 func ip(s string) netip.Addr { return netip.MustParseAddr(s) }
 
 // B builds one judge.Facts. Each method changes one thing and returns B.
-type B struct{ f judge.Facts }
+// class6 is atlas's IPv6 class when a row set it, kept across rebuilds.
+type B struct {
+	f      judge.Facts
+	class6 *netmodel.Class6
+}
 
 func (b *B) Facts() judge.Facts { return b.f }
 
@@ -162,6 +166,9 @@ func (b *B) node(n role.NodeID, self bool, nf netmodel.NetworkFacts) {
 	nf.Node = n
 	old := b.f.Nodes[n]
 	nf.Listeners, nf.Firewall, nf.Mappings, nf.Previous4, nf.Previous6 = old.Listeners, old.Firewall, old.Mappings, old.Previous4, old.Previous6
+	nf.STUN6, nf.Pick6 = old.STUN6, old.Pick6
+	nf.Gateway.Addr6, nf.Gateway.Protocols6 = old.Gateway.Addr6, old.Gateway.Protocols6
+	b.derive6(&nf)
 	b.f.Nodes[n] = nf
 	b.f.Candidates = slices.DeleteFunc(b.f.Candidates, func(c judge.Candidate) bool { return c.Node == n })
 	c := judge.Candidate{Node: n, Name: Names[n], InStep: true, Self: self}
@@ -176,6 +183,33 @@ func (b *B) node(n role.NodeID, self bool, nf netmodel.NetworkFacts) {
 			}
 		}
 	}
+}
+
+// derive6 sets the IPv6 class and the pick as the Node does, from the
+// first STUN6 answer's source, unless the row set atlas's class.
+func (b *B) derive6(nf *netmodel.NetworkFacts) {
+	r := b.f.Rules
+	var from netip.Addr
+	if len(nf.STUN6) > 0 {
+		from = nf.STUN6[0].Local.Addr()
+	}
+	nf.Class6 = r.Network6(nf.Interfaces, nf.STUN6, from)
+	if nf.Node == Atlas && b.class6 != nil {
+		nf.Class6 = *b.class6
+	}
+	nf.Pick6 = netmodel.Pick6(r, nf.Interfaces, nf.Pick6, nf.Class6)
+}
+
+// Class6 sets the IPv6 class atlas sends.
+func (b *B) Class6(c netmodel.Class6) *B {
+	b.class6 = &c
+	return b.atlas(func(*netmodel.NetworkFacts) {})
+}
+
+// IPv6Enough turns on IPv6 is enough. Call it after the Exposure is set.
+func (b *B) IPv6Enough() *B {
+	b.f.Exposure.IPv6Enough = true
+	return b
 }
 
 // Class makes atlas's network classify as c.
@@ -193,6 +227,15 @@ func (b *B) Outside() *B {
 		Egress:     netmodel.Egress{Iface: "eth0", Local: SeedboxIP},
 		Gateway:    netmodel.Gateway{Addr: ip("192.0.2.1")},
 		STUN:       stun(SeedboxIP),
+	})
+	return b
+}
+
+// Outside6 pairs seedbox as an outside Worker with IPv6 only.
+func (b *B) Outside6() *B {
+	b.node(Seedbox, false, netmodel.NetworkFacts{
+		Watched:    true,
+		Interfaces: []netmodel.Iface{iface("eth0", false, "2001:db8:9::44/64")},
 	})
 	return b
 }
@@ -220,11 +263,10 @@ func (b *B) Proxy() *B {
 
 // V6 gives atlas the Global address prefix, such as 2001:db8:1::20/64.
 func (b *B) V6(prefix string) *B {
-	nf := b.f.Nodes[Atlas]
-	nf.Interfaces = append(slices.Clone(nf.Interfaces), iface("eth1", false, prefix))
-	b.f.Nodes[Atlas] = nf
 	b.f.Paired[netip.MustParsePrefix(prefix).Addr()] = Atlas
-	return b
+	return b.atlas(func(nf *netmodel.NetworkFacts) {
+		nf.Interfaces = append(slices.Clone(nf.Interfaces), iface("eth1", false, prefix))
+	})
 }
 
 // Resolves sets what every paired Node resolves the public host to.
@@ -274,6 +316,7 @@ func (b *B) DNSError(fam netmodel.Family, e judge.DNSError) *B {
 func (b *B) atlas(fn func(*netmodel.NetworkFacts)) *B {
 	nf := b.f.Nodes[Atlas]
 	fn(&nf)
+	b.derive6(&nf)
 	b.f.Nodes[Atlas] = nf
 	return b
 }
@@ -367,18 +410,87 @@ func (b *B) Docker() *B {
 
 // Mapped gives atlas SlipStream's own granted mapping of the public port.
 func (b *B) Mapped(lifetime time.Duration) *B {
-	return b.atlas(func(nf *netmodel.NetworkFacts) {
-		p := b.f.Exposure.PublicPort()
-		nf.Mappings = []netmodel.Mapping{{Protocol: netmodel.MapUPnP, External: p, Internal: p, Lifetime: lifetime}}
-	})
+	p := b.f.Exposure.PublicPort()
+	return b.mapping(netmodel.Mapping{Family: netmodel.IPv4, Protocol: netmodel.MapUPnP, External: p, Internal: p, Lifetime: lifetime})
 }
 
 // Refused makes the gateway refuse SlipStream's mapping the way r says.
 func (b *B) Refused(r netmodel.MapRefusal) *B {
+	p := b.f.Exposure.PublicPort()
+	return b.mapping(netmodel.Mapping{Family: netmodel.IPv4, Protocol: netmodel.MapPCP, External: p, Internal: p, Refused: r})
+}
+
+// Pinhole gives atlas SlipStream's own live PCP pinhole for port on addr.
+func (b *B) Pinhole(addr string, port uint16) *B {
+	a := ip(addr)
+	return b.mapping(netmodel.Mapping{Family: netmodel.IPv6, Addr: a, Protocol: netmodel.MapPCP, External: port, Internal: port,
+		ExternalAddr: a, Lifetime: 2 * time.Hour, Expires: Now.Add(time.Hour)})
+}
+
+// PinholeRefused makes the router refuse the pinhole for port on addr the
+// way r says.
+func (b *B) PinholeRefused(addr string, port uint16, r netmodel.MapRefusal) *B {
+	return b.mapping(netmodel.Mapping{Family: netmodel.IPv6, Addr: ip(addr), Protocol: netmodel.MapPCP, External: port, Internal: port, Refused: r})
+}
+
+// mapping replaces atlas's mapping with m's family, address and port.
+func (b *B) mapping(m netmodel.Mapping) *B {
 	return b.atlas(func(nf *netmodel.NetworkFacts) {
-		p := b.f.Exposure.PublicPort()
-		nf.Mappings = []netmodel.Mapping{{Protocol: netmodel.MapPCP, External: p, Internal: p, Refused: r}}
+		nf.Mappings = slices.DeleteFunc(slices.Clone(nf.Mappings), func(o netmodel.Mapping) bool {
+			return o.Family == m.Family && o.Addr == m.Addr && o.External == m.External
+		})
+		nf.Mappings = append(nf.Mappings, m)
 	})
+}
+
+// PCP6 makes atlas's IPv6 router answer PCP.
+func (b *B) PCP6() *B {
+	return b.atlas(func(nf *netmodel.NetworkFacts) {
+		nf.Gateway.Addr6, nf.Gateway.Protocols6.PCP = ip("fe80::1"), netmodel.Yes
+	})
+}
+
+// STUN6 adds an IPv6 STUN answer that saw atlas's Binding from local port
+// 50000 at mapped and port.
+func (b *B) STUN6(local, mapped string, port uint16) *B {
+	return b.atlas(func(nf *netmodel.NetworkFacts) {
+		nf.STUN6 = append(slices.Clone(nf.STUN6), netmodel.STUN6Answer{Server: "stun.fake.localhost:3478",
+			Local: netip.AddrPortFrom(ip(local), 50000), Mapped: netip.AddrPortFrom(ip(mapped), port)})
+	})
+}
+
+// Flags sets the flags the reader read for atlas's address addr.
+func (b *B) Flags(addr string, temporary, deprecated netmodel.Tri) *B {
+	return b.atlas(func(nf *netmodel.NetworkFacts) {
+		nf.Interfaces = slices.Clone(nf.Interfaces)
+		for i := range nf.Interfaces {
+			as := slices.Clone(nf.Interfaces[i].Addrs)
+			for j := range as {
+				if as[j].Prefix.Addr() == ip(addr) {
+					as[j].Temporary, as[j].Deprecated = temporary, deprecated
+				}
+			}
+			nf.Interfaces[i].Addrs = as
+		}
+	})
+}
+
+// ServerIPv6 sets the Media Server's own IPv6 setting.
+func (b *B) ServerIPv6(t netmodel.Tri) *B {
+	b.f.Server.IPv6 = t
+	return b
+}
+
+// PlexPass sets whether Plex's account has Plex Pass.
+func (b *B) PlexPass(t netmodel.Tri) *B {
+	b.f.Server.PlexPass = t
+	return b
+}
+
+// Jellyfin makes the Media Server Jellyfin.
+func (b *B) Jellyfin() *B {
+	b.f.Server.Kind, b.f.Server.Name, b.f.Server.Mapping = "jellyfin", "Jellyfin", nil
+	return b
 }
 
 // PlexMapping sets Plex's own mapping state at the home's address.
@@ -497,9 +609,13 @@ func (b *B) Relay(r *R) *B {
 		families = append(families, netmodel.IPv6)
 		addrs = append(addrs, r.r.Global6.String()+"/64")
 	}
+	eth0 := iface("eth0", false, addrs...)
+	for i := range eth0.Addrs {
+		eth0.Addrs[i].Temporary, eth0.Addrs[i].Deprecated = netmodel.No, netmodel.No
+	}
 	b.node(RelayFra, false, netmodel.NetworkFacts{
 		Watched:    true,
-		Interfaces: []netmodel.Iface{iface("eth0", false, addrs...)},
+		Interfaces: []netmodel.Iface{eth0},
 		Egress:     netmodel.Egress{Iface: "eth0", Local: RelayIP},
 		Gateway:    netmodel.Gateway{Addr: ip("198.51.100.1")},
 		STUN:       stun(RelayIP),
@@ -510,6 +626,8 @@ func (b *B) Relay(r *R) *B {
 		}
 	}
 	b.f.Exposure.Relayed = !r.flagOff
+	// Turning on Through the Relay Node turns IPv6 is enough off.
+	b.f.Exposure.IPv6Enough = b.f.Exposure.IPv6Enough && !b.f.Exposure.Relayed
 	rel := r.r
 	e := b.f.Exposure
 	t := judge.Forwards(judge.ForwardInputs{

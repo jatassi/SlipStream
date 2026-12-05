@@ -38,6 +38,9 @@ type Exposed struct {
 	// and remote addresses.
 	Custom []string
 	IPv6   Tri
+	// PlexPass is the Plex account's subscription; Unknown on Jellyfin and
+	// Emby, and when Plex doesn't say.
+	PlexPass Tri
 	// AllowedNetworks is Plex's allowedNetworks, split on commas: the
 	// addresses and networks Plex lets in without signing in.
 	AllowedNetworks []string

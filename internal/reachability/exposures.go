@@ -31,6 +31,8 @@ type Exposure struct {
 	// Relayed is Through the Relay Node, always on for a named port.
 	Relayed bool
 	Port    *judge.PortSpec
+	// IPv6Enough is the Admin's "IPv6 is enough", never on with Relayed.
+	IPv6Enough bool
 }
 
 const unitPrefix = "exposure:"
@@ -74,7 +76,7 @@ func parsePublic(s string) (*url.URL, error) {
 
 func exposureOf(row db.ReachabilityExposure) Exposure {
 	j := relayedOf(row)
-	return Exposure{ID: j.ID, Kind: j.Kind, Server: j.Server, Public: j.Public, WantedAt: row.WantedAt.Time(), Relayed: j.Relayed, Port: j.Port}
+	return Exposure{ID: j.ID, Kind: j.Kind, Server: j.Server, Public: j.Public, WantedAt: row.WantedAt.Time(), Relayed: j.Relayed, Port: j.Port, IPv6Enough: j.IPv6Enough}
 }
 
 // wantedIn is every wanted Exposure, by id.
@@ -105,6 +107,9 @@ func digest(rec mediaservers.Record) []byte {
 type Named struct {
 	Exposure
 	Subject string
+	// IPv6EnoughOff is a write turning Through the Relay Node on that
+	// turned IPv6 is enough off with it.
+	IPv6EnoughOff bool
 }
 
 // Want sets w up for use away from home and starts its first check.
@@ -209,6 +214,44 @@ func (r *Reachability) SetPublic(ctx context.Context, _ identity.Admin, id judge
 		}
 		row, err := q.GetExposure(ctx, id)
 		if err != nil {
+			return err
+		}
+		e = exposureOf(row)
+		subject, err = subjectIn(ctx, tx, e)
+		return err
+	})
+	if err != nil {
+		return Named{}, err
+	}
+	r.changed(ctx, id.UUID)
+	r.start(ctx, e.Unit())
+	return Named{Exposure: e, Subject: subject}, nil
+}
+
+// SetIPv6Enough turns IPv6 is enough on or off for the UI and portal or a
+// Media Server, and checks it again.
+func (r *Reachability) SetIPv6Enough(ctx context.Context, _ identity.Admin, id judge.ExposureID, on bool) (Named, error) {
+	var (
+		e       Exposure
+		subject string
+	)
+	err := r.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+		q := db.New(tx)
+		row, err := q.GetExposure(ctx, id)
+		switch {
+		case errors.Is(err, storage.ErrNoRows):
+			return ErrNotFound
+		case err != nil:
+			return err
+		case row.Kind == KindName(judge.NamedPort):
+			return ErrAlwaysRelayed
+		case row.Relayed == 1:
+			return ErrRelayedIPv6
+		}
+		if err := q.SetIPv6Enough(ctx, db.SetIPv6EnoughParams{ID: id, Ipv6Enough: int64(btoi(on))}); err != nil {
+			return err
+		}
+		if row, err = q.GetExposure(ctx, id); err != nil {
 			return err
 		}
 		e = exposureOf(row)

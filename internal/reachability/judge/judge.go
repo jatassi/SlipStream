@@ -21,26 +21,84 @@ func Judge(f Facts) Judged {
 	if in6 := newFamilyIn(f, pl, netmodel.IPv6); !slices.Contains(pl.Offered, netmodel.IPv6) && rowDNSAAAA.Applies(in6) {
 		g.run(in6, rowDNSAAAA, true)
 	}
-	in4 := newFamilyIn(f, pl, netmodel.IPv4)
-	j := Judged{V: Version, Exposure: f.Exposure.ID, Placement: pl, Tested: tested, Forward: in4.forward()}
+	j := Judged{V: Version, Exposure: f.Exposure.ID, Placement: pl, Tested: tested, Wants: Wants{
+		Forward:  newFamilyIn(f, pl, netmodel.IPv4).forward(),
+		Pinholes: newFamilyIn(f, pl, netmodel.IPv6).pinholes(),
+	}}
+	inRequired := newFamilyIn(f, pl, pl.Required)
 	for _, r := range exposureRows {
-		if r.Applies(in4) {
-			g.run(in4, r, false)
+		if r.Applies(inRequired) {
+			g.run(inRequired, r, false)
 		}
 	}
-	j.Verdict, j.Deciding = decide(g.checks, tested)
+	j.Verdict, j.Deciding = decide(g.checks, tested, pl.Required)
+	verdicts := map[netmodel.Family]Verdict{}
 	for i := range fams {
 		fams[i].Verdict = worst(g.checks, &fams[i].Family)
+		verdicts[fams[i].Family] = fams[i].Verdict
 	}
 	j.Families = fams
-	if len(fams) == 2 && fams[1].Verdict == Reachable && fams[0].Verdict != Reachable {
-		j.Facts = append(j.Facts, Fact{ID: FactIPv6ViewersDirect, Params: Params{Node: pl.Origin}})
+	on := placedOn(f, pl)
+	v4, offered4 := verdicts[netmodel.IPv4]
+	j.CutOff = cutOff(f.Exposure.Kind, slices.Contains(on.Offered, netmodel.IPv4), offered4 && v4 == Reachable)
+	if pl.Required == netmodel.IPv6 {
+		for _, x := range j.CutOff {
+			g.facts = append(g.facts, placedFact{PlayerHop, x})
+		}
 	}
+	g.facts = append(g.facts, offer6(f, pl, on, verdicts)...)
 	for _, n := range pl.Notes {
 		g.facts = append(g.facts, placedFact{DNSHop, n})
 	}
 	j.Hops = assemble(pl, g.checks, g.facts)
 	return j
+}
+
+// placedOn is the placement with IPv6 is enough on.
+func placedOn(f Facts, pl Placement) Placement {
+	if f.Exposure.IPv6Enough {
+		return pl
+	}
+	f.Exposure.IPv6Enough = true
+	return Place(f)
+}
+
+// cutOff is who can't connect while IPv6 is enough: nobody while IPv4
+// would stay offered with it on and reads Reachable.
+func cutOff(kind Kind, offered4On, reachable4 bool) []Fact {
+	if offered4On && reachable4 {
+		return nil
+	}
+	switch kind {
+	case MediaServer:
+		return []Fact{{ID: FactCutOffNoIPv6}}
+	case UIPortal:
+		return []Fact{{ID: FactCutOffMembers}}
+	case NamedPort:
+	}
+	return nil
+}
+
+// offer6 is the Origin hop's IPv6 fact. While IPv4 needs a relay, the
+// origin has a public IPv6 address and IPv6 is enough would apply, it
+// offers the switch; else IPv6 reaching players that IPv4 doesn't is a
+// fact.
+func offer6(f Facts, pl, on Placement, verdicts map[netmodel.Family]Verdict) []placedFact {
+	v4, ok4 := verdicts[netmodel.IPv4]
+	v6, ok6 := verdicts[netmodel.IPv6]
+	place := func(id FactID, reason string) []placedFact {
+		return []placedFact{{OriginHop, Fact{ID: id, Family: ptr(netmodel.IPv6), Params: Params{Node: pl.Origin, Reason: reason}}}}
+	}
+	switch {
+	case !f.Exposure.IPv6Enough && ok4 && v4 == NeedsRelay && f.Nodes[pl.Origin].Class6.Public() && on.Required == netmodel.IPv6:
+		if ok6 && v6 == Reachable {
+			return place(FactIPv6EnoughOffer, "reachable")
+		}
+		return place(FactIPv6EnoughOffer, "public")
+	case ok4 && ok6 && v6 == Reachable && v4 != Reachable:
+		return place(FactIPv6ViewersDirect, "")
+	}
+	return nil
 }
 
 // judging collects the checks and hop facts of one Judge.
@@ -68,15 +126,8 @@ func (g *judging) run(in *familyIn, r row, perFamily bool) outcome {
 func (g *judging) family(in *familyIn) FamilyVerdict {
 	start := len(g.checks)
 	fv := FamilyVerdict{Family: in.fam}
-	for _, r := range familyRows {
-		if r.Only != nil && *r.Only != in.fam || !r.Applies(in) {
-			continue
-		}
-		if g.run(in, r, true).byPlex {
-			fv.ByPlex = true
-		}
-	}
-	proven := fv.ByPlex || provenByTester(g.checks[start:])
+	var proven bool
+	fv.ByPlex, proven = g.rows(in, familyRows)
 	fv.Tested = proven || failedForTester(g.checks[start:])
 	if fv.Tested && !fv.ByPlex {
 		fv.Tester = in.player.Tester
@@ -87,8 +138,46 @@ func (g *judging) family(in *familyIn) FamilyVerdict {
 			c.Fact = c.Fact || slices.ContainsFunc(familyRows, func(r row) bool { return r.LocalGuess && r.ID == c.ID })
 		}
 	}
+	records(in, g.checks[start:])
 	g.facts = append(g.facts, in.hopFacts()...)
 	return fv
+}
+
+// rows runs rs for one family: whether Plex's own check passed, and
+// whether it or a tester proved the family.
+func (g *judging) rows(in *familyIn, rs []row) (byPlex, proven bool) {
+	start := len(g.checks)
+	for _, r := range rs {
+		if r.Only != nil && *r.Only != in.fam || !r.Applies(in) {
+			continue
+		}
+		if g.run(in, r, true).byPlex {
+			byPlex = true
+		}
+	}
+	return byPlex, byPlex || provenByTester(g.checks[start:])
+}
+
+// records is the one place a step learns whether it may offer removing a
+// record. While IPv6 is required, each open IPv4 fix offers removing IPv4's
+// record, and each open IPv6 fix is told never to offer removing the AAAA.
+// With IPv4 required it sets nothing.
+func records(in *familyIn, cs []Check) {
+	if in.pl.Required != netmodel.IPv6 {
+		return
+	}
+	for i := range cs {
+		if !open(cs[i]) || cs[i].Fix == nil {
+			continue
+		}
+		fx := *cs[i].Fix
+		if in.required() {
+			fx.Params.KeepRecord = true
+		} else {
+			fx.Params.Drop = in.drop().Drop
+		}
+		cs[i].Fix = &fx
+	}
 }
 
 // provenByTester is the spec's proof for a family: one tester's connection,
@@ -135,10 +224,10 @@ func worst(cs []Check, fam *netmodel.Family) Verdict {
 // decide is the verdict and the deciding check in one pass, the only place
 // either is chosen. The verdict is the worst Points of the open checks;
 // the deciding check is the first of those with that Points, Fails before
-// Not tested, then IPv4, then no family, then IPv6, then hop order, then
-// table order. Reachable has a deciding check only while untested: the
+// Not tested, then the required family, then no family, then the other
+// family, then hop order, then table order. Reachable has a deciding check only while untested: the
 // one pointing to Reachable carries the step that confirms it.
-func decide(cs []Check, tested bool) (Verdict, *CheckRef) {
+func decide(cs []Check, tested bool, required netmodel.Family) (Verdict, *CheckRef) {
 	var pointing []Check
 	v := Reachable
 	for _, c := range cs {
@@ -153,7 +242,7 @@ func decide(cs []Check, tested bool) (Verdict, *CheckRef) {
 	slices.SortStableFunc(pointing, func(a, b Check) int {
 		return cmp.Or(
 			cmp.Compare(resultRank(a.Result), resultRank(b.Result)),
-			cmp.Compare(familyRank(a.Family), familyRank(b.Family)),
+			cmp.Compare(familyRank(required, a.Family), familyRank(required, b.Family)),
 			cmp.Compare(a.Hop, b.Hop),
 		)
 	})
@@ -172,11 +261,11 @@ func resultRank(r Result) int {
 	return 1
 }
 
-func familyRank(f *netmodel.Family) int {
+func familyRank(required netmodel.Family, f *netmodel.Family) int {
 	switch {
 	case f == nil:
 		return 1
-	case *f == netmodel.IPv4:
+	case *f == required:
 		return 0
 	}
 	return 2

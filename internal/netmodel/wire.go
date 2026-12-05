@@ -88,7 +88,15 @@ func FactsOnWire(f NetworkFacts) *netv1.NetworkFacts {
 			NatPmp: netv1.Tri(f.Gateway.Protocols.NATPMP),
 			Upnp:   netv1.Tri(f.Gateway.Protocols.UPnP),
 			Wan:    addrBytes(f.Gateway.WAN),
+			Addr6:  addrBytes(f.Gateway.Addr6),
+			Protocols6: &netv1.Protocols6{
+				Pcp:  netv1.Tri(f.Gateway.Protocols6.PCP),
+				Igd2: netv1.Tri(f.Gateway.Protocols6.IGD2),
+			},
 		},
+		Egress6: &netv1.Egress{Iface: f.Egress6.Iface, Local: addrBytes(f.Egress6.Local)},
+		Class6:  netv1.Class6(f.Class6),
+		Pick6:   addrBytes(f.Pick6),
 	}
 	for _, fw := range f.Gateway.Forwards {
 		m.Gateway.Forwards = append(m.Gateway.Forwards, &netv1.Forward{External: uint32(fw.External), Client: addrBytes(fw.Client), Internal: uint32(fw.Internal)})
@@ -98,13 +106,19 @@ func FactsOnWire(f NetworkFacts) *netv1.NetworkFacts {
 		for _, a := range i.Addrs {
 			w.Addrs = append(w.Addrs, &netv1.IfaceAddr{
 				Addr: addrBytes(a.Prefix.Addr()), Bits: uint32(a.Prefix.Bits()), //nolint:gosec // G115: a valid prefix's bits fit
-				Temporary: netv1.Tri(a.Temporary), Deprecated: netv1.Tri(a.Deprecated),
+				Temporary: netv1.Tri(a.Temporary), Deprecated: netv1.Tri(a.Deprecated), Clat: a.CLAT,
 			})
 		}
 		m.Interfaces = append(m.Interfaces, w)
 	}
 	for _, s := range f.STUN {
 		m.Stun = append(m.Stun, &netv1.STUNAnswer{Server: s.Server, MappedAddr: addrBytes(s.Mapped.Addr()), MappedPort: uint32(s.Mapped.Port()), Error: netv1.STUNError(s.Err)})
+	}
+	for _, s := range f.STUN6 {
+		m.Stun6 = append(m.Stun6, &netv1.STUNAnswer{
+			Server: s.Server, MappedAddr: addrBytes(s.Mapped.Addr()), MappedPort: uint32(s.Mapped.Port()), Error: netv1.STUNError(s.Err),
+			LocalAddr: addrBytes(s.Local.Addr()), LocalPort: uint32(s.Local.Port()),
+		})
 	}
 	for _, l := range f.Listeners {
 		m.Listeners = append(m.Listeners, &netv1.Listener{
@@ -120,11 +134,15 @@ func FactsOnWire(f NetworkFacts) *netv1.NetworkFacts {
 	}
 	for _, mp := range f.Mappings {
 		w := &netv1.Mapping{
+			Family: FamilyOnWire(mp.Family), Addr: addrBytes(mp.Addr), ExternalAddr: addrBytes(mp.ExternalAddr),
 			Protocol: netv1.MapProtocol(mp.Protocol), External: uint32(mp.External), Internal: uint32(mp.Internal),
 			LifetimeMs: mp.Lifetime.Milliseconds(), Refused: netv1.MapRefusal(mp.Refused),
 		}
 		if !mp.Expires.IsZero() {
 			w.ExpiresAtMs = mp.Expires.UnixMilli()
+		}
+		if !mp.Retry.IsZero() {
+			w.RetryAtMs = mp.Retry.UnixMilli()
 		}
 		m.Mappings = append(m.Mappings, w)
 	}
@@ -164,7 +182,7 @@ func ParseFacts(node role.NodeID, m *netv1.NetworkFacts, r Rules, now time.Time)
 			fail("temporary", err)
 			dep, err := Enum[Tri](int32(a.GetDeprecated()), No)
 			fail("deprecated", err)
-			i.Addrs = append(i.Addrs, IfaceAddr{Prefix: p, Class: r.Of(addr), Temporary: temp, Deprecated: dep})
+			i.Addrs = append(i.Addrs, IfaceAddr{Prefix: p, Class: r.Of(addr), Temporary: temp, Deprecated: dep, CLAT: a.GetClat()})
 		}
 		f.Interfaces = append(f.Interfaces, i)
 	}
@@ -172,6 +190,13 @@ func ParseFacts(node role.NodeID, m *netv1.NetworkFacts, r Rules, now time.Time)
 	f.Egress.Iface = m.GetEgress().GetIface()
 	f.Egress.Local, err = ParseAddr(m.GetEgress().GetLocal())
 	fail("egress", err)
+	f.Egress6.Iface = m.GetEgress6().GetIface()
+	f.Egress6.Local, err = ParseAddr(m.GetEgress6().GetLocal())
+	fail("IPv6 egress", err)
+	f.Class6, err = Enum[Class6](int32(m.GetClass6()), NAT66Upstream)
+	fail("class6", err)
+	f.Pick6, err = ParseAddr(m.GetPick6())
+	fail("pick6", err)
 	gw := m.GetGateway()
 	f.Gateway.Addr, err = ParseAddr(gw.GetAddr())
 	fail("gateway", err)
@@ -182,6 +207,12 @@ func ParseFacts(node role.NodeID, m *netv1.NetworkFacts, r Rules, now time.Time)
 	upnp, err3 := Enum[Tri](int32(gw.GetUpnp()), No)
 	fail("gateway protocols", errors.Join(err1, err2, err3))
 	f.Gateway.Protocols = Protocols{PCP: pcp, NATPMP: natPMP, UPnP: upnp}
+	f.Gateway.Addr6, err = ParseAddr(gw.GetAddr6())
+	fail("IPv6 gateway", err)
+	pcp6, err1 := Enum[Tri](int32(gw.GetProtocols6().GetPcp()), No)
+	igd2, err2 := Enum[Tri](int32(gw.GetProtocols6().GetIgd2()), No)
+	fail("IPv6 gateway protocols", errors.Join(err1, err2))
+	f.Gateway.Protocols6 = Protocols6{PCP: pcp6, IGD2: igd2}
 	for _, w := range gw.GetForwards() {
 		client, err := ParseAddr(w.GetClient())
 		fail("forward", err)
@@ -191,17 +222,20 @@ func ParseFacts(node role.NodeID, m *netv1.NetworkFacts, r Rules, now time.Time)
 		f.Gateway.Forwards = append(f.Gateway.Forwards, Forward{External: ext, Client: client, Internal: in})
 	}
 	for _, w := range m.GetStun() {
-		addr, err := ParseAddr(w.GetMappedAddr())
+		mapped, err := addrPort(w.GetMappedAddr(), w.GetMappedPort())
 		fail("STUN answer", err)
-		p, err := port(w.GetMappedPort())
-		fail("STUN port", err)
 		e, err := Enum[STUNError](int32(w.GetError()), STUNNoAnswer)
 		fail("STUN error", err)
-		a := STUNAnswer{Server: w.GetServer(), Err: e}
-		if addr.IsValid() {
-			a.Mapped = netip.AddrPortFrom(addr, p)
-		}
-		f.STUN = append(f.STUN, a)
+		f.STUN = append(f.STUN, STUNAnswer{Server: w.GetServer(), Mapped: mapped, Err: e})
+	}
+	for _, w := range m.GetStun6() {
+		mapped, err := addrPort(w.GetMappedAddr(), w.GetMappedPort())
+		fail("STUN6 answer", err)
+		local, err := addrPort(w.GetLocalAddr(), w.GetLocalPort())
+		fail("STUN6 source", err)
+		e, err := Enum[STUNError](int32(w.GetError()), STUNNoAnswer)
+		fail("STUN6 error", err)
+		f.STUN6 = append(f.STUN6, STUN6Answer{Server: w.GetServer(), Local: local, Mapped: mapped, Err: e})
 	}
 	for _, w := range m.GetListeners() {
 		p, err := port(w.GetPort())
@@ -226,23 +260,41 @@ func ParseFacts(node role.NodeID, m *netv1.NetworkFacts, r Rules, now time.Time)
 		f.Firewall = append(f.Firewall, Rule{Tool: tool, Port: p, Family: fam, Policy: policy, Partial: w.GetPartial(), Because: w.GetBecause()})
 	}
 	for _, w := range m.GetMappings() {
-		ext, err1 := port(w.GetExternal())
-		in, err2 := port(w.GetInternal())
-		fail("mapping port", errors.Join(err1, err2))
-		proto, err := Enum[MapProtocol](int32(w.GetProtocol()), MapUPnP)
-		fail("mapping protocol", err)
-		refused, err := Enum[MapRefusal](int32(w.GetRefused()), NoAnswer)
-		fail("mapping refusal", err)
-		mp := Mapping{Protocol: proto, External: ext, Internal: in, Lifetime: time.Duration(w.GetLifetimeMs()) * time.Millisecond, Refused: refused}
-		if w.GetExpiresAtMs() != 0 {
-			mp.Expires = time.UnixMilli(w.GetExpiresAtMs())
-		}
+		mp, err := parseMapping(w)
+		fail("mapping", err)
 		f.Mappings = append(f.Mappings, mp)
 	}
 	if err := errors.Join(errs...); err != nil {
 		return NetworkFacts{}, err
 	}
 	return f, nil
+}
+
+func parseMapping(w *netv1.Mapping) (Mapping, error) {
+	ext, err1 := port(w.GetExternal())
+	in, err2 := port(w.GetInternal())
+	proto, err3 := Enum[MapProtocol](int32(w.GetProtocol()), MapIGD2Pinhole)
+	refused, err4 := Enum[MapRefusal](int32(w.GetRefused()), AddressMismatch)
+	fam, err := ParseFamily(w.GetFamily())
+	if err := errors.Join(err1, err2, err3, err4, err); err != nil {
+		return Mapping{}, err
+	}
+	addr, err1 := familyAddr(fam, w.GetAddr())
+	extAddr, err2 := familyAddr(fam, w.GetExternalAddr())
+	if err := errors.Join(err1, err2); err != nil {
+		return Mapping{}, err
+	}
+	mp := Mapping{
+		Family: fam, Addr: addr, ExternalAddr: extAddr, Protocol: proto, External: ext, Internal: in,
+		Lifetime: time.Duration(w.GetLifetimeMs()) * time.Millisecond, Refused: refused,
+	}
+	if w.GetExpiresAtMs() != 0 {
+		mp.Expires = time.UnixMilli(w.GetExpiresAtMs())
+	}
+	if w.GetRetryAtMs() != 0 {
+		mp.Retry = time.UnixMilli(w.GetRetryAtMs())
+	}
+	return mp, nil
 }
 
 // FamilyOnWire is f on the wire.
@@ -283,6 +335,25 @@ func ParseAddr(b []byte) (netip.Addr, error) {
 		return netip.Addr{}, fmt.Errorf("address of %d bytes", len(b))
 	}
 	return a, nil
+}
+
+// familyAddr is an address on the wire that must be of fam when present.
+func familyAddr(fam Family, b []byte) (netip.Addr, error) {
+	a, err := ParseAddr(b)
+	if err != nil || !a.IsValid() || a.Is6() == (fam == IPv6) {
+		return a, err
+	}
+	return netip.Addr{}, fmt.Errorf("address %s on an %s mapping", a, fam)
+}
+
+// addrPort is an address and port on the wire, zero with no address.
+func addrPort(b []byte, p uint32) (netip.AddrPort, error) {
+	a, err1 := ParseAddr(b)
+	pt, err2 := port(p)
+	if err := errors.Join(err1, err2); err != nil || !a.IsValid() {
+		return netip.AddrPort{}, err
+	}
+	return netip.AddrPortFrom(a, pt), nil
 }
 
 func port(p uint32) (uint16, error) {

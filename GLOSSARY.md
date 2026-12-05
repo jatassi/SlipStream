@@ -328,6 +328,36 @@ The paired Node that connects to an Exposure's public address as a player would,
 _In UI_: none. Name the Node, such as "Tested from seedbox".
 _Avoid_: Prober, checker
 
+**IPv6 is enough**:
+An Exposure's setting that makes IPv6 its required family, so a route that players reach directly over IPv6 needs no relay. It is off by default and doesn't apply to a route through the Relay Node or the admin's own proxy.
+_In UI_: "IPv6 is enough", in the route's menu and on the Origin hop.
+_Avoid_: IPv6 only (that is the route's tag), IPv6 mode
+
+**Pinhole**:
+An opening in the router's IPv6 firewall for one address a Node holds and one port, which the Node requests by PCP or UPnP IGDv2 while "Open router ports automatically" is on. It is IPv6's counterpart of an IPv4 port mapping.
+_In UI_: "Port 32400 over IPv6" in a Node's Network section, and "Opening in the router's IPv6 firewall" for its check.
+_Avoid_: Port forward (that is IPv4's), firewall rule (that is the OS firewall's)
+
+**NPTv6**:
+A router's translation of the network part of each IPv6 address it passes (RFC 6296), so players reach a Node at another address than the one the Node holds, on the same port. DNS steps name the address players see, and a pinhole names the address the Node holds.
+_In UI_: "NPTv6", a defined term.
+_Avoid_: IPv6 NAT (that is NAT66), prefix translation
+
+**NAT66**:
+A router's translation that replaces a Node's IPv6 address and port with its own, as an IPv4 router does, so players outside can't connect without a forward. NAT66 upstream is the provider's translation of a global address.
+_In UI_: "NAT66", a defined term.
+_Avoid_: IPv6 NAT, NPTv6 (which keeps the port)
+
+**Temporary address**:
+An IPv6 address the OS makes for privacy and replaces regularly, so a pinhole never names one and an AAAA record that names one fails its check. A change of one never reruns the Reachability diagnostic.
+_In UI_: "Temporary", a defined term on a Node's address, and "temporary address" in steps.
+_Avoid_: Privacy address, random address, ephemeral address
+
+**Deprecated address**:
+An address the OS still holds but no longer uses for new connections, usually because the network's prefix changed. The Node picks another stable address, and an AAAA record that names it fails its check.
+_In UI_: "Deprecated", a defined term on a Node's address.
+_Avoid_: Old address, expired address
+
 **Transfer**:
 A one-way copy of files from one Node to another for a job, such as a completed download going to the storage Node that imports it. The source keeps its copy, and the receiving Node is the destination.
 _In UI_: "Transfer".

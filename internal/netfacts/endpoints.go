@@ -13,6 +13,9 @@ type Endpoints struct {
 	// Gateway is where PCP, NAT-PMP and SSDP go, by unicast. Empty
 	// discovers the egress interface's gateway.
 	Gateway endpoint.Optional `yaml:"gateway"`
+	// Gateway6 is where IPv6 pinholes are asked, by unicast. Empty
+	// discovers the IPv6 default router.
+	Gateway6 endpoint.Optional `yaml:"gateway6"`
 	// Resolver answers the Node's lookups of public names. Empty is the
 	// OS resolver.
 	Resolver endpoint.Optional `yaml:"resolver"`

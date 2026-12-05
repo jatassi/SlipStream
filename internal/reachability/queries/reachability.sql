@@ -26,6 +26,9 @@ SELECT * FROM reachability_exposure ORDER BY id;
 -- name: SetPublic :execrows
 UPDATE reachability_exposure SET public = sqlc.arg(public) WHERE id = sqlc.arg(id) AND kind = 'media-server';
 
+-- name: SetIPv6Enough :exec
+UPDATE reachability_exposure SET ipv6_enough = sqlc.arg(ipv6_enough) WHERE id = sqlc.arg(id);
+
 -- name: DeleteExposure :execrows
 DELETE FROM reachability_exposure WHERE id = sqlc.arg(id);
 

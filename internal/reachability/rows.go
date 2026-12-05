@@ -14,9 +14,13 @@ import (
 	"github.com/jatassi/slipstream/internal/storage"
 )
 
-// factsVersion is the version of the facts and server_facts documents. A
-// row of another version reads as never read.
-const factsVersion = 1
+// nodeFactsVersion and serverFactsVersion are the versions of the facts
+// and server_facts documents. A row of another version reads as never
+// read.
+const (
+	nodeFactsVersion   = 2
+	serverFactsVersion = 1
+)
 
 type factsDoc struct {
 	V     int                   `json:"v"`
@@ -63,7 +67,7 @@ func storedOf(row db.ReachabilityNode) (stored, error) {
 	if err := json.Unmarshal([]byte(row.Facts), &doc); err != nil {
 		return s, fmt.Errorf("read a Node's facts: %w", err)
 	}
-	s.facts, s.read = doc.Facts, doc.V == factsVersion
+	s.facts, s.read = doc.Facts, doc.V == nodeFactsVersion
 	return s, nil
 }
 
@@ -94,7 +98,7 @@ func prefixes(ps []netip.Prefix) (string, error) {
 }
 
 func nodeRow(node role.NodeID, f netmodel.NetworkFacts, c netmodel.Stored) (db.UpsertNodeParams, error) {
-	facts, err := encode(factsDoc{V: factsVersion, Facts: f})
+	facts, err := encode(factsDoc{V: nodeFactsVersion, Facts: f})
 	if err != nil {
 		return db.UpsertNodeParams{}, err
 	}
@@ -115,7 +119,8 @@ func nodeRow(node role.NodeID, f netmodel.NetworkFacts, c netmodel.Stored) (db.U
 // result is one Exposure's stored result.
 type result struct {
 	judged    judge.Judged
-	read      bool // judged parsed at this codec version
+	read      bool        // judged parsed at this codec version
+	wants     judge.Wants // read from a row of any version
 	judgedAt  time.Time
 	failingAt time.Time
 	origin    role.NodeID
@@ -124,6 +129,10 @@ type result struct {
 
 func resultOf(row db.ReachabilityResult) (result, error) {
 	res := result{judgedAt: row.JudgedAt.Time(), failingAt: row.FailingAt.Time(), origin: row.OriginNodeID, testedBy: row.TestedByNodeID}
+	var err error
+	if res.wants, err = judge.DecodeWants([]byte(row.Judged)); err != nil {
+		return res, err
+	}
 	j, err := judge.Decode([]byte(row.Judged))
 	switch {
 	case errors.Is(err, judge.ErrOtherVersion):
@@ -167,7 +176,7 @@ func serverDocOf(row db.ReachabilityExposure) (serverDoc, bool) {
 		return serverDoc{}, false
 	}
 	var doc serverDoc
-	if err := json.Unmarshal([]byte(*row.ServerFacts), &doc); err != nil || doc.V != factsVersion {
+	if err := json.Unmarshal([]byte(*row.ServerFacts), &doc); err != nil || doc.V != serverFactsVersion {
 		return serverDoc{}, false
 	}
 	return doc, true

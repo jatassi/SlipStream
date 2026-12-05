@@ -23,6 +23,9 @@ type File struct {
 	// Gateway is the egress route's gateway, the zero address when the
 	// route has none.
 	Gateway netip.Addr `json:"gateway"`
+	// Gateway6 is the IPv6 default router, the zero address when the
+	// Node has none.
+	Gateway6 netip.Addr `json:"gateway6,omitzero"`
 	// Bind is what SlipStream's own web listener accepts.
 	Bind Bind `json:"bind"`
 	// Firewall is the host firewall's answer per port and family. A port

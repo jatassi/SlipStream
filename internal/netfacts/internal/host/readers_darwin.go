@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"encoding/binary"
 	"fmt"
 	"net"
 	"net/netip"
@@ -12,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+	"unsafe"
 
 	"golang.org/x/net/route"
 	"golang.org/x/sys/unix"
@@ -63,6 +65,110 @@ func defaultGateway(msgs []route.Message, index int) netip.Addr {
 		}
 	}
 	return netip.Addr{}
+}
+
+// The address flag ioctl and its flags, from the macOS SDK's
+// netinet6/in6_var.h: SIOCGIFAFLAG_IN6 is _IOWR('i', 73, struct
+// in6_ifreq), whose 288 bytes are the interface name and a union that
+// holds the address going in and the flags coming out.
+const (
+	siocgifaflagIn6  = 0xc1206949
+	in6IfreqSize     = 288
+	in6IffTentative  = 0x0002
+	in6IffDuplicated = 0x0004
+	in6IffDeprecated = 0x0010
+	in6IffTemporary  = 0x0080
+	in6IffClat46     = 0x1000
+)
+
+// addrFlags asks the kernel for each IPv6 address's flags. An address
+// gone since the interfaces were listed is left out.
+func addrFlags() (map[netip.Addr]Flags, error) {
+	ifs, err := net.Interfaces()
+	if err != nil {
+		return nil, fmt.Errorf("read the network interfaces: %w", err)
+	}
+	fd, err := unix.Socket(unix.AF_INET6, unix.SOCK_DGRAM, 0)
+	if err != nil {
+		return nil, fmt.Errorf("read the address flags: %w", err)
+	}
+	defer unix.Close(fd) //nolint:errcheck // a socket that sent nothing
+	out := map[netip.Addr]Flags{}
+	for _, i := range ifs {
+		addrs, err := i.Addrs()
+		if err != nil {
+			return nil, fmt.Errorf("read %s's addresses: %w", i.Name, err)
+		}
+		for _, a := range addrs {
+			n, ok := a.(*net.IPNet)
+			if !ok || n.IP.To4() != nil {
+				continue
+			}
+			addr, _ := netip.AddrFromSlice(n.IP)
+			var req [in6IfreqSize]byte
+			copy(req[:unix.IFNAMSIZ-1], i.Name)
+			req[unix.IFNAMSIZ] = unix.SizeofSockaddrInet6
+			req[unix.IFNAMSIZ+1] = unix.AF_INET6
+			copy(req[unix.IFNAMSIZ+8:], n.IP.To16())
+			_, _, errno := syscall.Syscall(syscall.SYS_IOCTL, uintptr(fd), siocgifaflagIn6, uintptr(unsafe.Pointer(&req[0]))) //nolint:gosec // G103: the in6_ifreq the ioctl fills
+			if errno == syscall.EADDRNOTAVAIL {
+				continue
+			}
+			if errno != 0 {
+				return nil, fmt.Errorf("read %s's flags: %w", addr, errno)
+			}
+			out[addr] = parseIn6Flags(binary.NativeEndian.Uint32(req[unix.IFNAMSIZ:]))
+		}
+	}
+	return out, nil
+}
+
+func parseIn6Flags(flags uint32) Flags {
+	return Flags{
+		Temporary:  known(flags&in6IffTemporary != 0),
+		Deprecated: known(flags&(in6IffDeprecated|in6IffTentative|in6IffDuplicated) != 0),
+		CLAT:       flags&in6IffClat46 != 0,
+	}
+}
+
+// Router6 is the IPv6 default router of the unscoped default route,
+// zoned to its interface.
+func Router6(context.Context) (netip.Addr, error) {
+	rib, err := route.FetchRIB(syscall.AF_INET6, route.RIBTypeRoute, 0)
+	if err != nil {
+		return netip.Addr{}, fmt.Errorf("read the IPv6 routes: %w", err)
+	}
+	msgs, err := route.ParseRIB(route.RIBTypeRoute, rib)
+	if err != nil {
+		return netip.Addr{}, fmt.Errorf("read the IPv6 routes: %w", err)
+	}
+	gw, index := defaultGateway6(msgs)
+	if !gw.IsValid() {
+		return gw, nil
+	}
+	iface, err := net.InterfaceByIndex(index)
+	if err != nil {
+		return netip.Addr{}, fmt.Errorf("read interface %d: %w", index, err)
+	}
+	return gw.WithZone(iface.Name), nil
+}
+
+// defaultGateway6 is the next hop of the IPv6 default route that isn't
+// scoped to one interface, and that route's interface index.
+func defaultGateway6(msgs []route.Message) (gw netip.Addr, index int) {
+	for _, m := range msgs {
+		rm, ok := m.(*route.RouteMessage)
+		if !ok || rm.Flags&syscall.RTF_GATEWAY == 0 || rm.Flags&syscall.RTF_IFSCOPE != 0 || len(rm.Addrs) <= syscall.RTAX_NETMASK {
+			continue
+		}
+		dst, ok1 := rm.Addrs[syscall.RTAX_DST].(*route.Inet6Addr)
+		next, ok2 := rm.Addrs[syscall.RTAX_GATEWAY].(*route.Inet6Addr)
+		mask, _ := rm.Addrs[syscall.RTAX_NETMASK].(*route.Inet6Addr)
+		if ok1 && ok2 && dst.IP == [16]byte{} && (mask == nil || mask.IP == [16]byte{}) {
+			return netip.AddrFrom16(next.IP), rm.Index
+		}
+	}
+	return netip.Addr{}, 0
 }
 
 // Sockets is what listens on each port, from the tables netstat -anv

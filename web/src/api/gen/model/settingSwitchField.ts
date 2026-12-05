@@ -7,7 +7,7 @@ export interface SettingSwitchField {
   default: boolean;
   /** Where the default comes from, when it is another setting's value */
   defaultFrom?: string;
-  /** What turning it on or off does, in whole sentences */
+  /** What the switch does, in whole sentences */
   description?: string;
   /** The setting has no override; Reset to default leaves it unchanged */
   isDefault: boolean;

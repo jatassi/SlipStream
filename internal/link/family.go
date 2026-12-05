@@ -14,9 +14,12 @@ const (
 // never changes family.
 type Dialing struct {
 	Family Family
-	// Source6 is the Stable IPv6 address IPv6 dials leave from. Zero dials
-	// IPv6 unbound.
+	// Source6 is the Stable IPv6 address IPv6 dials leave from. Zero
+	// leaves from Pick.
 	Source6 netip.Addr
+	// Pick is the Node's pick, read at each dial. Nil or zero dials IPv6
+	// unbound.
+	Pick func() netip.Addr
 }
 
 // SetDialing applies d to every dial from now on.

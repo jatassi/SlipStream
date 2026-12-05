@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/netip"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -12,14 +14,17 @@ import (
 	"github.com/jatassi/slipstream/fakes/fake"
 	"github.com/jatassi/slipstream/fakes/internal/netsite"
 	"github.com/jatassi/slipstream/fakes/scenario"
+	"github.com/jatassi/slipstream/internal/netfacts/script"
 	"github.com/jatassi/slipstream/internal/node"
 )
 
 // IGD is the router's UPnP Internet Gateway Device: its description and
 // the WANIPConnection and WANPPPConnection services, which list the same
-// forwards, as some routers do. SSDP's answer names its front for the
-// asking Node. It records into Fake's capture, so the world serves it
-// after Fake.
+// forwards, as some routers do, or on a router whose pinholes are IGD:2's,
+// only the IGD:2 description, with WANIPConnection:2 and
+// WANIPv6FirewallControl:1, over either family. SSDP's answer names its
+// front for the asking Node. It records into Fake's capture, so the world
+// serves it after Fake.
 var IGD = fake.Spec{
 	Name:      igdName,
 	Plays:     netsite.Plays,
@@ -29,9 +34,12 @@ var IGD = fake.Spec{
 }
 
 const (
-	descriptionPath = "/rootDesc.xml"
-	ipService       = "urn:schemas-upnp-org:service:WANIPConnection:1"
-	pppService      = "urn:schemas-upnp-org:service:WANPPPConnection:1"
+	descriptionPath  = "/rootDesc.xml"
+	description2Path = "/rootDesc2.xml"
+	ipService        = "urn:schemas-upnp-org:service:WANIPConnection:1"
+	pppService       = "urn:schemas-upnp-org:service:WANPPPConnection:1"
+	ip2Service       = "urn:schemas-upnp-org:service:WANIPConnection:2"
+	firewallService  = "urn:schemas-upnp-org:service:WANIPv6FirewallControl:1"
 )
 
 type igd struct {
@@ -52,24 +60,59 @@ func newIGD(s scenario.Scenario, env fake.Env) (fake.Server, error) {
 	g := &igd{site: site, requests: capture}
 	return fake.HTTP(env, fake.Routes{
 		"description":    {Pattern: "GET " + descriptionPath, Handler: g.description},
-		"ip-connection":  {Pattern: "POST /ctl/IPConn", Handler: g.control(ipService)},
-		"ppp-connection": {Pattern: "POST /ctl/PPPConn", Handler: g.control(pppService)},
+		"description2":   {Pattern: "GET " + description2Path, Handler: g.description2},
+		"ip-connection":  {Pattern: "POST /ctl/IPConn", Handler: g.control(ipService, igd1, g.act)},
+		"ppp-connection": {Pattern: "POST /ctl/PPPConn", Handler: g.control(pppService, igd1, g.act)},
+		"ip-connection2": {Pattern: "POST /ctl/IPConn2", Handler: g.control(ip2Service, upnp, g.act)},
+		"ipv6-firewall":  {Pattern: "POST /ctl/IP6FCtl", Handler: g.control(firewallService, igd2, g.pinhole)},
 	}), nil
 }
 
-// speaks is whether the asking Node's router speaks UPnP; a router that
-// doesn't has no IGD to answer.
-func (g *igd) speaks(r *http.Request) bool {
+// upnp is whether a router speaks UPnP, igd1 whether its description is
+// IGD:1's, and igd2 whether it opens pinholes over IGD:2; a router that
+// doesn't has no such IGD to answer.
+func upnp(gw netsite.Gateway) bool { return gw.Speaks("upnp") }
+func igd1(gw netsite.Gateway) bool { return upnp(gw) && !igd2(gw) }
+func igd2(gw netsite.Gateway) bool { return gw.Router6.IsValid() && gw.Pinholes == "igd2" }
+
+func (g *igd) speaks(r *http.Request, plays func(netsite.Gateway) bool) bool {
 	gw, ok := g.site.Gateway(fake.OriginOf(r.Context()))
-	return ok && gw.Speaks("upnp")
+	return ok && plays(gw)
 }
 
-func (g *igd) description(w http.ResponseWriter, r *http.Request) {
-	if !g.speaks(r) {
+func (g *igd) description2(w http.ResponseWriter, r *http.Request) {
+	if !g.speaks(r, igd2) {
 		http.NotFound(w, r)
 		return
 	}
-	g.requests.Record(r.Context(), Request{Protocol: "upnp", Op: "description"})
+	g.requests.Record(r.Context(), Request{Protocol: "upnp", Op: "description", Family: familyOf(r)})
+	w.Header().Set("Content-Type", `text/xml; charset="utf-8"`)
+	_, _ = w.Write([]byte(xml.Header + `<root xmlns="urn:schemas-upnp-org:device-1-0"><specVersion><major>1</major><minor>0</minor></specVersion>
+<device><deviceType>urn:schemas-upnp-org:device:InternetGatewayDevice:2</deviceType><friendlyName>fake-gateway</friendlyName><UDN>uuid:fake-gateway</UDN>
+<deviceList><device><deviceType>urn:schemas-upnp-org:device:WANDevice:2</deviceType><UDN>uuid:fake-gateway-wan</UDN>
+<deviceList><device><deviceType>urn:schemas-upnp-org:device:WANConnectionDevice:2</deviceType><UDN>uuid:fake-gateway-conn</UDN>
+<serviceList>
+<service><serviceType>` + ip2Service + `</serviceType><serviceId>urn:upnp-org:serviceId:WANIPConn1</serviceId><controlURL>/ctl/IPConn2</controlURL><eventSubURL>/evt/IPConn</eventSubURL><SCPDURL>/WANIPCn.xml</SCPDURL></service>
+<service><serviceType>` + firewallService + `</serviceType><serviceId>urn:upnp-org:serviceId:WANIPv6Firewall1</serviceId><controlURL>/ctl/IP6FCtl</controlURL><eventSubURL>/evt/IP6FCtl</eventSubURL><SCPDURL>/WANIP6FC.xml</SCPDURL></service>
+</serviceList></device></deviceList></device></deviceList></device></root>`))
+}
+
+// familyOf is the family r reached the router over: the scripted
+// network's TCP to an IPv6 address lands on the IPv4 front, and only its
+// Host names the router's IPv6 address.
+func familyOf(r *http.Request) script.Family {
+	if at, err := netip.ParseAddrPort(r.Host); err == nil && at.Addr().Is6() {
+		return script.IPv6
+	}
+	return script.IPv4
+}
+
+func (g *igd) description(w http.ResponseWriter, r *http.Request) {
+	if !g.speaks(r, igd1) {
+		http.NotFound(w, r)
+		return
+	}
+	g.requests.Record(r.Context(), Request{Protocol: "upnp", Op: "description", Family: script.IPv4})
 	w.Header().Set("Content-Type", `text/xml; charset="utf-8"`)
 	_, _ = w.Write([]byte(xml.Header + `<root xmlns="urn:schemas-upnp-org:device-1-0"><specVersion><major>1</major><minor>0</minor></specVersion>
 <device><deviceType>urn:schemas-upnp-org:device:InternetGatewayDevice:1</deviceType><friendlyName>fake-gateway</friendlyName><UDN>uuid:fake-gateway</UDN>
@@ -81,14 +124,20 @@ func (g *igd) description(w http.ResponseWriter, r *http.Request) {
 </serviceList></device></deviceList></device></deviceList></device></root>`))
 }
 
-// UPnP's error codes for WANIPConnection.
+// UPnP's error codes for WANIPConnection and WANIPv6FirewallControl.
 const (
-	errInvalidArgs   = 402
-	errNotAuthorized = 606
-	errArrayIndex    = 713
-	errNoSuchEntry   = 714
-	errConflict      = 718
-	errPermanentOnly = 725
+	errInvalidArgs           = 402
+	errNotAuthorized         = 606
+	errPinholeSpaceExhausted = 701
+	errInboundNotAllowed     = 703
+	errNoSuchPinhole         = 704
+	errProtocolNotSupported  = 705
+	errPortWildcard          = 706
+	errSourceWildcard        = 708
+	errArrayIndex            = 713
+	errNoSuchEntry           = 714
+	errConflict              = 718
+	errPermanentOnly         = 725
 )
 
 type envelope struct {
@@ -103,10 +152,11 @@ type envelope struct {
 	} `xml:"Body"`
 }
 
-// control answers one SOAP action of service for the asking Node's site.
-func (g *igd) control(service string) http.HandlerFunc {
+// control answers one SOAP action of service with act, for the asking
+// Node's site when its router plays the service.
+func (g *igd) control(service string, plays func(netsite.Gateway) bool, act func(origin, action string, args map[string]string) ([][2]string, int)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if !g.speaks(r) {
+		if !g.speaks(r, plays) {
 			http.NotFound(w, r)
 			return
 		}
@@ -120,9 +170,12 @@ func (g *igd) control(service string) http.HandlerFunc {
 		for _, a := range env.Body.Action.Args {
 			args[a.XMLName.Local] = strings.TrimSpace(a.Value)
 		}
-		write := action == "AddPortMapping" || action == "AddAnyPortMapping" || action == "DeletePortMapping"
-		g.requests.Record(r.Context(), Request{Protocol: "upnp", Op: action, Write: write})
-		out, code := g.act(fake.OriginOf(r.Context()), action, args)
+		family := script.IPv4
+		if service == firewallService {
+			family = script.IPv6
+		}
+		g.requests.Record(r.Context(), Request{Protocol: "upnp", Op: action, Family: family, Write: slices.Contains(writes, action)})
+		out, code := act(fake.OriginOf(r.Context()), action, args)
 		if code != 0 {
 			soapFault(w, code)
 			return
@@ -130,6 +183,8 @@ func (g *igd) control(service string) http.HandlerFunc {
 		soapAnswer(w, service, action, out)
 	}
 }
+
+var writes = []string{"AddPortMapping", "AddAnyPortMapping", "DeletePortMapping", "AddPinhole", "UpdatePinhole", "DeletePinhole"}
 
 // act plays action with args on origin's router, answering its out
 // arguments or a UPnP error code.
@@ -164,7 +219,7 @@ func (g *igd) act(origin, action string, args map[string]string) (out [][2]strin
 			return nil, errInvalidArgs
 		}
 		if !g.site.Release(origin, func(m netsite.Mapping) bool {
-			return m.External == external && m.Transport == args["NewProtocol"]
+			return m.Family == script.IPv4 && m.External == external && m.Transport == args["NewProtocol"]
 		}) {
 			return nil, errNoSuchEntry
 		}
@@ -192,13 +247,91 @@ func (g *igd) add(origin string, gw netsite.Gateway, action string, args map[str
 		external++
 	}
 	g.site.Grant(origin, netsite.Mapping{
-		Protocol: "upnp", Transport: args["NewProtocol"], External: external, Node: origin, Internal: internal,
+		Family: script.IPv4, Protocol: "upnp", Transport: args["NewProtocol"], External: external, Node: origin, Internal: internal,
 		Lifetime: time.Duration(lease) * time.Second, Description: args["NewPortMappingDescription"],
 	})
 	if action == "AddAnyPortMapping" {
 		return [][2]string{{"NewReservedPort", strconv.Itoa(int(external))}}, 0
 	}
 	return nil, 0
+}
+
+// pinhole plays a WANIPv6FirewallControl action with args on origin's
+// router, checked in the order miniupnpd's AddPinhole, UpdatePinhole,
+// DeletePinhole, CheckStatus and PinholeVerification (upnpsoap.c) check
+// them, except that the Fake world carries no TCP source, so
+// InternalClient is never compared with the caller's address.
+func (g *igd) pinhole(origin, action string, args map[string]string) (out [][2]string, code int) {
+	gw, _ := g.site.Gateway(origin)
+	inbound := gw.PinholeRefuse != "inbound-not-allowed"
+	if action == "GetFirewallStatus" {
+		return [][2]string{{"FirewallEnabled", "1"}, {"InboundPinholeAllowed", map[bool]string{true: "1", false: "0"}[inbound]}}, 0
+	}
+	if !inbound {
+		return nil, errInboundNotAllowed
+	}
+	switch action {
+	case "AddPinhole":
+		return g.addPinhole(origin, gw, args)
+	case "UpdatePinhole", "DeletePinhole":
+		id, err := strconv.ParseUint(args["UniqueID"], 10, 16)
+		lease, lerr := strconv.ParseUint(args["NewLeaseTime"], 10, 32)
+		if err != nil || action == "UpdatePinhole" && (lerr != nil || lease < 1 || lease > maxLease) {
+			return nil, errInvalidArgs
+		}
+		p, ok := g.site.Pinhole(origin, uint16(id))
+		if !ok {
+			return nil, errNoSuchPinhole
+		}
+		if action == "DeletePinhole" {
+			g.site.Release(origin, func(m netsite.Mapping) bool { return m.Family == script.IPv6 && m.UniqueID == p.UniqueID })
+			return nil, 0
+		}
+		p.Lifetime = time.Duration(lease) * time.Second
+		g.site.Grant(origin, p)
+		return nil, 0
+	}
+	return nil, errInvalidArgs
+}
+
+// maxLease is the longest pinhole lease IGD:2 allows, in seconds.
+const maxLease = 86400
+
+// igd2Refusals are the errors each pinhole_refuse plays to every
+// AddPinhole that passes the checks before it.
+var igd2Refusals = map[string]int{"not-authorized": errNotAuthorized, "no-resources": errPinholeSpaceExhausted}
+
+func (g *igd) addPinhole(origin string, gw netsite.Gateway, args map[string]string) (out [][2]string, code int) {
+	internal, err := port(args["InternalPort"])
+	if err != nil {
+		return nil, errInvalidArgs
+	}
+	protocol, perr := strconv.ParseUint(args["Protocol"], 10, 16)
+	lease, lerr := strconv.ParseUint(args["LeaseTime"], 10, 32)
+	client, cerr := netip.ParseAddr(args["InternalClient"])
+	transport, known := map[uint64]string{6: "TCP", 17: "UDP"}[protocol]
+	switch {
+	case perr != nil:
+		return nil, errInvalidArgs
+	case internal == 0:
+		return nil, errPortWildcard
+	case args["InternalClient"] == "" || args["InternalClient"] == "*":
+		return nil, errSourceWildcard
+	case !known:
+		return nil, errProtocolNotSupported
+	case lerr != nil || lease < 1 || lease > maxLease || cerr != nil || !client.Is6():
+		return nil, errInvalidArgs
+	case internal < 1024:
+		return nil, errNotAuthorized
+	}
+	if code, ok := igd2Refusals[gw.PinholeRefuse]; ok {
+		return nil, code
+	}
+	p := g.site.Grant(origin, netsite.Mapping{
+		Family: script.IPv6, Addr: client, Protocol: "igd2", Transport: transport, External: internal, Node: origin, Internal: internal,
+		Lifetime: time.Duration(lease) * time.Second,
+	})
+	return [][2]string{{"UniqueID", strconv.Itoa(int(p.UniqueID))}}, 0
 }
 
 func port(arg string) (uint16, error) {

@@ -96,6 +96,8 @@ func TestTheRaceDialsTheFamiliesAndSourceItIsSet(t *testing.T) {
 		{name: "IPv4 only", dialing: link.Dialing{Family: link.FamilyIPv4}, dials: []dial{{0, v4, ""}}, local: linktest.WorkerAddr, remote: v4},
 		{name: "IPv6 only, stalled", dialing: link.Dialing{Family: link.FamilyIPv6}, stall6: true, dials: []dial{{0, v6, ""}}},
 		{name: "IPv6 leaves from the stable address", dialing: link.Dialing{Source6: stable6}, dials: []dial{{0, v6, "fd00::13"}}, local: stable6, remote: v6},
+		{name: "IPv6 leaves from the pick while no stable address is set", dialing: link.Dialing{Pick: func() netip.Addr { return stable6 }}, dials: []dial{{0, v6, "fd00::13"}}, local: stable6, remote: v6},
+		{name: "the stable address wins over the pick", dialing: link.Dialing{Source6: stable6, Pick: func() netip.Addr { return worker6 }}, dials: []dial{{0, v6, "fd00::13"}}, local: stable6, remote: v6},
 		{
 			name:    "a stable address the host doesn't hold fails IPv6 and IPv4 joins at once",
 			dialing: link.Dialing{Source6: netip.MustParseAddr("fd00::99")},

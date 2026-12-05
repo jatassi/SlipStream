@@ -26,6 +26,9 @@ export type MenuItem =
       label: string;
       icon?: IconName;
       checked: boolean;
+      disabled?: boolean;
+      /** A second line under the label, such as why it is disabled. */
+      description?: string | undefined;
       onCheckedChange: (checked: boolean) => void;
     };
 
@@ -60,6 +63,22 @@ function Labelled({ icon, label }: { icon: IconName | undefined; label: string }
   );
 }
 
+function ToggleItem({ toggle }: { toggle: Extract<MenuItem, { kind: "toggle" }> }) {
+  return (
+    <MenuCheckboxItem
+      value={toggle.label}
+      checked={toggle.checked}
+      disabled={toggle.disabled ?? false}
+      description={toggle.description}
+      onCheckedChange={(checked: boolean) => {
+        toggle.onCheckedChange(checked);
+      }}
+    >
+      <Labelled icon={toggle.icon} label={toggle.label} />
+    </MenuCheckboxItem>
+  );
+}
+
 /** The kit's menu: a popover on desktop and a bottom sheet on a small touch screen. */
 export function Menu({ trigger, label, items }: MenuProps) {
   const groups = groupsOf(items);
@@ -82,16 +101,7 @@ export function Menu({ trigger, label, items }: MenuProps) {
             {index > 0 && <MenuSeparator />}
             {group.map((entry) =>
               entry.kind === "toggle" ? (
-                <MenuCheckboxItem
-                  key={entry.label}
-                  value={entry.label}
-                  checked={entry.checked}
-                  onCheckedChange={(checked: boolean) => {
-                    entry.onCheckedChange(checked);
-                  }}
-                >
-                  <Labelled icon={entry.icon} label={entry.label} />
-                </MenuCheckboxItem>
+                <ToggleItem key={entry.label} toggle={entry} />
               ) : (
                 <KitMenuItem
                   key={entry.label}

@@ -8,6 +8,7 @@ import (
 	"github.com/jatassi/slipstream/fakes/fake"
 	"github.com/jatassi/slipstream/fakes/internal/netsite"
 	"github.com/jatassi/slipstream/fakes/scenario"
+	"github.com/jatassi/slipstream/internal/netfacts/script"
 	"github.com/jatassi/slipstream/internal/node"
 )
 
@@ -39,8 +40,8 @@ func TestARelayPortLandsOnTheRelayListenerForEachTransport(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m.Grant("atlas", netsite.Mapping{Protocol: "upnp", Transport: netsite.UDP, External: 27015, Node: "atlas", Internal: 27015})
-	m.Grant("atlas", netsite.Mapping{Protocol: "upnp", Transport: netsite.TCP, External: 8485, Node: "atlas", Internal: 8485})
+	m.Grant("atlas", netsite.Mapping{Family: script.IPv4, Protocol: "upnp", Transport: netsite.UDP, External: 27015, Node: "atlas", Internal: 27015})
+	m.Grant("atlas", netsite.Mapping{Family: script.IPv4, Protocol: "upnp", Transport: netsite.TCP, External: 8485, Node: "atlas", Internal: 8485})
 	for _, c := range []struct {
 		name      string
 		to        string

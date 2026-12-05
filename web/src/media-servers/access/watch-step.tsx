@@ -113,10 +113,16 @@ function ServerBlock(props: BlockProps) {
 
 /**
  * Moves on once every server is past its sign-in, when that happened on this
- * step. A Member who comes back to the step later stays on it.
+ * step or on the Plex page this tab went to. A Member who comes back to the
+ * step later stays on it.
  */
-function useMovesOnWhenSignedIn(done: boolean, stay: boolean, next: () => void) {
-  const [waited] = useState(!done);
+function useMovesOnWhenSignedIn(
+  done: boolean,
+  signingIn: boolean,
+  stay: boolean,
+  next: () => void,
+) {
+  const [waited] = useState(!done || signingIn);
   const moveOn = useEffectEvent(next);
   useEffect(() => {
     if (waited && done && !stay) {
@@ -160,7 +166,7 @@ function Reconfirm() {
 export function SignInStep({ next, ahead }: WelcomeStepProps) {
   const { mine, pin, fromHome, first } = useServerPage();
   const done = mine.rows.every(signedIn);
-  useMovesOnWhenSignedIn(done, fromHome, next);
+  useMovesOnWhenSignedIn(done, pin.pin !== null, fromHome, next);
   const app = first.server.label;
   return (
     <>
