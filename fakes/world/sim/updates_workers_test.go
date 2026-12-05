@@ -1,6 +1,8 @@
 package sim_test
 
 import (
+	"crypto/sha256"
+	"math/rand/v2"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -26,6 +28,10 @@ import (
 type workersWorld struct {
 	*runWorld
 	seedbox *sim.Program
+	// extra are files of these sizes each release carries beside
+	// slipstream, by name, each version's its own and incompressible, as
+	// a link stream compresses.
+	extra map[string]int
 }
 
 func launchWorkers(t *testing.T, opts ...sim.Option) workersWorld {
@@ -98,7 +104,12 @@ func (w workersWorld) update(cues ...string) {
 	w.t.Helper()
 	var rs []releasefeed.Release
 	for _, v := range []string{"2.5.1", "2.5.0"} {
-		rel, err := releasefeed.Signed(w.key, v, time.Now().Add(-48*time.Hour), "- fixes", runtime.GOOS, runtime.GOARCH, map[string][]byte{"slipstream": []byte(v)})
+		files := map[string][]byte{"slipstream": []byte(v)}
+		for name, size := range w.extra {
+			files[name] = make([]byte, size)
+			_, _ = rand.NewChaCha8(sha256.Sum256([]byte(name + v))).Read(files[name])
+		}
+		rel, err := releasefeed.Signed(w.key, v, time.Now().Add(-48*time.Hour), "- fixes", runtime.GOOS, runtime.GOARCH, files)
 		if err == nil && v == "2.5.1" && len(cues) > 0 {
 			rel, err = rel.Cued(w.key, cues...)
 		}
@@ -186,23 +197,32 @@ func TestADockerWorkerIsShownAsManual(t *testing.T) {
 }
 
 // TestWorkersConvergeInParallelWithinTheStreamLimit updates home beside
-// three Workers while the Controller sends to one at a time: every Worker
-// reaches 2.5.1 within a few asks rather than waiting for a Maintenance
-// window.
+// three Workers while the Controller sends to one at a time, each fetch
+// lasting a minute over a slow link: the Controller refuses the
+// two Workers that ask while another fetches, and each asks again until
+// every Worker reaches 2.5.1, within a few asks rather than waiting for a
+// Maintenance window.
 func TestWorkersConvergeInParallelWithinTheStreamLimit(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
-		s := homeWith(t, "den", "attic")
+		workers := []string{"seedbox", "den", "attic"}
+		s := homeWith(t, workers[1:]...)
 		s.Timings.Updates.FetchStreams = 1
 		w := launchWorkersIn(t, s)
+		w.extra = map[string]int{"slipstream-data": 4 << 20}
+		for _, name := range workers {
+			if _, err := w.w.Path("home", name).Set(fault.Rule{Fault: fault.Throttle(64 << 10)}); err != nil {
+				t.Fatal(err)
+			}
+		}
 		w.update()
 		start := time.Now()
-		for _, name := range []string{"seedbox", "den", "attic"} {
+		for _, name := range workers {
 			w.w.Node(name).AwaitRestart()
 		}
 		synctest.Wait()
-		if took := time.Since(start); took > 3*askAgain {
-			t.Errorf("the Workers reached 2.5.1 after %s, want within three asks of %s", took, askAgain)
+		if took := time.Since(start); took < 2*askAgain || took > 3*askAgain {
+			t.Errorf("the Workers reached 2.5.1 after %s, want two Workers refused, the last asking again twice, within three asks of %s", took, askAgain)
 		}
 		time.Sleep(time.Minute)
 		synctest.Wait()

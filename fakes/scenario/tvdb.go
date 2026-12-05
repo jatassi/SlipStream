@@ -275,3 +275,24 @@ func (b block) series(i int) TVDBSeries {
 	}
 	return s
 }
+
+// checkSeriesIDs checks that each TMDB series and the TVDB series it
+// names name each other, where both name one.
+func checkSeriesIDs(add func(format string, args ...any), tmdb []TMDBSeries, tvdb []TVDBSeries) {
+	byTVDB := map[int64]TVDBSeries{}
+	for _, v := range tvdb {
+		byTVDB[v.ID] = v
+	}
+	byTMDB := map[int64]TMDBSeries{}
+	for _, m := range tmdb {
+		byTMDB[m.ID] = m
+		if v, ok := byTVDB[m.TVDB]; ok && m.TVDB != 0 && v.TMDB != 0 && v.TMDB != m.ID {
+			add("tmdb series %d names tvdb series %d, which names tmdb series %d", m.ID, v.ID, v.TMDB)
+		}
+	}
+	for _, v := range tvdb {
+		if m, ok := byTMDB[v.TMDB]; ok && v.TMDB != 0 && m.TVDB != v.ID {
+			add("tvdb series %d names tmdb series %d, which names tvdb series %d", v.ID, m.ID, m.TVDB)
+		}
+	}
+}
