@@ -32,7 +32,7 @@ func (d *inUseDisk) Remove(ctx context.Context, path string) error {
 		d.refusals++
 		return &fs.PathError{Op: "remove", Path: path, Err: windows.ERROR_SHARING_VIOLATION}
 	}
-	return d.Disk.Remove(ctx, path) //nolint:wrapcheck // the OS's own error, as a Disk answers it
+	return d.Disk.Remove(ctx, path)
 }
 
 func (d *inUseDisk) hold(path string) {
