@@ -2,7 +2,9 @@ package subtitles_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"slices"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -93,6 +95,32 @@ func TestAProviderGainedMakesDueEveryMissingWantSearchedBefore(t *testing.T) {
 		w.Reconcile()
 		if got := query(t, w, `SELECT count(*) FROM subtitles_want WHERE unmet = 1 AND due_at <= ?`, now); got[0] != "2" {
 			t.Fatalf("%s of 2 missing wants are due after a provider gained, want both", got[0])
+		}
+	})
+}
+
+func TestAForgottenFileClosesItsReport(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w, k := film(t)
+		w.Report(k)
+		exec(t, w, `DELETE FROM files_file WHERE id = ?`, k.File)
+		w.Reconcile()
+		if got := reportsOf(t, w); !slices.Equal(got, []string{"left -"}) {
+			t.Fatalf("after the bulk pass the report whose file was forgotten reads %v, want closed left", got)
+		}
+		var closed []string
+		for _, e := range w.History.Entries() {
+			if e.Kind != subtitles.SubtitleReportResolved {
+				continue
+			}
+			var f subtitles.ResolvedFacts
+			if err := json.Unmarshal(e.Subject, &f); err != nil {
+				t.Fatal(err)
+			}
+			closed = append(closed, string(f.Closed))
+		}
+		if !slices.Equal(closed, []string{"left"}) {
+			t.Fatalf("History holds Subtitle report resolved %v, want one left", closed)
 		}
 	})
 }
