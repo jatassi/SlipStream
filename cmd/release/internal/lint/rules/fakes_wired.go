@@ -23,7 +23,7 @@ const (
 	worldTree = "fakes/world"
 )
 
-var fakeInfrastructure = []string{"fake", "scenario", "world", "testbin", "fault", "events"}
+var fakeInfrastructure = []string{"fake", "scenario", "world", "testbin", "fault", "events", "v1db"}
 
 type fakesIndex struct {
 	repo     *lint.Repo
