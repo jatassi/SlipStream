@@ -175,11 +175,7 @@ function WantRow({
           {report !== undefined && <ReportedTag report={report} workId={file.workId} />}
         </div>
         <p className="min-w-0 flex-1 basis-60 text-muted">{stateLine(view, reading)}</p>
-        <RowActions
-          view={view}
-          file={file}
-          opens={opens}
-        />
+        <RowActions view={view} file={file} opens={opens} />
       </div>
       <SidecarDetails view={view} file={file} />
       {dialogs}
