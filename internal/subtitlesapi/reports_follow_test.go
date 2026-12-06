@@ -2,12 +2,17 @@ package subtitlesapi_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
+	"os"
+	"path/filepath"
 	"slices"
+	"strconv"
 	"testing"
 	"testing/synctest"
 	"time"
 
+	"github.com/jatassi/slipstream/fakes/scenario"
 	"github.com/jatassi/slipstream/internal/requests/requeststest"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/subtitles"
@@ -21,22 +26,26 @@ func resolved(t *testing.T, w *requeststest.World, as requeststest.Person) []req
 	return slices.DeleteFunc(w.Notices(t, as), func(n requeststest.Notification) bool { return n.Event != string(subtitles.SubtitleReportResolved) })
 }
 
-// rowsBecome advances the clock until f's open report rows read want,
+// eventually advances the clock a second at a time until cond holds,
 // failing after ten minutes.
-func rowsBecome(t *testing.T, w *requeststest.World, f requeststest.SubtitledFile, want ...string) {
+func eventually(t *testing.T, w *requeststest.World, what string, cond func() bool) {
 	t.Helper()
-	var got []string
 	for range 600 {
-		if got = w.ReportRows(t, f); slices.Equal(got, want) {
+		if cond() {
 			return
 		}
 		w.Advance(time.Second)
 	}
-	t.Fatalf("after ten minutes %s's report rows read %v, want %v", f.Path, got, want)
+	t.Fatalf("after ten minutes %s still doesn't hold", what)
 }
 
-// seriesWant has the series Profile want only languages.
-func seriesWant(t *testing.T, w *requeststest.World, languages ...string) {
+func rowsBecome(t *testing.T, w *requeststest.World, f requeststest.SubtitledFile, want ...string) {
+	t.Helper()
+	eventually(t, w, fmt.Sprintf("%s's report rows read %v", f.Path, want), func() bool { return slices.Equal(w.ReportRows(t, f), want) })
+}
+
+// profileWants has the Profile of sw's Content Type want only languages.
+func profileWants(t *testing.T, w *requeststest.World, sw requeststest.SubtitledWork, languages ...string) {
 	t.Helper()
 	wanted := make([]map[string]any, len(languages))
 	for i, l := range languages {
@@ -45,7 +54,7 @@ func seriesWant(t *testing.T, w *requeststest.World, languages ...string) {
 	for _, p := range requeststest.Decode[struct {
 		Profiles []map[string]json.RawMessage `json:"profiles"`
 	}](t, w.Keyed(t, http.MethodGet, "/api/v1/profiles", nil), http.StatusOK).Profiles {
-		if string(p["contentType"]) != `"series"` {
+		if string(p["contentType"]) != strconv.Quote(sw.ContentType) {
 			continue
 		}
 		var id string
@@ -54,9 +63,178 @@ func seriesWant(t *testing.T, w *requeststest.World, languages ...string) {
 		}
 		body := map[string]any{"name": p["name"], "contentType": p["contentType"], "targets": p["targets"], "editions": p["editions"], "languages": wanted}
 		if a := w.Keyed(t, http.MethodPut, "/api/v1/profiles/"+id+"?confirm=0&confirmSubtitles=0", body); a.Status != http.StatusOK {
-			t.Fatalf("wanting %v on the series Profile = %d %s, want 200", languages, a.Status, a.Body)
+			t.Fatalf("wanting %v on %s's Profile = %d %s, want 200", languages, sw.Label, a.Status, a.Body)
 		}
 	}
+}
+
+// upgrades puts other releases of Heat's 1080p and 2160p files and of
+// Ronin's file, each speaking as the file it upgrades, in a folder no root
+// names, one folder each.
+func upgrades(s *scenario.Scenario) {
+	hd := scenario.MediaVideo{Width: 1920, Height: 1080, Seconds: 1, HDR: "sdr"}
+	uhd := scenario.MediaVideo{Width: 3840, Height: 2160, Seconds: 1, HDR: "sdr"}
+	speech := func(seed uint64) []scenario.MediaAudio {
+		return []scenario.MediaAudio{{Codec: "pcm_s16le", Channels: 1, Language: "eng", Default: true, Speech: &scenario.MediaSpeech{Seed: seed, Density: 0.4, Length: scenario.MinSpeech}}}
+	}
+	var fs []scenario.MediaFile
+	for _, f := range []struct {
+		release string
+		video   scenario.MediaVideo
+		seed    uint64
+	}{
+		{heatHD, hd, 51},
+		{heatUHD, uhd, 51},
+		{roninHD, hd, 52},
+	} {
+		fs = append(fs, scenario.MediaFile{Path: f.release + "/" + f.release + ".mkv", Video: f.video, Audio: speech(f.seed)})
+	}
+	s.Library.Folders = append(s.Library.Folders, scenario.LibraryFolder{Folder: "upgrades", Files: fs})
+}
+
+const (
+	heatHD  = "Heat.1995.1080p.WEB-DL.H264-RPK"
+	heatUHD = "Heat.1995.2160p.WEB-DL.H265-RPK"
+	roninHD = "Ronin.1998.1080p.WEB-DL.H264-RPK"
+)
+
+type importFile struct {
+	Position int           `json:"position"`
+	Outcome  string        `json:"outcome"`
+	FileID   string        `json:"fileId"`
+	Forces   []importForce `json:"forces"`
+}
+
+type importForce struct {
+	Cell    json.RawMessage `json:"cell"`
+	Deletes []string        `json:"deletes"`
+}
+
+// upgrade copies release from the upgrades folder to the Controller's
+// download folder, imports it by hand and forces it into the Target old
+// fills, which dooms old with release as its replacer. It answers
+// release's file once old is gone.
+func upgrade(t *testing.T, w *requeststest.World, old requeststest.SubtitledFile, release string) requeststest.SubtitledFile {
+	t.Helper()
+	var root, rel string
+	var node storage.UUID
+	libraryRow(t, w, `SELECT r.path, r.node_id, f.path FROM files_file f JOIN roots_root r ON r.id = f.root_id WHERE f.id = ?`, []any{fileID(t, old)}, &root, &node, &rel)
+	b, err := os.ReadFile(filepath.Join(filepath.Dir(root), "upgrades", release, release+".mkv"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	folder := filepath.Join(w.API().Node("home").DataDir, "downloads", "upgrades", release)
+	if err := os.MkdirAll(folder, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(folder, release+".mkv"), b, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	opened := requeststest.Decode[struct {
+		Imports []struct {
+			ID string `json:"id"`
+		} `json:"imports"`
+	}](t, w.Keyed(t, http.MethodPost, "/api/v1/imports", map[string]string{"nodeId": node.String(), "folder": folder}), http.StatusCreated)
+	if len(opened.Imports) != 1 {
+		t.Fatalf("importing %s opened %d Imports, want 1", release, len(opened.Imports))
+	}
+	at := "/api/v1/imports/" + opened.Imports[0].ID
+	file := func() importFile {
+		fs := requeststest.Decode[struct {
+			Files []importFile `json:"files"`
+		}](t, w.Keyed(t, http.MethodGet, at, nil), http.StatusOK).Files
+		if len(fs) != 1 {
+			t.Fatalf("the Import of %s holds %d files, want 1", release, len(fs))
+		}
+		return fs[0]
+	}
+	var f importFile
+	eventually(t, w, release+" waits for the Admin", func() bool { f = file(); return f.Outcome == "waiting" })
+	i := slices.IndexFunc(f.Forces, func(o importForce) bool { return slices.Equal(o.Deletes, []string{rel}) })
+	if i < 0 {
+		t.Fatalf("%s can't be forced into the Target %s fills: %+v", release, rel, f.Forces)
+	}
+	force := map[string]any{"action": "force", "cell": f.Forces[i].Cell}
+	if a := w.Keyed(t, http.MethodPost, at+"/files/"+strconv.Itoa(f.Position), force); a.Status != http.StatusOK {
+		t.Fatalf("forcing %s = %d %s, want 200", release, a.Status, a.Body)
+	}
+	if a := w.Keyed(t, http.MethodPost, "/api/v1/imports/confirm", map[string][]string{"importIds": {opened.Imports[0].ID}}); a.Status != http.StatusOK {
+		t.Fatalf("confirming %s = %d %s, want 200", release, a.Status, a.Body)
+	}
+	eventually(t, w, release+" replaces "+old.Path, func() bool {
+		var left int
+		libraryRow(t, w, `SELECT count(*) FROM files_file WHERE id = ?`, []any{fileID(t, old)}, &left)
+		f = file()
+		return f.FileID != "" && left == 0
+	})
+	made := requeststest.SubtitledFile{ID: f.FileID}
+	libraryRow(t, w, `SELECT path FROM files_file WHERE id = ?`, []any{fileID(t, made)}, &rel)
+	made.Path = filepath.Base(root) + "/" + rel
+	return made
+}
+
+// TestAReportFollowsItsFile has Sam report Heat's 1080p he played and Noor
+// join for its 2160p, each marking its file's subtitle bad, and Sam report
+// Ronin's upload. With SubDL down, the 1080p is fixed by SubSource and the
+// 2160p, refusing that subtitle and the 1080p's copy of it, is stuck. Then
+// each of the three files is upgraded: each row moves to the new file as
+// it stood, a carried subtitle fixing none, and once SubDL is back the
+// 2160p's replacer takes SubDL's subtitle and the report closes.
+func TestAReportFollowsItsFile(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := requeststest.New(t, requeststest.Subtitled(), upgrades)
+		subs := w.SubtitleLibrary(t)
+		sam := w.Member(t, "Sam Reyes", nil)
+		noor := w.Member(t, "Noor Haddad", nil)
+		hd, uhd := subs.Heat.Files[0], subs.Heat.Files[1]
+		for f, want := range map[requeststest.SubtitledFile]string{hd: "met provider subdl", uhd: "met provider subsource"} {
+			if got := w.English(t, subs.Heat, f); got != want {
+				t.Fatalf("before any report %s's English reads %q, want %q", f.Path, got, want)
+			}
+		}
+		w.Played(t, sam, hd, time.Now().Add(-time.Hour))
+		failing(t, w, http.StatusServiceUnavailable, everyProvider...)
+		reportAs(t, w, sam, subs.Heat, "out_of_sync")
+		reportAs(t, w, noor, subs.Heat, "wrong_language")
+		reportAs(t, w, sam, subs.Ronin, "out_of_sync")
+		w.Faults().Clear("subsource")
+		rowsBecome(t, w, hd, "fixed")
+		rowsBecome(t, w, uhd, "stuck")
+
+		hdNext := upgrade(t, w, hd, heatHD)
+		uhdNext := upgrade(t, w, uhd, heatUHD)
+		roninNext := upgrade(t, w, subs.Ronin.Files[0], roninHD)
+		for _, c := range []struct {
+			name     string
+			f        requeststest.SubtitledFile
+			rows     []string
+			sidecars int
+		}{
+			{"the fixed 1080p's replacer, its subtitle carried over", hdNext, []string{"fixed"}, 1},
+			{"the stuck 2160p's replacer", uhdNext, []string{"stuck"}, 0},
+			{"Ronin's replacer, its upload carried over", roninNext, []string{"stuck"}, 1},
+		} {
+			eventually(t, w, c.name+" holds its subtitle files", func() bool { return len(w.Sidecars(t, c.f)) == c.sidecars })
+			if got := w.ReportRows(t, c.f); !slices.Equal(got, c.rows) {
+				t.Fatalf("%s reads %v, want %v", c.name, got, c.rows)
+			}
+		}
+		if s := searchedOf(t, w, uhdNext); s.priority != "report" {
+			t.Fatalf("the 2160p's replacer's English want is at priority %q, want report", s.priority)
+		}
+
+		w.Faults().Clear("subdl")
+		w.RunSubtitleSearch(t)
+		if got := w.English(t, subs.Heat, uhdNext); got != "met provider subdl" {
+			t.Fatalf("the 2160p's replacer's English reads %q, want met by SubDL's subtitle, never the one Noor marked bad", got)
+		}
+		w.Settled(t)
+		for _, p := range []requeststest.Person{sam, noor} {
+			if got := resolved(t, w, p); len(got) != 1 {
+				t.Fatalf("%s's resolved notices are %+v, want one for Heat", p.Name, got)
+			}
+		}
+	})
 }
 
 func TestAReportClosesWhenItsWorkLeaves(t *testing.T) {
@@ -140,9 +318,9 @@ func TestAWantThatLeavesSticksTheReport(t *testing.T) {
 		episode := subs.Severance.Files[0]
 		reportAs(t, w, sam, subs.Severance, "missing")
 		rowsBecome(t, w, episode, "searching")
-		seriesWant(t, w)
+		profileWants(t, w, subs.Severance)
 		rowsBecome(t, w, episode, "stuck not_wanted")
-		seriesWant(t, w, "en")
+		profileWants(t, w, subs.Severance, "en")
 		rowsBecome(t, w, episode, "searching")
 	})
 }

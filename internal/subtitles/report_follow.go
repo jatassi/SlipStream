@@ -112,10 +112,7 @@ func (rw *reportTx) leaving(ctx context.Context, d, by files.ID) error {
 			return err
 		}
 	}
-	if err := rw.q.DeleteReportFiles(ctx, d); err != nil || by.IsZero() {
-		return err
-	}
-	return rw.wants(ctx, []files.ID{by})
+	return rw.q.DeleteReportFiles(ctx, d)
 }
 
 // orphans closes as left every open report the bulk pass finds with no
