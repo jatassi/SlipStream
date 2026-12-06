@@ -37,7 +37,7 @@ export type ReportTarget = {
   item: SubtitlesMemberSubtitleItem;
   /** The Content Type's noun for the Item, lower case: "movie" or "episode". */
   noun: string;
-  /** "Episode 3 · Hello, Ms. Cobel"; null for a movie. */
+  /** "Episode S02E03 · Hello, Ms. Cobel"; null for a movie. */
   episode: string | null;
 };
 
@@ -106,6 +106,7 @@ function LanguageField({
       {(field) => (
         <RadioGroup
           label="Language"
+          labelShown
           options={languages.map((language) => ({
             value: languageKey(language),
             label: wantLabel(language),
@@ -127,6 +128,7 @@ function ProblemField({ form, noun }: { form: Form; noun: string }) {
           <div className="flex flex-col gap-1">
             <RadioGroup<Problem | "">
               label="Problem"
+              labelShown
               options={problems.map((each) => ({ value: each, label: problemLabel(each, noun) }))}
               value={field.state.value}
               onValueChange={field.handleChange}
@@ -237,7 +239,7 @@ function Frame({
  * The report form: a dialog on desktop, a sheet at its content's height on a
  * phone with Report in its foot. It closes once the report is made and the
  * page has read it again; a `report_limit` answer turns it into the limit
- * alert.
+ * alert under the same title.
  */
 export function ReportDialog({
   target,
@@ -256,6 +258,7 @@ export function ReportDialog({
     change(false);
   });
   const state = reportForm(target.item, refused);
+  const asked = reportForm(target.item, null);
   function change(next: boolean) {
     if (!next) {
       form.reset();
@@ -265,7 +268,7 @@ export function ReportDialog({
   }
   return (
     <Frame
-      title={state.kind === "one" ? reportOneWords(state.language) : "Report subtitles"}
+      title={asked.kind === "one" ? reportOneWords(asked.language) : "Report subtitles"}
       episode={target.episode}
       open={open}
       onOpenChange={change}

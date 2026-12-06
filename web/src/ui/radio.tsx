@@ -28,24 +28,28 @@ function RadioRow<V extends string>({
   );
 }
 
+/** With `labelShown`, the label sits above the radios as a field's label does. */
 export function RadioGroup<V extends string>({
   label,
+  labelShown = false,
   options,
   value,
   disabled = false,
   onValueChange,
 }: {
   label: string;
+  labelShown?: boolean;
   options: readonly RadioOption<V>[];
   value: V;
   disabled?: boolean;
   onValueChange: (value: V) => void;
 }) {
   const id = useId();
+  const labelId = useId();
   const byValue = new Map(options.map((option) => [option.value as string, option.value]));
-  return (
+  const group = (
     <KitRadioGroup
-      aria-label={label}
+      {...(labelShown ? { "aria-labelledby": labelId } : { "aria-label": label })}
       value={value}
       disabled={disabled}
       onValueChange={(next: string | null) => {
@@ -59,6 +63,16 @@ export function RadioGroup<V extends string>({
         <RadioRow key={option.value} option={option} noteId={`${id}-${option.value}`} />
       ))}
     </KitRadioGroup>
+  );
+  return labelShown ? (
+    <div className="flex flex-col gap-1.5">
+      <span id={labelId} className="text-small font-strong text-muted">
+        {label}
+      </span>
+      {group}
+    </div>
+  ) : (
+    group
   );
 }
 
