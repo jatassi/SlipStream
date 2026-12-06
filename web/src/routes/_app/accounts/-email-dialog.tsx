@@ -11,7 +11,7 @@ const emailForm = z.object({ email: z.string().trim().pipe(z.email("Enter an ema
 
 function EmailForm({ account, onDone }: { account: IdentityAccountRow; onDone: () => void }) {
   const form = useAppForm({
-    defaultValues: { email: account.email },
+    defaultValues: { email: account.email ?? "" },
     validators: { onSubmit: emailForm },
     onSubmit: async ({ value, formApi }) => {
       const changed = await updateAccount(account.id, emailForm.parse(value)).catch(
@@ -36,8 +36,8 @@ function EmailForm({ account, onDone }: { account: IdentityAccountRow; onDone: (
       }}
     >
       <p className="text-muted">
-        It changes at once, with no confirmation link. SlipStream emails the old address about the
-        change.
+        It changes at once, with no confirmation link.
+        {account.email !== undefined && " SlipStream emails the old address about the change."}
       </p>
       <form.AppForm>
         <form.AppField name="email">
@@ -48,7 +48,7 @@ function EmailForm({ account, onDone }: { account: IdentityAccountRow; onDone: (
           <DialogClose>
             <Button>Cancel</Button>
           </DialogClose>
-          <form.SubmitButton label="Change email" />
+          <form.SubmitButton label={account.email === undefined ? "Add email" : "Change email"} />
         </div>
       </form.AppForm>
     </form>
@@ -66,7 +66,7 @@ export function EmailDialog({
 }) {
   return (
     <Dialog
-      title={`Change ${account.displayName}'s email`}
+      title={`${account.email === undefined ? "Add" : "Change"} ${account.displayName}'s email`}
       open={open}
       onOpenChange={(next) => {
         if (!next) {

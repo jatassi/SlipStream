@@ -64,7 +64,7 @@ const columns: readonly [Column<IdentityAccountRow>, ...Column<IdentityAccountRo
       </Link>
     ),
   },
-  { id: "email", header: "Email", cell: (account) => account.email, hideBelow: 760 },
+  { id: "email", header: "Email", cell: (account) => account.email ?? "None", hideBelow: 760 },
   { id: "role", header: "Role", cell: (account) => (account.admin ? "Admin" : "Member") },
   { id: "pin", header: "PIN", cell: (account) => pinLabel[account.pin.state] },
   {

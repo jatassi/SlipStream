@@ -25,22 +25,26 @@ func CreatedAt(ctx context.Context, r storage.Reader[file], account AccountID) (
 	return row.CreatedAt, nil
 }
 
-// Contacted is an Account as another subsystem names and mails it.
+// Contacted is an Account as another subsystem names and mails it. Email
+// is "" for an Account with none. SignedIn is whether it ever signed in.
 type Contacted struct {
 	Name     string
 	Email    string
 	Admin    bool
 	Disabled bool
+	SignedIn bool
 }
 
-// Contact is account's name, email, role and whether it is disabled, read
-// through r.
+// Contact is account's name, email, role, whether it is disabled and
+// whether it ever signed in, read through r.
 func Contact(ctx context.Context, r storage.Reader[file], account AccountID) (Contacted, error) {
 	a, err := db.New(r).GetAccount(ctx, account)
 	if err != nil {
 		return Contacted{}, err
 	}
-	return Contacted{Name: a.DisplayName, Email: a.Email, Admin: a.Admin, Disabled: !a.DisabledAt.IsZero()}, nil
+	return Contacted{
+		Name: a.DisplayName, Email: emailOf(a.Email), Admin: a.Admin, Disabled: !a.DisabledAt.IsZero(), SignedIn: !a.LastSignInAt.IsZero(),
+	}, nil
 }
 
 // Contacts is Contact of each of ids.
@@ -65,8 +69,8 @@ func EnabledAdminAddresses(ctx context.Context, r storage.Reader[file]) ([]mail.
 	}
 	var out []mail.Address
 	for _, a := range rows {
-		if a.Admin && a.DisabledAt.IsZero() {
-			out = append(out, mail.Address{Name: a.DisplayName, Email: a.Email})
+		if a.Admin && a.DisabledAt.IsZero() && a.Email != nil {
+			out = append(out, mail.Address{Name: a.DisplayName, Email: *a.Email})
 		}
 	}
 	return out, nil

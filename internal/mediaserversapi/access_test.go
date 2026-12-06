@@ -185,3 +185,27 @@ func serverUUID(t *testing.T, id string) storage.UUID {
 	}
 	return u
 }
+
+// TestAPlexOfferNeedsTheAccountsEmail offers each server to Kit, brought
+// in with no email: Plex is refused until an Admin adds one, and Jellyfin
+// is offered.
+func TestAPlexOfferNeedsTheAccountsEmail(t *testing.T) {
+	for _, c := range []struct {
+		way    access.Way
+		status int
+	}{
+		{access.WayPlexTV, http.StatusConflict},
+		{access.WayUsers, http.StatusOK},
+	} {
+		t.Run(string(c.way), func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				r := newWalkRig(t)
+				kit := identitytest.BroughtIn(t, r.w.Lib, identity.NewAccount{DisplayName: "kit"})
+				status, body := r.offer(t, kit, r.servers[c.way], false)
+				if status != c.status || (c.status != http.StatusOK && body != `{"status":409,"code":"plex_needs_email","title":"Add an email to share Plex"}`+"\n") {
+					t.Errorf("offer = %d %s, want %d", status, body, c.status)
+				}
+			})
+		})
+	}
+}

@@ -141,7 +141,14 @@ export function AccountDialogs({
         onClose={onClose}
       />
       <EmailDialog account={account} open={asking === "email"} onClose={onClose} />
-      <ResetDialog account={account} open={asking === "reset"} onClose={onClose} />
+      {account.email !== undefined && (
+        <ResetDialog
+          account={account}
+          email={account.email}
+          open={asking === "reset"}
+          onClose={onClose}
+        />
+      )}
     </>
   );
 }

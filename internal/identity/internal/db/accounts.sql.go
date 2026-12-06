@@ -81,10 +81,10 @@ ORDER BY a.created_at, a.id
 
 type ListAccountsRow struct {
 	ID            AccountID
-	Email         string
+	Email         *string
 	DisplayName   string
 	Admin         bool
-	PinHash       string
+	PinHash       *string
 	CreatedAt     storage.Time
 	DisabledAt    storage.Time
 	PinFailures   int64
@@ -246,7 +246,7 @@ func (q *Queries) SetDisplayName(ctx context.Context, arg SetDisplayNameParams) 
 }
 
 const setEmail = `-- name: SetEmail :exec
-UPDATE identity_account SET email = ?1 WHERE id = ?2
+UPDATE identity_account SET email = CAST(?1 AS TEXT) WHERE id = ?2
 `
 
 type SetEmailParams struct {
