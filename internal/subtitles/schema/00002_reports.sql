@@ -1,10 +1,12 @@
 -- +goose Up
 -- S47 (Subtitle reports). One open report per Item and Wanted Language,
 -- shared by every Member who reports it. The stage is derived (ADR 0020).
+-- A closed report outlives its Work, so a Member's reports for the day
+-- still count once it is deleted.
 CREATE TABLE subtitles_report (
     id BLOB PRIMARY KEY NOT NULL,
-    item_id BLOB NOT NULL REFERENCES works_item (id) ON DELETE CASCADE,
-    work_id BLOB NOT NULL REFERENCES works_work (id) ON DELETE CASCADE,
+    item_id BLOB REFERENCES works_item (id) ON DELETE SET NULL,
+    work_id BLOB REFERENCES works_work (id) ON DELETE SET NULL,
     language TEXT NOT NULL CHECK (language <> ''),
     forced INTEGER NOT NULL CHECK (forced IN (0, 1)),
     again INTEGER NOT NULL CHECK (again IN (0, 1)),
@@ -15,6 +17,7 @@ CREATE TABLE subtitles_report (
     closed_by BLOB REFERENCES identity_account (id) ON DELETE SET NULL,
     note TEXT CHECK (length(note) BETWEEN 1 AND 200),
     CHECK ((closed_at IS NULL) = (closed IS NULL)),
+    CHECK (closed_at IS NOT NULL OR (item_id IS NOT NULL AND work_id IS NOT NULL)),
     CHECK (closed = 'by_admin' OR (closed_by IS NULL AND note IS NULL)),
     CHECK (needs_you_at IS NULL OR needs_you_at >= opened_at)
 ) STRICT;

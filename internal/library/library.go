@@ -36,9 +36,11 @@ type Config struct {
 	Subtitles Subtitles
 }
 
-// Subtitles is how each Work's subtitles read in the list.
+// Subtitles is how each Work's subtitles read in the list, and hears of
+// the Works a delete removes, in its Write before their rows go.
 type Subtitles interface {
 	LibraryRows(ctx context.Context, r storage.Reader[storage.Library]) (map[works.WorkID]subtitles.LibraryRow, error)
+	WorksLeaving(ctx context.Context, tx *storage.Tx[storage.Library], ws []works.WorkID) error
 }
 
 // NoMarks is the Subtitles of a library nothing subtitles.
@@ -46,6 +48,10 @@ type NoMarks struct{}
 
 func (NoMarks) LibraryRows(context.Context, storage.Reader[storage.Library]) (map[works.WorkID]subtitles.LibraryRow, error) {
 	return nil, nil
+}
+
+func (NoMarks) WorksLeaving(context.Context, *storage.Tx[storage.Library], []works.WorkID) error {
+	return nil
 }
 
 // Leaver hears of the Works a Leave files delete removes, inside the

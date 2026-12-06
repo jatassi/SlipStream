@@ -274,6 +274,10 @@ func TestAReportFollowsItsFile(t *testing.T) {
 	})
 }
 
+// TestAReportClosesWhenItsWorkLeaves deletes Heat while Sam's report, which
+// Noor joined, holds one file stuck and the other fixed. Whichever file
+// leaves first, the report closes left, and the reports Sam opened today
+// still count against his limit.
 func TestAReportClosesWhenItsWorkLeaves(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w, subs, ada, sam := searchLibrary(t)
@@ -281,6 +285,11 @@ func TestAReportClosesWhenItsWorkLeaves(t *testing.T) {
 		failing(t, w, http.StatusServiceUnavailable, everyProvider...)
 		reportAs(t, w, sam, subs.Heat, "out_of_sync")
 		reportAs(t, w, noor, subs.Heat, "wrong_language")
+		ids := []storage.UUID{fileID(t, subs.Heat.Files[0]), fileID(t, subs.Heat.Files[1])}
+		slices.SortFunc(ids, func(a, b storage.UUID) int { return a.Compare(b) })
+		exec(t, w, `UPDATE subtitles_report_file SET state = 'stuck', earlier_attempt = NULL WHERE file_id = ?`, ids[0])
+		exec(t, w, `UPDATE subtitles_report_file SET state = 'fixed', earlier_attempt = NULL WHERE file_id = ?`, ids[1])
+		left := memberRead(t, w, sam, subs.Ronin).Left
 		heard := w.MyReportsChanged(t, sam)
 		del := w.Call(t, ada, http.MethodPost, "/api/v1/works/delete", map[string]any{"workIds": []string{subs.Heat.ID}, "files": "delete"})
 		if del.Status != http.StatusOK {
@@ -297,6 +306,14 @@ func TestAReportClosesWhenItsWorkLeaves(t *testing.T) {
 		}
 		if got := heard(); len(got) == 0 {
 			t.Fatal("Sam heard no subtitles.my-reports-changed when the report closed")
+		}
+		var closed string
+		libraryRow(t, w, `SELECT coalesce(closed, 'open') FROM subtitles_report`, nil, &closed)
+		if closed != string(subtitles.ClosedLeft) {
+			t.Errorf("Heat's report closed %s, want left", closed)
+		}
+		if got := memberRead(t, w, sam, subs.Ronin).Left; *got != *left {
+			t.Errorf("after Heat left, Sam has %d reports left today, want %d as before", *got, *left)
 		}
 	})
 }

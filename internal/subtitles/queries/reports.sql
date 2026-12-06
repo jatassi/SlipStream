@@ -80,6 +80,11 @@ SELECT r.id FROM subtitles_report r
 WHERE r.closed_at IS NULL AND NOT EXISTS (SELECT 1 FROM subtitles_report_file rf WHERE rf.report_id = r.id)
 ORDER BY r.id;
 
+-- name: ListOpenOfWorks :many
+SELECT r.id FROM subtitles_report r
+WHERE r.work_id IN (sqlc.slice(work_ids)) AND r.closed_at IS NULL
+ORDER BY r.id;
+
 -- name: CloseReport :execrows
 UPDATE subtitles_report SET closed_at = sqlc.arg(closed_at), closed = sqlc.arg(closed), closed_by = sqlc.narg(closed_by), note = sqlc.narg(note)
 WHERE id = sqlc.arg(id) AND closed_at IS NULL;

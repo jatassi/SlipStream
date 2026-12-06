@@ -33,6 +33,8 @@ type reportTx struct {
 	files   map[files.ID]struct{}
 	stages  map[ReportID]Stage
 	members map[ReportID]struct{}
+	// gone is the reports whose Work leaves the library in this Write.
+	gone map[ReportID]struct{}
 }
 
 // reportsIn is tx's reportTx. It reads nothing until its first event.
@@ -40,6 +42,7 @@ func (s *Subtitles) reportsIn(_ context.Context, tx *storage.Tx[storage.Library]
 	return &reportTx{
 		s: s, tx: tx, q: db.New(tx), now: s.cfg.Clock(),
 		touched: map[ReportID]struct{}{}, files: map[files.ID]struct{}{}, stages: map[ReportID]Stage{}, members: map[ReportID]struct{}{},
+		gone: map[ReportID]struct{}{},
 	}
 }
 
@@ -262,17 +265,20 @@ func (rw *reportTx) done(ctx context.Context) error {
 	clear(rw.files)
 	clear(rw.stages)
 	clear(rw.members)
+	clear(rw.gone)
 	return nil
 }
 
-// conclude closes r when no row is left or every row is fixed, records
+// conclude closes r as left when its Work leaves or no row is left, and
+// as fixed when every row is fixed. It records
 // that it needs you the first time a row is stuck, and answers its stage.
 func (rw *reportTx) conclude(ctx context.Context, r db.SubtitlesReport, rows []fileRow) (Stage, error) {
 	if !r.ClosedAt.IsZero() {
 		return StageClosed, nil
 	}
+	_, gone := rw.gone[r.ID]
 	switch {
-	case len(rows) == 0:
+	case gone, len(rows) == 0:
 		return StageClosed, rw.closeAs(ctx, r, ClosedLeft)
 	case !slices.ContainsFunc(rows, func(row fileRow) bool { return row.State != FileFixed }):
 		return StageClosed, rw.closeAs(ctx, r, ClosedFixed)

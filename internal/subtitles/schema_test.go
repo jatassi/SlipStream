@@ -26,6 +26,7 @@ func TestTheSchemaRefusesWhatNoRecordMeans(t *testing.T) {
 			{"two open reports for one key", `INSERT INTO subtitles_report (id, item_id, work_id, language, forced, again, opened_at)
 				SELECT randomblob(16), item_id, work_id, language, forced, 0, 20 FROM subtitles_report`},
 			{"a closed report with no closed_at", `UPDATE subtitles_report SET closed = 'fixed'`},
+			{"an open report without its Item", `UPDATE subtitles_report SET item_id = NULL`},
 			{"a note on a fixed close", `UPDATE subtitles_report SET closed = 'fixed', closed_at = 20, note = 'Fine now'`},
 			{"a reason on a searching file", `UPDATE subtitles_report_file SET reason = 'not_wanted'`},
 			{"replaced_at without reported_again", `UPDATE subtitles_report_file SET state = 'stuck', replaced_at = 5`},

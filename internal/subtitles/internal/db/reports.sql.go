@@ -408,6 +408,45 @@ func (q *Queries) ListMyReports(ctx context.Context, arg ListMyReportsParams) ([
 	return items, nil
 }
 
+const listOpenOfWorks = `-- name: ListOpenOfWorks :many
+SELECT r.id FROM subtitles_report r
+WHERE r.work_id IN (/*SLICE:work_ids*/?) AND r.closed_at IS NULL
+ORDER BY r.id
+`
+
+func (q *Queries) ListOpenOfWorks(ctx context.Context, workIds []works.WorkID) ([]ReportID, error) {
+	query := listOpenOfWorks
+	var queryParams []interface{}
+	if len(workIds) > 0 {
+		for _, v := range workIds {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:work_ids*/?", strings.Repeat(",?", len(workIds))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:work_ids*/?", "NULL", 1)
+	}
+	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ReportID
+	for rows.Next() {
+		var id ReportID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listOpenRowsOfFiles = `-- name: ListOpenRowsOfFiles :many
 SELECT rf.report_id, rf.file_id, rf.state, rf.reason, rf.replaced_at, rf.earlier_attempt, r.language, r.forced FROM subtitles_report_file rf JOIN subtitles_report r ON r.id = rf.report_id
 WHERE rf.file_id IN (/*SLICE:file_ids*/?) AND r.closed_at IS NULL

@@ -10,6 +10,7 @@ import (
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/subtitles/internal/db"
+	"github.com/jatassi/slipstream/internal/works"
 )
 
 var (
@@ -113,6 +114,32 @@ func (rw *reportTx) leaving(ctx context.Context, d, by files.ID) error {
 		}
 	}
 	return rw.q.DeleteReportFiles(ctx, d)
+}
+
+// worksLeaving hears that ws leave the library: each of their open
+// reports closes left, before the delete takes their Items.
+func (rw *reportTx) worksLeaving(ctx context.Context, ws []works.WorkID) error {
+	ids, err := rw.q.ListOpenOfWorks(ctx, ws)
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if err := rw.touch(ctx, id); err != nil {
+			return err
+		}
+		rw.gone[id] = struct{}{}
+	}
+	return nil
+}
+
+// WorksLeaving hears that ws leave the library, in the delete's Write
+// before their rows go.
+func (s *Subtitles) WorksLeaving(ctx context.Context, tx *storage.Tx[storage.Library], ws []works.WorkID) error {
+	rw := s.reportsIn(ctx, tx)
+	if err := rw.worksLeaving(ctx, ws); err != nil {
+		return err
+	}
+	return rw.done(ctx)
 }
 
 // inherited hears that f took Sidecars parked for it by the file it
