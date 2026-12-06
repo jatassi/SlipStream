@@ -307,13 +307,13 @@ func TestAReportClosesWhenItsWorkLeaves(t *testing.T) {
 		if got := heard(); len(got) == 0 {
 			t.Fatal("Sam heard no subtitles.my-reports-changed when the report closed")
 		}
+		if got := memberRead(t, w, sam, subs.Ronin).Left; *got != *left {
+			t.Errorf("after Heat left, Sam has %d reports left today, want %d as before", *got, *left)
+		}
 		var closed string
 		libraryRow(t, w, `SELECT coalesce(closed, 'open') FROM subtitles_report`, nil, &closed)
 		if closed != string(subtitles.ClosedLeft) {
 			t.Errorf("Heat's report closed %s, want left", closed)
-		}
-		if got := memberRead(t, w, sam, subs.Ronin).Left; *got != *left {
-			t.Errorf("after Heat left, Sam has %d reports left today, want %d as before", *got, *left)
 		}
 	})
 }
