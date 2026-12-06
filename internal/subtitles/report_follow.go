@@ -115,6 +115,23 @@ func (rw *reportTx) leaving(ctx context.Context, d, by files.ID) error {
 	return rw.q.DeleteReportFiles(ctx, d)
 }
 
+// inherited hears that f took Sidecars parked for it by the file it
+// replaced. Its rows keep their state; a want an inherited Sidecar meets
+// is no longer held, so it loses the report's priority.
+func (rw *reportTx) inherited(ctx context.Context, f files.ID) error {
+	rows, err := rw.openRowsOf(ctx, []files.ID{f})
+	if err != nil {
+		return err
+	}
+	for _, r := range rows {
+		if err := rw.touch(ctx, r.Report); err != nil {
+			return err
+		}
+	}
+	rw.files[f] = struct{}{}
+	return nil
+}
+
 // orphans closes as left every open report the bulk pass finds with no
 // file.
 func (rw *reportTx) orphans(ctx context.Context) error {

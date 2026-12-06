@@ -362,3 +362,36 @@ func TestAWantThatLeavesSticksTheReport(t *testing.T) {
 		rowsBecome(t, w, episode, "searching")
 	})
 }
+
+// TestAnUpgradeKeepsAReportedAgainRow has Sam, with Subtitle search off,
+// report the 1080p he played: its report search fixes it with a copy of
+// the 2160p's subtitle. Sam reports it again, so it is stuck as reported
+// again, and the 1080p is upgraded: its replacer inherits that copy and
+// its row stays stuck, with no search replacing the subtitle.
+func TestAnUpgradeKeepsAReportedAgainRow(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := requeststest.New(t, requeststest.Subtitled(), upgrades)
+		subs := w.SubtitleLibrary(t)
+		sam := w.Member(t, "Sam Reyes", nil)
+		hd := subs.Heat.Files[0]
+		if a := w.Keyed(t, http.MethodPatch, "/api/v1/subtitles/settings", map[string]any{"values": map[string]any{"subtitles.searchOn": false}}); a.Status != http.StatusOK {
+			t.Fatalf("turning Subtitle search off = %d %s", a.Status, a.Body)
+		}
+		w.Played(t, sam, hd, time.Now().Add(-time.Hour))
+		reportAs(t, w, sam, subs.Heat, "out_of_sync")
+		w.RunSubtitleSearch(t)
+		reportAs(t, w, sam, subs.Heat, "out_of_sync")
+		rowsBecome(t, w, hd, "stuck reported_again")
+
+		hdNext := upgrade(t, w, hd, heatHD)
+		eventually(t, w, "the 1080p's replacer holds its subtitle file", func() bool { return len(w.Sidecars(t, hdNext)) == 1 })
+		w.RunSubtitleSearch(t)
+		w.Settled(t)
+		if got := w.ReportRows(t, hdNext); !slices.Equal(got, []string{"stuck reported_again"}) {
+			t.Fatalf("the 1080p's replacer reads %v, want stuck reported_again", got)
+		}
+		if got := w.English(t, subs.Heat, hdNext); got != "met sibling" {
+			t.Fatalf("the 1080p's replacer's English reads %q, want met by the copy it inherited", got)
+		}
+	})
+}
