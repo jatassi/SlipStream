@@ -4,7 +4,12 @@ import { Details } from "../ui/details";
 import { Tray } from "../ui/tray";
 import { SettingField, SettingGroup } from "../ui/setting-field";
 
-const shown = ["subtitles.searchOn", "subtitles.searchUpgrades", cadenceKey];
+const shown = [
+  "subtitles.searchOn",
+  "subtitles.searchUpgrades",
+  cadenceKey,
+  "subtitles.reportsPerDay",
+];
 
 const underDetails = [
   "subtitles.longestGap",
@@ -14,6 +19,8 @@ const underDetails = [
   "subtitles.sync.maxOffset",
   "subtitles.sync.framerates",
   "subtitles.providerWarnAfter",
+  "subtitles.reportAgain",
+  "subtitles.reportGap",
 ];
 
 const meanings: Readonly<Record<string, string>> = {

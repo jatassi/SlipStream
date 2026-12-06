@@ -7,7 +7,9 @@ import type {
   FilesWaitingNeed,
   GrabsGrab,
   GrabsStopped,
+  SubtitlesSubtitleReport,
 } from "../../api/gen/model";
+import { useGetWorkSubtitlesSuspense } from "../../api/gen/query/subtitles/subtitles";
 import { GrabFailure } from "../../grabs/failure-cards";
 import { stoppedWords } from "../../grabs/search-words";
 import { type FailedGrab, isFailed, trackStage } from "../../grabs/stages";
@@ -15,9 +17,9 @@ import { useClock } from "../../ui/clock";
 import { Section } from "../../ui/section";
 import { SignalRow } from "../../ui/signal-row";
 import { stageLabel } from "../../ui/stage-track";
-import { NoRoot, NotFound, Upgrades } from "./need-rows";
-import { ConversionFailed } from "./conversion-failed";
+import { NoRoot, NotFound, ReportNeeds, Upgrades } from "./need-rows";
 // oxlint-disable-next-line import/max-dependencies -- Needs you lists every kind of need, a stopped cell's card included
+import { ConversionFailed } from "./conversion-failed";
 import { type FailedEntry, type Naming, failedKey, failedWords } from "./need-words";
 import { Waiting } from "./waiting";
 
@@ -75,12 +77,18 @@ type Grouped = {
   readonly upgrades: FilesUpgradeNeed[];
   readonly notFound: FilesNotFoundNeed[];
   readonly waiting: FilesWaitingNeed[];
+  readonly reports: readonly SubtitlesSubtitleReport[];
   noRoot: boolean;
 };
 
 // The server lists failures, then upgrades, then not found, then waiting jobs, then no_root.
-function grouped(needs: readonly FilesNeed[], grabs: readonly GrabsGrab[]): Grouped {
+function grouped(
+  needs: readonly FilesNeed[],
+  grabs: readonly GrabsGrab[],
+  reports: readonly SubtitlesSubtitleReport[],
+): Grouped {
   const out: Grouped = {
+    reports,
     failed: [],
     conversions: [],
     upgrades: [],
@@ -131,10 +139,14 @@ const stopOf = (stops: readonly GrabsStopped[], need: FilesFailedNeed) =>
       cell.edition === need.edition,
   );
 
+const useWaitingReports = (workId: string) =>
+  useGetWorkSubtitlesSuspense(workId).data.reports.filter(({ stage }) => stage === "needs_you");
+
 /**
  * What only a person can resolve on this Work, failures first: the first
- * three as compact failure cards, the rest as Signal rows, then upgrades,
- * then Items searched with nothing found, then waiting jobs. It shows
+ * three as compact failure cards, the rest as Signal rows, then Conversions
+ * that failed, subtitle reports waiting on the Admin, upgrades, Items
+ * searched with nothing found, then waiting jobs. It shows
  * nothing while nothing needs the Admin.
  */
 export function NeedsYou({
@@ -149,8 +161,9 @@ export function NeedsYou({
   /** The cells failed Grabs stopped SlipStream searching again. */
   stops: readonly GrabsStopped[];
 }) {
-  const { failed, conversions, upgrades, notFound, waiting, noRoot } = grouped(needs, grabs);
-  const count = countOf({ failed, conversions, upgrades, notFound, waiting, noRoot });
+  const groups = grouped(needs, grabs, useWaitingReports(naming.work.id));
+  const { failed, conversions, reports, upgrades, notFound, waiting, noRoot } = groups;
+  const count = countOf(groups);
   if (count === 0) {
     return null;
   }
@@ -170,6 +183,7 @@ export function NeedsYou({
         {conversions.map((need) => (
           <ConversionFailed key={need.conversionId} naming={naming} need={need} />
         ))}
+        <ReportNeeds naming={naming} reports={reports} />
         {upgrades.length > 0 && <Upgrades naming={naming} needs={upgrades} />}
         {notFound.length > 0 && <NotFound naming={naming} needs={notFound} />}
         {waiting.map((need) => (

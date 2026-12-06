@@ -44,7 +44,11 @@ export function signalParts(
       href: `#${first === undefined ? needsAnchor : failureAnchor(first)}`,
     });
   }
-  const waiting = needsYou.waiting + counts.pendingImports + counts.pendingRequests;
+  const waiting =
+    needsYou.waiting +
+    counts.pendingImports +
+    counts.pendingRequests +
+    counts.subtitleReports.waiting;
   if (waiting > 0) {
     parts.push({ kind: "warning", text: `${waiting} waiting for you`, href: `#${needsAnchor}` });
   }
