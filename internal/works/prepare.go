@@ -3,6 +3,8 @@ package works
 import (
 	"context"
 	"errors"
+	"maps"
+	"slices"
 
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/metadata/artwork"
@@ -27,12 +29,8 @@ type Prepared struct {
 }
 
 // Prepare reads t's Work under key, and fetches its record from the source
-// only when the library has none.
-func (w *Works) Prepare(ctx context.Context, t TypeID, key Key) (Prepared, error) {
-	return w.prepare(ctx, t, key, ForAdd)
-}
-
-func (w *Works) prepare(ctx context.Context, t TypeID, key Key, purpose Purpose) (Prepared, error) {
+// for purpose only when the library has none.
+func (w *Works) Prepare(ctx context.Context, t TypeID, key Key, purpose Purpose) (Prepared, error) {
 	reg, err := w.open(ctx, t)
 	if err != nil {
 		return Prepared{}, err
@@ -68,6 +66,8 @@ func (w *Works) prepare(ctx context.Context, t TypeID, key Key, purpose Purpose)
 	return p, nil
 }
 
+func (p Prepared) Type() TypeID { return p.t }
+
 func (p Prepared) Label() string { return p.label }
 
 // Poster is the record's poster, or the stored Work's; zero for none.
@@ -80,6 +80,15 @@ func (p Prepared) Tree() (KeyTree, bool) {
 		return KeyTree{}, false
 	}
 	return keysOfParsed(*p.rec), true
+}
+
+// Detail is the record's Fetched.Detail, false when the Work was in the
+// library.
+func (p Prepared) Detail() ([]byte, bool) {
+	if p.rec == nil {
+		return nil, false
+	}
+	return p.rec.Detail, true
 }
 
 // AddIn re-checks in tx that p's type is on and whether its key is in the
@@ -119,6 +128,29 @@ func (w *Works) Added(ctx context.Context, p Prepared, s Summary) {
 	if wants := prefetches(p.reg.desc, *p.rec); len(wants) > 0 {
 		w.cfg.Artwork.Prefetch(wants)
 	}
+}
+
+// AddedMany publishes one works.type-changed per Content Type among ps,
+// the Works AddIn created from them, and asks artwork prefetch for each,
+// after their Write commits.
+func (w *Works) AddedMany(ctx context.Context, ps []Prepared) {
+	var wants []artwork.Want
+	types := map[TypeID]bool{}
+	for _, p := range ps {
+		types[p.t] = true
+		wants = append(wants, prefetches(p.reg.desc, *p.rec)...)
+	}
+	for _, t := range slices.Sorted(maps.Keys(types)) {
+		w.cfg.TypeChanged.Publish(ctx, TypeChanged{ContentType: string(t)})
+	}
+	if len(wants) > 0 {
+		w.cfg.Artwork.Prefetch(wants)
+	}
+}
+
+// AnyIn reports whether r holds a Work of any Content Type.
+func AnyIn(ctx context.Context, r storage.Reader[file]) (bool, error) {
+	return db.New(r).HoldsAny(ctx)
 }
 
 // SummaryByKeyIn is the Work under (t, key) in r, false when none.

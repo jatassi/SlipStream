@@ -230,7 +230,8 @@ const maxCandidates = 25
 // Adding is how Add creates a Work. Monitor is its monitor_new, so its
 // Items arrive monitored as the insert rule says, asides left out unless
 // MonitorAsides, its monitor_asides. LevelFolders is its level_folders. By
-// is who adds it, an Admin when zero. Also, when set, runs in the same
+// is who adds it, an Admin when zero. AddedAt is when it was added, now
+// when zero. Also, when set, runs in the same
 // Write once the Work exists, so another owner's rows for it commit or
 // roll back with it.
 type Adding struct {
@@ -238,6 +239,7 @@ type Adding struct {
 	MonitorAsides bool
 	LevelFolders  bool
 	By            AddedBy
+	AddedAt       storage.Time
 	Also          func(ctx context.Context, tx *storage.Tx[file], w Summary) error
 }
 
@@ -249,7 +251,7 @@ func (w *Works) Add(ctx context.Context, by identity.Admin, t TypeID, key Key, a
 	var p Prepared
 	var s Summary
 	for range 2 {
-		if p, err = w.Prepare(ctx, t, key); err != nil {
+		if p, err = w.Prepare(ctx, t, key, ForAdd); err != nil {
 			return Tree{}, false, err
 		}
 		err = w.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
@@ -300,7 +302,7 @@ func (w *Works) Preview(ctx context.Context, _ identity.Admin, t TypeID, key Key
 }
 
 func (w *Works) preview(ctx context.Context, t TypeID, key Key, within func(context.Context, storage.Reader[file], Tree) error) (tree Tree, stored bool, err error) {
-	p, err := w.prepare(ctx, t, key, ForPreview)
+	p, err := w.Prepare(ctx, t, key, ForPreview)
 	if err != nil {
 		return Tree{}, false, err
 	}
@@ -340,17 +342,21 @@ func (w *Works) preview(ctx context.Context, t TypeID, key Key, within func(cont
 	return tree, stored, nil
 }
 
-// insert writes Work w, as p has it, now, and answers it as written.
+// insert writes Work w, as p has it, refreshed now and added at
+// a.AddedAt, and answers it as written.
 func insert(ctx context.Context, tx *storage.Tx[file], reg registered, w Summary, p parsed, a Adding) (Summary, error) {
 	q := db.New(tx)
-	w.AddedAt = storage.Now()
-	w.RefreshedAt = w.AddedAt
+	w.RefreshedAt = storage.Now()
+	w.AddedAt = a.AddedAt
+	if w.AddedAt.IsZero() {
+		w.AddedAt = w.RefreshedAt
+	}
 	w.AddedBy = cmp.Or(a.By, AddedByAdmin)
 	work := db.InsertWorkParams{ID: w.ID, ContentType: w.ContentType, Key: w.Key, Label: w.Label, SortLabel: w.SortLabel, AddedAt: w.AddedAt, RefreshedAt: w.RefreshedAt, MonitorNew: w.MonitorNew, MonitorAsides: w.MonitorAsides, LevelFolders: w.LevelFolders, AddedBy: w.AddedBy}
 	if err := q.InsertWork(ctx, work); err != nil {
 		return Summary{}, err
 	}
-	if _, _, err := converge(ctx, tx, reg.catalog, w.ID, p, w.AddedAt); err != nil {
+	if _, _, err := converge(ctx, tx, reg.catalog, w.ID, p, w.RefreshedAt); err != nil {
 		return Summary{}, err
 	}
 	if a.Also == nil {
