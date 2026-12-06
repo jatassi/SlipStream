@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-func TestValidateChecksSpeechAndTheSubtitleCatalog(t *testing.T) {
+func TestValidateChecksSpeechTheSubtitleCatalogAndSubtitlesSetup(t *testing.T) {
 	ok := MediaVideo{Width: 64, Height: 64, Seconds: 1, HDR: "sdr"}
 	speech := &MediaSpeech{Seed: 7, Density: 0.4, Length: time.Minute}
 	s := Scenario{
@@ -22,7 +22,10 @@ func TestValidateChecksSpeechAndTheSubtitleCatalog(t *testing.T) {
 				{Codec: "pcm_s16le", Channels: 1, Speech: &MediaSpeech{Seed: 1, Density: 0.4, Length: 10 * time.Second}},
 				{Codec: "pcm_s16le", Channels: 1, Speech: &MediaSpeech{Seed: 1, Density: 0.95, Length: time.Minute}},
 			}},
-		}}}},
+		}}},
+			Profiles:  []LibraryProfile{{Name: "Films", ContentType: "movie", Targets: []LibraryEntry{{Target: "1080p"}}, Languages: []string{"en", "xx-forced"}}},
+			Subtitles: &LibrarySubtitles{Keys: []string{"subdl", "opensubtitles"}, Uploads: []LibraryUpload{{File: "films/heat.mkv", Language: "xx"}}},
+		},
 		SubtitleProviders: SubtitleProviders{Catalog: []CatalogSubtitle{
 			{ID: "heat", Provider: "subdl", Work: "Heat", Language: "en", Release: "Heat.1995", Sources: []string{"films/heat.mkv"}},
 			{ID: "heat", Provider: "gestdown", Work: "Heat", Language: "en", Release: "Heat.1995", Unaired: true},
@@ -46,6 +49,10 @@ func TestValidateChecksSpeechAndTheSubtitleCatalog(t *testing.T) {
 		"scenario x: library folder films file tone.mkv audio 2 has speech, which only pcm_s16le carries",
 		"scenario x: library folder films file tone.mkv audio 3 speech lasts 10s; it lasts 30s to 5m0s",
 		"scenario x: library folder films file tone.mkv audio 4 speech density is 0.95; it is 0.05 to 0.9",
+		`scenario x: library profile Films wants "xx-forced", which is no language code, or one with -forced`,
+		"scenario x: library subtitles keys opensubtitles, which is not subdl or subsource",
+		`scenario x: library subtitles upload of films/heat.mkv is in "xx", which is no language code, or one with -forced`,
+		"scenario x: library subtitles upload of films/heat.mkv names no file with a speech track in a root",
 	}
 	err := s.Validate()
 	if err == nil {
@@ -53,7 +60,7 @@ func TestValidateChecksSpeechAndTheSubtitleCatalog(t *testing.T) {
 	}
 	var got []string
 	for _, line := range strings.Split(err.Error(), "\n") {
-		if strings.Contains(line, "audio") || strings.Contains(line, "subtitle_providers") {
+		if strings.Contains(line, "audio") || strings.Contains(line, "subtitle") || strings.Contains(line, "library profile") {
 			got = append(got, line)
 		}
 	}

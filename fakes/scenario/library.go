@@ -49,6 +49,8 @@ type Library struct {
 	Works *LibraryWorks `yaml:"works,omitempty"`
 	// Folders are written before any root is made.
 	Folders []LibraryFolder `yaml:"folders,omitempty"`
+	// Subtitles is the Subtitles setup the world does as an Admin would.
+	Subtitles *LibrarySubtitles `yaml:"subtitles,omitempty"`
 }
 
 // LibraryAutomaticSearch is the Automatic search switches the world sets.
@@ -225,7 +227,17 @@ type LibraryProfile struct {
 	Targets     []LibraryEntry `jsonschema:"required,uniqueItems=true"                yaml:"targets"`
 	Default     bool           `yaml:"default,omitempty"`
 	Cuts        []string       `jsonschema:"uniqueItems=true" yaml:"cuts,omitempty"`
+	// Languages are its Wanted Languages as ISO 639-1 codes, a forced one
+	// as en-forced, each wanted whatever the audio.
+	Languages []string `jsonschema:"uniqueItems=true" yaml:"languages,omitempty"`
+	// ScanDefault makes it its Content Type's default only while the
+	// roots' first scans add the Works of library.folders, which keep it.
+	// The earlier default is the default again after.
+	ScanDefault bool `yaml:"scan_default,omitempty"`
 }
+
+// makesDefault is whether the world makes p its Content Type's default.
+func (p LibraryProfile) makesDefault() bool { return p.Default || p.ScanDefault }
 
 // LibraryTrash is a TRaSH Guides quality profile of App, by trash_id,
 // added as a Target the way the TRaSH Guides section adds it.
@@ -461,10 +473,10 @@ func (l Library) checkProfiles(add func(format string, args ...any)) {
 			add("library has two profiles named %s", p.Name)
 		}
 		names = append(names, p.Name)
-		if p.Default && slices.Contains(defaults, p.ContentType) {
+		if p.makesDefault() && slices.Contains(defaults, p.ContentType) {
 			add("library has two default profiles for content type %s", p.ContentType)
 		}
-		if p.Default {
+		if p.makesDefault() {
 			defaults = append(defaults, p.ContentType)
 		}
 		for _, c := range p.Cuts {
