@@ -78,4 +78,4 @@ export function noteLabel(reporters: readonly SubtitlesSubtitleReporter[]): stri
 }
 
 /** A reporter whose Account is gone. */
-export const goneReporter = "Account removed";
+export const goneReporter = "A removed Account";
