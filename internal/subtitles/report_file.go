@@ -50,7 +50,8 @@ func (e *LimitError) Error() string {
 func (s *Subtitles) Report(ctx context.Context, by identity.Account, ask ReportAsk) (MemberItem, error) {
 	var out MemberItem
 	err := s.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
-		f := filing{s: s, tx: tx, q: db.New(tx), rw: s.reportsIn(ctx, tx), by: by.Profile(), ask: ask, now: s.cfg.Clock()}
+		rw := s.reportsIn(ctx, tx)
+		f := filing{s: s, tx: tx, q: db.New(tx), rw: rw, by: by.Profile(), ask: ask, now: rw.now}
 		set, err := f.q.GetSettings(ctx)
 		if err != nil {
 			return err

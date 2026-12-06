@@ -2,6 +2,7 @@ package subtitlesapi_test
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"regexp"
 	"slices"
@@ -10,8 +11,12 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/jatassi/slipstream/internal/contenttype/contenttypetest"
+	"github.com/jatassi/slipstream/internal/media"
 	"github.com/jatassi/slipstream/internal/requests/requeststest"
 	"github.com/jatassi/slipstream/internal/storage"
+	"github.com/jatassi/slipstream/internal/subtitles/subtitlestest"
+	"github.com/jatassi/slipstream/internal/targets"
 )
 
 // subtitled is a World with the Subtitled library set up and Ada signed
@@ -439,4 +444,30 @@ func word(b bool) string {
 		return "true"
 	}
 	return "false"
+}
+
+// TestAReportThatOpensStuckReadsOneClock files a report that goes straight
+// to Needs you, a text track meeting the want, under a clock that moves on
+// at every read: the Write reads the time once, so it needs you no earlier
+// than it opened.
+func TestAReportThatOpensStuckReadsOneClock(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w, o := serve(t)
+		var ticks time.Duration
+		w.Clock = func() time.Time {
+			ticks += time.Microsecond
+			return time.Now().Add(ticks)
+		}
+		w.Restart()
+		p := w.Profile("Films", subtitlestest.Wanted(t, "en", false, targets.Allow, targets.Always))
+		m := media.Record{Video: media.Video{Width: 1920, Height: 1080}, Audio: []media.Audio{{Codec: "eac3", Channels: 6, Language: "fr"}}}
+		m.Subtitles = []media.Subtitle{{Codec: "subrip", Language: "en"}}
+		tree := w.Work("film", p)
+		w.Place(tree, "Film/Film.mkv", m)
+		w.Settle()
+		ask := fmt.Sprintf(`{"contentType":%q,"workKey":%q,"itemKey":%q,"language":"en","forced":false,"problem":"out_of_sync"}`, contenttypetest.ID, tree.Key, tree.Items[0].Key)
+		if code, got := o.CallSignedIn(t, http.MethodPost, "/api/v1/account/subtitles/reports", ask); code != http.StatusOK {
+			t.Fatalf("Ada reporting a text track = %d %s, want 200", code, got)
+		}
+	})
 }

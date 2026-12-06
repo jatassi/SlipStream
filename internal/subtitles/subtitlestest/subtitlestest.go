@@ -113,6 +113,8 @@ type World struct {
 	MyReports        ToAccounts[subtitles.MyReportsChanged]
 	// Check runs after every step that writes: the records invariant.
 	Check func(t testing.TB, w *World)
+	// Clock is the Controller's subtitles' clock from the next Restart.
+	Clock func() time.Time
 }
 
 // Open is a World with a Subtitles holder and SubDL's Spec, its Keeper
@@ -132,7 +134,7 @@ func Open(t *testing.T, tm subtitles.Timings, ht subtitling.Timings) *World {
 	}
 	w := &World{
 		t: t, Lib: lib, Fixture: fx, Works: tree, Node: role.NodeID{UUID: storage.NewUUID()}, Timings: tm, sealer: secrettest.Sealer(t),
-		Cadences: &Cadences{}, aired: map[works.ItemID]int{},
+		Cadences: &Cadences{}, aired: map[works.ItemID]int{}, Clock: time.Now,
 	}
 	w.holders.Store(true)
 	if err := lib.Write(t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
@@ -257,7 +259,8 @@ func (w *World) config() subtitles.Config {
 		Reports:          &w.Reports,
 		MyReports:        &w.MyReports,
 		Timings:          w.Timings,
-		Clock:            time.Now,
+		Clock:            w.Clock,
+		Requestable:      []works.TypeID{contenttypetest.ID},
 		Rand:             rand.New(&splitmix{x: 2}), //nolint:gosec // seeded on purpose so tests replay
 		Log:              slog.New(slog.DiscardHandler),
 	}
