@@ -98,9 +98,10 @@ func TestReportHistoryFiled(t *testing.T) {
 }
 
 func TestReportHistoryNeedsYou(t *testing.T) {
-	threeDays := 72 * time.Hour
+	threeDays, minutes := 72*time.Hour+5*time.Hour, 12*time.Minute+3*time.Second
 	given := map[string]NeedsYouFacts{
 		"reported again":          {ReportFacts: severance, Reason: KeptReportedAgain, After: &threeDays},
+		"reported again at once":  {ReportFacts: severance, Reason: KeptReportedAgain, After: &minutes},
 		"has a subtitle, scanned": {ReportFacts: severance, Reason: KeptHasSubtitle, Servers: []string{"Plex", "Jellyfin"}},
 		"has a subtitle, no scan": {ReportFacts: severance, Reason: KeptHasSubtitle},
 		"not wanted":              {ReportFacts: severance, Reason: KeptNotWanted},
@@ -122,7 +123,7 @@ func TestReportHistoryNeedsYou(t *testing.T) {
 		readers[m.Lines[0]] = name
 		want := slices.Clone(f.Servers)
 		if f.After != nil {
-			want = append(want, "3 days")
+			want = append(want, map[time.Duration]string{threeDays: "3 days after", minutes: "1 hour after"}[*f.After])
 		}
 		for _, n := range want {
 			if !strings.Contains(m.Lines[0], n) {

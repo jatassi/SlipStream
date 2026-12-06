@@ -129,8 +129,8 @@ func (f ResolvedFacts) closedLines() []string {
 	return nil
 }
 
-// name is the Item as a notice names it: "Heat (1995)", "Severance
-// S02E03".
+// name is the Item as a notice names it, by the Work's label as a
+// Request's notice does: "Heat", "Severance S02E03".
 func (f ReportFacts) name() string {
 	if f.Code == "" {
 		return f.Work.Label
