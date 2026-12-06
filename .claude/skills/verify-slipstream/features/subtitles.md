@@ -1,6 +1,6 @@
 # Subtitles
 
-An Admin adds a Wanted Language to a Profile, and SlipStream records a want for every library file of that Profile that no embedded text track, no audio in the language and no Sidecar meets yet. A subtitle file found beside a library file at its name, such as `Copper Kettle (2012).en.srt`, meets its language as a found Sidecar, also when the language is wanted only after the scan. Deleting a file removes the Sidecars beside it from the Storage Node that holds it, and only bytes SlipStream recorded: a file the Admin put at that name since stays.
+An Admin adds a Wanted Language to a Profile, and SlipStream records a want for every library file of that Profile that no embedded text track, no audio in the language and no Sidecar meets yet. A subtitle file found beside a library file at its name, such as `Copper Kettle (2012).en.srt`, meets its language as a found Sidecar, also when the language is wanted only after the scan. Deleting a file removes the Sidecars beside it from the Storage Node that holds it, and only bytes SlipStream recorded: a file the Admin put at that name since stays. A Member reports a language's subtitles on a movie or an episode from the portal, SlipStream marks bad what it downloaded and searches ahead of everything else, and a report it can't settle reaches the Admin's Needs you until it is fixed or closed.
 
 ## Sub-features
 
@@ -29,6 +29,17 @@ An Admin adds a Wanted Language to a Profile, and SlipStream records a want for 
 - `subtitles-key-paused` once SubDL answers a download with its daily limit, `GET /api/v1/subtitles/providers` reads SubDL `out` until the next UTC midnight, also after the Controller restarts, and its Settings row reads "SubDL is out of downloads. SlipStream searches it again tonight at 00:00." (P-368).
 - `subtitles-key-revoked` once a provider refuses a stored key on a search, it reads `rejected` with the provider's own words, its Settings row reads `SubSource rejected the key at <time> and responded "<words>". Replace the key.`, and Health says to add a new key in Settings > Subtitles, with when under Details (P-368).
 - `subtitles-upgrade-carry` an Import that replaces a file with a fetched Sidecar moves the Sidecar to the new file's name and times it again against the new file's Speech Map: it stays when the new file speaks as the old one did, and leaves the disk with the want missing when it doesn't (P-368).
+- `subtitle-reports-file` as Sam on desktop, Heat's portal page shows `Report subtitles` after `Open in`; it opens the dialog `Report English subtitles`, with no Language field since English is the one language left, the Problem choices `Out of sync`, `Wrong language`, `Wrong movie`, `Garbled or missing lines` and `No subtitles`, `Note for the Admins`, and `Report`. After Report the dialog closes, the button is gone, `English subtitles reported` sits under the hero's buttons, and `getMemberSubtitles` reads English `reported: true` with `left` one lower. Ada's History lists "Sam Reyes reported English subtitles on Heat (1995)" with "Out of sync. Marked bad on 1 file." and the note. On phone an episode row's `More for episode 3` holds `Report subtitles`, the form is a sheet with `Report` in its foot under the episode's name, and the row reads `English subtitles reported` in place of `Ready to watch` (P-369).
+- `subtitle-reports-played` Out of sync takes only the file the Member played last: Sam's Plex play of Heat's 1080p gives one "Subtitle marked bad for Heat (1995)" entry, "Sam Reyes's subtitle report marked it bad.", on the 1080p, and Alex, who has no Plex user, marks bad both of Collateral's files, "Out of sync. Marked bad on 2 files." (P-369).
+- `subtitle-reports-fixed` with Subtitle search off, the report's search runs at once, skips the marked-bad subtitle and lands another provider's `.en.srt` beside Heat's 1080p; the report closes, and Sam's notifications list gains "New English subtitles for Heat (1995)" linking `/portal/works/movie/9000401` (P-369).
+- `subtitle-reports-join` Noor's report on Severance S02E03, which Sam already reported, joins his: the answer reads `reported: true`, her `left` doesn't change, and History lists "Noor Haddad reported English subtitles on Severance S02E03" with "No subtitles. Joined Sam Reyes's report." (P-369).
+- `subtitle-reports-limit` with `subtitles.reportsPerDay` at 2, Sam's third new report answers 429 `report_limit` with `limit` 2 and `resets` at the next local midnight, and his form's alert reads "You've used today's 2 subtitle reports. You can report again" with when, `Close` in place of `Report`; at 0, Settings > Subtitles reads None, `getMemberSubtitles` reads `off: true`, `Report subtitles` is gone, and every report, a join too, answers 409 `reports_off` (P-369).
+- `subtitle-reports-upload` Alex's report on Ronin, met by an upload, deletes nothing: Ronin's `.en.srt` stays on disk and the report reaches Needs you at once with "SlipStream didn't download this subtitle file, so a report doesn't delete it. Mark it bad to delete it and search for another."; Ada's Mark bad on it takes the report out of Needs you while it searches, and its nothing-found end brings it back with no second "Subtitle report needs you" entry (P-369).
+- `subtitle-reports-needs-you` a report whose search finds nothing records "English subtitles on Severance S02E03 are waiting for you" with "No subtitle was found." `GET /api/v1/counts` reads `subtitleReports.waiting` as the reports in Needs you, Home's Needs you reads that count, such as "2 subtitle reports are waiting for you", and opens the Library at `subtitles=reported`, which the Subtitles filter shows as `Reported`, and Severance's Work page lists a `Subtitles reported` row, "English subtitles on S02E03", with `Manual search`, `Upload` and `Close report`; the file's English row carries a `Reported` tag whose popover lists Sam Reyes and Noor Haddad with their problems (P-369).
+- `subtitle-reports-close` `Close report` opens "Close the report on English subtitles for S02E03?" with `Note for the 2 Members`; closing with "No English release exists yet" drops the count by one, removes the row, and gives Sam's and Noor's notifications "Your report on English subtitles for Severance S02E03 is closed" with the note; a second close answers 409 `subtitle_report_closed`, an unknown id 404 `subtitle_report_not_found` (P-369).
+- `subtitle-reports-again` Sam's report on Heat inside 7 days of its fixed close marks nothing bad: both `.en.srt` files stay, and the report reaches Needs you with "Reported again N hours after SlipStream replaced these subtitles. Check them before you search again.", N the whole hours since the fix and at least 1 (P-369).
+- `subtitle-reports-upgrade` an Import that replaces Heat's reported 1080p moves the report to the new file in the landing Write: `GET /api/v1/works/{workId}/subtitles` shows its English `report` on the new file, `stuck` for `reported_again`, and none on the old file, and the new file's Manual search folds Sam's marked-bad subtitle under Tried before as "Marked bad from Sam Reyes's report", so no search fetches it (P-369).
+- `subtitle-reports-leave` deleting Heat with its files closes its open report: Sam's notifications gain "Your report on English subtitles for Heat (1995) is closed" with "Heat (1995) isn't in the library anymore." (P-369).
 
 ## How to get to it (user POV)
 
@@ -38,6 +49,9 @@ An Admin adds a Wanted Language to a Profile, and SlipStream records a want for 
 - Phone shell: the same Work page, where a subtitle row's actions open as an action sheet and Manual search is a full sheet; Library, Filter opens as a sheet.
 - API (Admin): `PUT /api/v1/profiles/{profileId}` with `languages`, `?preview=true` for the Impact alone and `?confirmSubtitles=<n>` on the save; `POST /api/v1/works/delete` with `{"workIds":[...],"files":"delete"}` for the delete; `POST /api/v1/roots/{rootId}/scan` for a Library scan.
 - API (Admin): `/api/v1/subtitles/settings`, `/api/v1/subtitles/nodes/{nodeId}/settings`, `/api/v1/subtitles/providers` with `/order`, `/{id}` and `/{id}/key`, `/api/v1/works/{workId}/subtitles`, and `/api/v1/files/{fileId}/subtitles/...` for tracks and the manual actions. `GET /api/v1/system/health` for the Subtitles category, and `GET /api/v1/library` for the row mark.
+- Portal (Member): a movie's page, `/portal/works/movie/<key>`, holds `Report subtitles` after `Open in`; a series' page holds it in each Ready to watch episode row's `More for episode <n>`; a Ready to watch movie Request's page, `/portal/requests/<id>`, holds it beside Follow or Cancel Request. Desktop opens a dialog, phone a sheet. The notice lands in the bell's `Notifications`.
+- Admin: Home's Needs you line, the Library's Subtitles filter `Reported`, the Work page's Needs you `Subtitles reported` row, and a reported subtitle row's `Reported` tag and `Close report…` in its "…" menu.
+- API (Member): `GET /api/v1/account/subtitles/works/{contentType}/{key}` and `POST /api/v1/account/subtitles/reports` with the session cookie. API (Admin): `POST /api/v1/subtitles/reports/{reportId}/close`, `reports` and each want's `report` on `GET /api/v1/works/{workId}/subtitles`, `subtitleReport` on `GET /api/v1/library`, and `subtitleReports` on `GET /api/v1/counts`.
 - Host CLI: none.
 
 ## Driving it with fakeworld and curl
@@ -207,6 +221,65 @@ Steps:
 
   `import.json` is `{"nodeId":"<home's id>","folder":"<home's dataDir>/downloads/Amber.Signal.2020.1080p.WEB-DL.H264-FKW"}` and `confirm.json` `{"importIds":["<the Import's id>"]}`, once `GET /api/v1/imports/<id>` reads `waiting`.
 
+- **The requests Scenario.** Launch `--scenario requests` for the report steps below, in this order on one run. Heat (`9000401`) and Collateral (`9000404`) each have a 2160p and a 1080p file met by a provider's subtitle, Ronin (`9000402`) is met by a kept upload, Severance S02E03 (`9100401`) is missing English with nothing found, and Sam played Heat's 1080p on Living room Plex. Sign Sam (`1357`), Noor (`8642`) and Alex (`6420`) in with a cookie jar each, and in the browser as `{runId}-sam-desktop` and `{runId}-sam-phone`, as in [member portal](./member-portal.md). Turn Subtitle search off first, so only reports search. A Member's item key is the `items[].key` of `getMemberSubtitles`. `$HEAT` and `$SEVERANCE` are Work ids from `GET /api/v1/library`, and `$RONIN_FILE` is Ronin's file id from its `GET /api/v1/works/{workId}/subtitles`. Each `$SCRATCH/<work>.json` is a `reportSubtitles` body built with `jq -nc` as for Collateral below, `note.json` holds the close's `note`, and `delete-heat.json` holds `workIds` with `$HEAT` and `files` set to `delete`.
+
+  ```sh
+  jq -nc '{values: {"subtitles.searchOn": false}}' > "$SCRATCH/off.json"
+  $FW exec $RUN -- curl -sS -X PATCH -H 'X-Api-Key: {apiKey}' -H 'Content-Type: application/json' -d @"$SCRATCH/off.json" '{nodes.home.url}/api/v1/subtitles/settings'
+  $FW exec $RUN -- curl -sS -c {runDir}/sam.jar -H 'Content-Type: application/json' -d '{"email":"sam@example.test","pin":"1357"}' '{nodes.home.url}/api/v1/session'
+  ```
+
+- **File and fix.** As `{runId}-sam-desktop`, open Heat, press `Report subtitles`, choose `Out of sync`, add a note and press `Report`; snapshot at once, since the report closes once its search lands a subtitle. Then read History's marked-bad and report entries, and, a minute later, the disk and Sam's notifications.
+
+  ```sh
+  $FW exec $RUN --proof subtitles/subtitle-reports-file -- $PW cli -s={runId}-sam-desktop goto "{nodes.home.browserUrl}/portal/works/movie/9000401"
+  $FW exec $RUN --proof subtitles/subtitle-reports-file -- $PW cli -s={runId}-sam-desktop click 'getByRole("button", { name: "Report subtitles" })'
+  $FW exec $RUN --proof subtitles/subtitle-reports-played -- curl -sS -H 'X-Api-Key: {apiKey}' '{nodes.home.url}/api/v1/history?kinds=subtitle_marked_bad,subtitle_report'
+  $FW exec $RUN --proof subtitles/subtitle-reports-fixed -- find '{mediaDir}/movies/Heat (1995) {{tmdb-9000401}' -name '*.srt'
+  $FW exec $RUN --proof subtitles/subtitle-reports-fixed -- curl -sS -b {runDir}/sam.jar '{nodes.home.url}/api/v1/account/notifications'
+  ```
+
+- **No play, and an episode.** Alex reports Out of sync on Collateral through the API: two marked-bad entries. As `{runId}-sam-phone`, open Severance, press its episode row's `More for episode 3`, then `Report subtitles`, choose `No subtitles` and press `Report`. Noor then reports the same episode through the API, which joins Sam's.
+
+  ```sh
+  jq -nc --arg item "$COLLATERAL_ITEM" '{contentType: "movie", workKey: "9000404", itemKey: $item, language: "en", forced: false, problem: "out_of_sync"}' > "$SCRATCH/collateral.json"
+  $FW exec $RUN --proof subtitles/subtitle-reports-played -- curl -sS -b {runDir}/alex.jar -H 'Content-Type: application/json' -d @"$SCRATCH/collateral.json" '{nodes.home.url}/api/v1/account/subtitles/reports'
+  $FW exec $RUN --proof subtitles/subtitle-reports-join -- curl -sS -b {runDir}/noor.jar -H 'Content-Type: application/json' -d @"$SCRATCH/severance.json" '{nodes.home.url}/api/v1/account/subtitles/reports'
+  ```
+
+- **The limit and off.** Patch `subtitles.reportsPerDay` to 2: Sam has opened two today, so his report on Ronin answers 429, and his Ronin form shows the alert. Patch it to 0 for `reports_off`, then back to 5.
+
+  ```sh
+  $FW exec $RUN --proof subtitles/subtitle-reports-limit -- curl -sS -i -b {runDir}/sam.jar -H 'Content-Type: application/json' -d @"$SCRATCH/ronin.json" '{nodes.home.url}/api/v1/account/subtitles/reports'
+  $FW exec $RUN --proof subtitles/subtitle-reports-limit -- curl -sS -b {runDir}/sam.jar '{nodes.home.url}/api/v1/account/subtitles/works/movie/9000402'
+  ```
+
+- **An upload.** Alex reports Wrong language on Ronin: the `find` still lists Ronin's `.en.srt`, and `GET /api/v1/counts` counts it. Ada's Mark bad on it lowers `waiting` by one while its search runs, then raises it again, and History holds one "Subtitle report needs you" for Ronin.
+
+  ```sh
+  $FW exec $RUN --proof subtitles/subtitle-reports-upload -- find '{mediaDir}/movies/Ronin (1998) {{tmdb-9000402}' -name '*.srt'
+  $FW exec $RUN --proof subtitles/subtitle-reports-upload -- curl -sS -o /dev/null -w '%{{http_code}\n' -X POST -H 'X-Api-Key: {apiKey}' "{nodes.home.url}/api/v1/files/$RONIN_FILE/subtitles/en/mark-bad"
+  $FW exec $RUN --proof subtitles/subtitle-reports-needs-you -- curl -sS -H 'X-Api-Key: {apiKey}' '{nodes.home.url}/api/v1/counts'
+  ```
+
+- **Needs you and close.** As `{runId}-admin-desktop` and `{runId}-admin-phone`, open Home, follow the subtitle reports line to `{nodes.home.browserUrl}/library?subtitles=reported`, open Severance, hover the `Reported` tag, then press the Needs you row's `Close report`, type "No English release exists yet" and press `Close report`. Read Sam's and Noor's notifications, then close the same report again through the API for the 409.
+
+  ```sh
+  $FW exec $RUN --proof subtitles/subtitle-reports-needs-you -- $PW cli -s={runId}-admin-desktop goto "{nodes.home.browserUrl}/library?subtitles=reported"
+  REPORT=$($FW exec $RUN -- curl -sS -H 'X-Api-Key: {apiKey}' "{nodes.home.url}/api/v1/works/$SEVERANCE/subtitles" | jq -r '.reports[0].id')
+  $FW exec $RUN --proof subtitles/subtitle-reports-close -- curl -sS -H 'X-Api-Key: {apiKey}' -H 'Content-Type: application/json' -d @"$SCRATCH/note.json" "{nodes.home.url}/api/v1/subtitles/reports/$REPORT/close"
+  $FW exec $RUN --proof subtitles/subtitle-reports-close -- curl -sS -b {runDir}/noor.jar '{nodes.home.url}/api/v1/account/notifications'
+  ```
+
+- **Again, upgrade and leave.** Sam reports Out of sync on Heat again: nothing leaves the disk. Copy Heat's 1080p into `{nodes.home.dataDir}/downloads/Heat.1995.1080p.WEB-DL.H264-RPK/` under that name, import the folder by hand, force the file into the cell whose `deletes` names the 1080p with `POST /api/v1/imports/<id>/files/<position>` and `{"action":"force","cell":<that cell>}`, and confirm it: the report follows the new file. Then delete Heat with its files and read Sam's notifications.
+
+  ```sh
+  $FW exec $RUN -- cp '{mediaDir}/movies/Heat (1995) {{tmdb-9000401}/Heat.1995.1080p.WEB-DL.H264-FKW.mkv' '{nodes.home.dataDir}/downloads/Heat.1995.1080p.WEB-DL.H264-RPK/Heat.1995.1080p.WEB-DL.H264-RPK.mkv'
+  $FW exec $RUN --proof subtitles/subtitle-reports-upgrade -- curl -sS -H 'X-Api-Key: {apiKey}' "{nodes.home.url}/api/v1/works/$HEAT/subtitles"
+  $FW exec $RUN --proof subtitles/subtitle-reports-leave -- curl -sS -X POST -H 'X-Api-Key: {apiKey}' -H 'Content-Type: application/json' -d @"$SCRATCH/delete-heat.json" '{nodes.home.url}/api/v1/works/delete'
+  $FW exec $RUN --proof subtitles/subtitle-reports-leave -- curl -sS -b {runDir}/sam.jar '{nodes.home.url}/api/v1/account/notifications'
+  ```
+
 ## Gotchas
 
 - The Keeper wakes a second after the Write that names a file and sweeps every minute, so a survey or a removal shows a moment after the API answers. Wait for it before reading the disk.
@@ -219,3 +292,6 @@ Steps:
 - While Subtitle search is off, a row's Search and Mark bad still search that want at once, ahead of fresh imports, which wait until it is on again. Manual search and Upload work while it is off.
 - A replacement needs an Import. Copy the file into a folder under `{nodes.home.dataDir}/downloads`, which `POST /api/v1/imports` with `nodeId` and `folder` reads, then confirm it once it reads `waiting`.
 - A key check needs a Node with the Subtitles Role. Without one, `PUT .../key` answers 409 `no_subtitles_holder`.
+- A report searches at once, with Subtitle search on or off, so a report whose search passes closes within a minute: `English subtitles reported` and `reported: true` last only until then. Snapshot right after `Report`, and read the marked-bad proof from History, not the disk.
+- A Member's daily count is the reports they opened since local midnight; a join costs none and an Admin is never counted. Steps that file new reports after **The limit and off** need the setting back at 5.
+- A report on a file met by an upload or a found subtitle never deletes it. Only the Admin's Mark bad does, so `subtitle-reports-upload` needs Ada's Mark bad, not a second report.
