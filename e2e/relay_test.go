@@ -155,8 +155,9 @@ func (w *relayWorld) acceptTerms(t *testing.T) {
 }
 
 // portal walks the dialog's UI and portal steps: relay the UI and portal,
-// name it, wait until relay-fra binds it and its lookup names only
-// relay-fra, accept the CA's terms, set the Address, and wait until the
+// name it, set the Address, wait until relay-fra binds it and its lookup
+// names only relay-fra, wait as the dialog does until the order that naming
+// it started shows the CA's terms, accept them, and wait until the
 // certificate is valid.
 func (w *relayWorld) portal(t *testing.T) {
 	t.Helper()
@@ -173,6 +174,7 @@ func (w *relayWorld) portal(t *testing.T) {
 			return l.Forward == w.ui && l.Bound
 		}), nil
 	})
+	w.awaitStage(t, "pending-terms")
 	w.acceptTerms(t)
 	w.awaitStage(t, "valid")
 }
