@@ -44,7 +44,7 @@ var severanceID = works.WorkID{UUID: storage.NewUUID()}
 
 var severance = ReportFacts{
 	Work: entry.Work{ID: severanceID, Label: "Severance (2022)", Type: "shows", Nouns: entry.Nouns{
-		Work: works.Noun{One: "Series", Many: "Series"}, Levels: []works.Noun{{One: "Season", Many: "Seasons"}}, Item: works.Noun{One: "Episode", Many: "Episodes"},
+		Work: works.Noun{One: "Show", Many: "Shows"}, Levels: []works.Noun{{One: "Season", Many: "Seasons"}}, Item: works.Noun{One: "Episode", Many: "Episodes"},
 	}},
 	WorkKey: "tvdb:371980", ItemKey: "tvdb:9000", Code: "S02E03", Language: "English", Report: "1",
 }

@@ -579,11 +579,18 @@ func (l Library) contentTypes() []string {
 	return out
 }
 
+// OnesRoot and ManysRoot are the roots RootEveryContentType adds for the
+// built-in Content Types whose Works have one Item and many.
+var (
+	OnesRoot  = LibraryRoot{ContentType: "movie", Folder: "movies"}
+	ManysRoot = LibraryRoot{ContentType: "series", Folder: "series"}
+)
+
 // RootEveryContentType returns roots with a root on the Controller added
 // for each built-in Content Type they lack, so a test outside fakes need
 // name none.
 func RootEveryContentType(roots []LibraryRoot) []LibraryRoot {
-	for _, r := range []LibraryRoot{{ContentType: "movie", Folder: "movies"}, {ContentType: "series", Folder: "series"}} {
+	for _, r := range []LibraryRoot{OnesRoot, ManysRoot} {
 		if !slices.ContainsFunc(roots, func(have LibraryRoot) bool { return have.ContentType == r.ContentType }) {
 			roots = append(roots, r)
 		}

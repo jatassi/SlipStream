@@ -21,6 +21,7 @@ import (
 	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/mediaservers/mstest"
 	"github.com/jatassi/slipstream/internal/storage"
+	"github.com/jatassi/slipstream/internal/subtitles/subtitlestest"
 )
 
 // The Works Subtitled puts in the library.
@@ -45,17 +46,14 @@ func speech(seed uint64) []scenario.MediaAudio {
 func Subtitled() Option {
 	return func(s *scenario.Scenario) {
 		s.TMDB.Movies = append(s.TMDB.Movies,
-			scenario.TMDBMovie{ID: 9000401, IMDbID: "tt9000401", Title: Heat, Released: "1995-12-15", Runtime: 170 * time.Minute},
-			scenario.TMDBMovie{ID: 9000402, IMDbID: "tt9000402", Title: Ronin, Released: "1998-09-25", Runtime: 122 * time.Minute},
-			scenario.TMDBMovie{ID: 9000403, IMDbID: "tt9000403", Title: Thief, Released: "1981-03-27", Runtime: 123 * time.Minute},
+			scenario.Feature(9000401, Heat, "1995-12-15", 170*time.Minute),
+			scenario.Feature(9000402, Ronin, "1998-09-25", 122*time.Minute),
+			scenario.Feature(9000403, Thief, "1981-03-27", 123*time.Minute),
 		)
-		s.TVDB.Series = append(s.TVDB.Series, scenario.TVDBSeries{
-			ID: 9100401, Name: Severance, Status: "continuing", IMDb: "tt9100401",
-			Seasons: []scenario.TVDBSeason{{Number: 2, Episodes: []scenario.TVDBEpisode{{ID: 9140203, Number: 3, Name: "Who Is Alive?", Aired: "2025-01-31"}}}},
-		})
+		scenario.AddShow(s.TVDB, 9100401, Severance, 2, scenario.TVDBEpisode{ID: 9140203, Number: 3, Name: "Who Is Alive?", Aired: "2025-01-31"})
 		hd := scenario.MediaVideo{Width: 1920, Height: 1080, Seconds: 1, HDR: "sdr"}
 		s.Library.Folders = append(s.Library.Folders,
-			scenario.LibraryFolder{Folder: "movies", Files: []scenario.MediaFile{
+			scenario.LibraryFolder{Folder: scenario.OnesRoot.Folder, Files: []scenario.MediaFile{
 				{Path: heat2160, Video: scenario.MediaVideo{Width: 3840, Height: 2160, Seconds: 1, HDR: "sdr"}, Audio: speech(51)},
 				{Path: heat1080, Video: hd, Audio: speech(51)},
 				{Path: "Heat (1995) {tmdb-9000401}/Heat.1995.720p.WEB-DL.H264-FKW.mkv", Video: scenario.MediaVideo{Width: 1280, Height: 720, Seconds: 1, HDR: "sdr"}, Audio: []scenario.MediaAudio{{Codec: "aac", Channels: 2, Language: "eng"}}},
@@ -65,7 +63,7 @@ func Subtitled() Option {
 					Audio: []scenario.MediaAudio{{Codec: "aac", Channels: 2, Language: "eng"}}, Subtitles: []scenario.MediaSubtitle{{Language: "eng"}},
 				},
 			}},
-			scenario.LibraryFolder{Folder: "series", Files: []scenario.MediaFile{
+			scenario.LibraryFolder{Folder: scenario.ManysRoot.Folder, Files: []scenario.MediaFile{
 				{Path: "Severance [tvdbid-9100401]/Season 02/Severance - S02E03.mkv", Video: hd, Audio: speech(53)},
 			}},
 		)
@@ -74,9 +72,9 @@ func Subtitled() Option {
 			scenario.LibraryTarget{Name: "HD", Tiers: [][]scenario.QualityKey{{"webdl-1080p"}}, Cutoff: "webdl-1080p"},
 		)
 		s.Library.Profiles = append(s.Library.Profiles, scenario.LibraryProfile{
-			Name: "Films", ContentType: "movie", Default: true, Targets: []scenario.LibraryEntry{{Target: "UHD"}, {Target: "HD"}},
+			Name: "Films", ContentType: scenario.OnesRoot.ContentType, Default: true, Targets: []scenario.LibraryEntry{{Target: "UHD"}, {Target: "HD"}},
 		})
-		follows := []string{"movies/" + heat1080}
+		follows := []string{scenario.OnesRoot.Folder + "/" + heat1080}
 		s.SubtitleProviders.Catalog = append(s.SubtitleProviders.Catalog,
 			scenario.CatalogSubtitle{ID: "heat-subdl", Provider: "subdl", Work: Heat, Language: "en", Release: "Heat.1995.1080p.WEB-DL.H264-OTHER", Sources: follows},
 			scenario.CatalogSubtitle{ID: "heat-subsource", Provider: "subsource", Work: Heat, Language: "en", Release: "Heat.1995.2160p.WEB-DL.H265-OTHER", Sources: follows},
@@ -129,7 +127,7 @@ func (w *World) SubtitleLibrary(t *testing.T) Subtitles {
 		}
 	}
 	w.WantSubtitles(t, "en")
-	subs := Subtitles{Heat: w.subtitled(t, Heat, "movies"), Ronin: w.subtitled(t, Ronin, "movies"), Thief: w.subtitled(t, Thief, "movies"), Severance: w.subtitled(t, Severance, "series")}
+	subs := Subtitles{Heat: w.subtitled(t, Heat, scenario.OnesRoot.Folder), Ronin: w.subtitled(t, Ronin, scenario.OnesRoot.Folder), Thief: w.subtitled(t, Thief, scenario.OnesRoot.Folder), Severance: w.subtitled(t, Severance, scenario.ManysRoot.Folder)}
 	for _, f := range subs.Heat.Files {
 		if a := w.Keyed(t, http.MethodPost, "/api/v1/files/"+f.ID+"/subtitles/en/search", nil); a.Status != http.StatusAccepted {
 			t.Fatalf("searching %s = %d %s, want 202", f.Path, a.Status, a.Body)
@@ -306,12 +304,10 @@ func (w *World) until(t *testing.T, what string, cond func() bool) {
 func (w *World) RunSubtitleSearch(t *testing.T) {
 	t.Helper()
 	w.until(t, "Subtitle search is idle", func() bool {
-		var busy int
-		err := w.Lib().Read(t.Context(), func(ctx context.Context, r storage.Reader[storage.Library]) error {
-			return r.QueryRowContext(ctx, `SELECT
-				(SELECT count(*) FROM subtitles_want WHERE queued_at IS NOT NULL OR attempt_id IS NOT NULL OR (priority IS NOT NULL AND due_at <= ?1))
-				+ (SELECT count(*) FROM subtitles_write)
-				+ (SELECT count(*) FROM subtitles_removal WHERE next_at <= ?1)`, storage.FromTime(time.Now())).Scan(&busy)
+		var busy int64
+		err := w.Lib().Read(t.Context(), func(ctx context.Context, r storage.Reader[storage.Library]) (err error) {
+			busy, err = subtitlestest.SearchWork(ctx, r)
+			return err
 		})
 		if err != nil {
 			t.Fatal(err)
@@ -452,17 +448,13 @@ func (w *World) ReportRows(t *testing.T, f SubtitledFile) []string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var rows string
-	err = w.Lib().Read(t.Context(), func(ctx context.Context, r storage.Reader[storage.Library]) error {
-		return r.QueryRowContext(ctx, `SELECT coalesce(group_concat(row, char(10)), '') FROM (
-			SELECT rf.state || coalesce(' ' || rf.reason, '') AS row FROM subtitles_report_file rf
-			JOIN subtitles_report r ON r.id = rf.report_id WHERE rf.file_id = ? AND r.closed_at IS NULL ORDER BY r.opened_at)`, id).Scan(&rows)
+	var rows []string
+	err = w.Lib().Read(t.Context(), func(ctx context.Context, r storage.Reader[storage.Library]) (err error) {
+		rows, err = subtitlestest.OpenReportRows(ctx, r, files.ID{UUID: id})
+		return err
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if rows == "" {
-		return nil
-	}
-	return strings.Split(rows, "\n")
+	return rows
 }

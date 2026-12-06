@@ -52,6 +52,7 @@ import (
 	"github.com/jatassi/slipstream/internal/storage/storagetest"
 	"github.com/jatassi/slipstream/internal/storing"
 	"github.com/jatassi/slipstream/internal/subtitles"
+	"github.com/jatassi/slipstream/internal/subtitles/internal/db"
 	"github.com/jatassi/slipstream/internal/subtitling"
 	"github.com/jatassi/slipstream/internal/targets"
 	"github.com/jatassi/slipstream/internal/transfers"
@@ -569,13 +570,17 @@ func (w *World) Report(k subtitles.WantKey) subtitles.ReportID {
 		if err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO subtitles_report (id, item_id, work_id, language, forced, again, opened_at) VALUES (?, ?, ?, ?, ?, 0, ?)`,
-			id, subs[0].Items[0], subs[0].Work, k.Language.String(), k.Forced, storage.FromTime(time.Now())); err != nil {
+		q := db.New(tx)
+		want, err := q.GetWant(ctx, db.GetWantParams{FileID: k.File, Language: k.Language.String(), Forced: k.Forced})
+		if err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO subtitles_report_file (report_id, file_id, state, earlier_attempt)
-			SELECT ?, file_id, 'searching', attempt_id FROM subtitles_want WHERE file_id = ? AND language = ? AND forced = ?`,
-			id, k.File, k.Language.String(), k.Forced); err != nil {
+		if err := q.InsertReport(ctx, db.InsertReportParams{
+			ID: id, ItemID: subs[0].Items[0], WorkID: subs[0].Work, Language: k.Language.String(), Forced: k.Forced, OpenedAt: storage.FromTime(time.Now()),
+		}); err != nil {
+			return err
+		}
+		if err := q.InsertReportFile(ctx, db.InsertReportFileParams{ReportID: id, FileID: k.File, State: "searching", EarlierAttempt: want.AttemptID}); err != nil {
 			return err
 		}
 		return w.Subs.SearchNow(ctx, tx, []files.ID{k.File}, k.Want, subtitles.ByReport)
