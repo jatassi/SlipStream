@@ -19,6 +19,7 @@ import (
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/release"
+	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/subtitles/internal/db"
 	"github.com/jatassi/slipstream/internal/subtitling"
@@ -78,21 +79,46 @@ type Track struct {
 func (s *Subtitles) WorkSubtitles(ctx context.Context, _ identity.Admin, w works.WorkID) (WorkView, error) {
 	var out WorkView
 	err := s.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
+		rootOf := map[files.ID]roots.ID{}
 		var after files.ID
 		for {
 			subjects, err := s.cfg.Files.Subjects(ctx, r, after, s.cfg.Timings.ReconcileChunk, works.Only([]works.WorkID{w}))
-			if err != nil || len(subjects) == 0 {
+			if err != nil {
 				return err
+			}
+			if len(subjects) == 0 {
+				break
 			}
 			views, err := s.fileViews(ctx, r, subjects)
 			if err != nil {
 				return err
 			}
 			out.Files = append(out.Files, views...)
+			for _, sub := range subjects {
+				rootOf[sub.ID] = sub.Root
+			}
 			after = subjects[len(subjects)-1].ID
 		}
+		reports, held, err := s.workReports(ctx, r, w, rootOf)
+		if err != nil {
+			return err
+		}
+		out.Reports = reports
+		holding(out.Files, held)
+		return nil
 	})
 	return out, err
+}
+
+// holding points each want of fs at the open report holding it, from held.
+func holding(fs []FileView, held map[WantKey]WantReport) {
+	for _, f := range fs {
+		for i, v := range f.Wants {
+			if h, ok := held[WantKey{File: f.File, Want: Want{Language: v.Wanted.Language, Forced: v.Wanted.Forced}}]; ok {
+				f.Wants[i].Report = &h
+			}
+		}
+	}
 }
 
 func (s *Subtitles) fileViews(ctx context.Context, r storage.Reader[storage.Library], subjects []files.Subject) ([]FileView, error) {
@@ -220,9 +246,11 @@ type LibraryRow struct {
 	Reported bool
 }
 
-// LibraryRows is the row of every Work with an unmet want, in r.
+// LibraryRows is the row of every Work with an unmet want or an open
+// report in Needs you, in r.
 func (s *Subtitles) LibraryRows(ctx context.Context, r storage.Reader[storage.Library]) (map[works.WorkID]LibraryRow, error) {
-	rows, err := db.New(r).ListLibraryMarks(ctx)
+	q := db.New(r)
+	rows, err := q.ListLibraryMarks(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -233,6 +261,15 @@ func (s *Subtitles) LibraryRows(ctx context.Context, r storage.Reader[storage.Li
 			m = MarkNonePassed
 		}
 		out[row.WorkID] = LibraryRow{Mark: m}
+	}
+	reported, err := q.LibraryReported(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, w := range reported {
+		row := out[w]
+		row.Reported = true
+		out[w] = row
 	}
 	return out, nil
 }
@@ -451,6 +488,8 @@ func (e *expiring[T]) drop(id storage.UUID) {
 type manualSearch struct {
 	key   WantKey
 	tried []db.SubtitlesTried
+	// reporters names the Member whose report marked a tried row bad.
+	reporters map[identity.AccountID]string
 
 	mu       sync.Mutex
 	done     bool
@@ -496,7 +535,7 @@ func (m *manualSearch) view(ps []Provider, now time.Time) Candidates {
 			return t.CandidateKey == o.Key && (t.Provider == nil || *t.Provider == string(o.Provider))
 		}); i >= 0 {
 			t := m.tried[i]
-			c.Tried = &Tried{Outcome: TriedOutcome(t.Outcome), Match: int(deref(t.Match)), At: t.TriedAt.Time()}
+			c.Tried = &Tried{Outcome: TriedOutcome(t.Outcome), Match: int(deref(t.Match)), At: t.TriedAt.Time(), Reporter: m.reporters[t.ReporterID]}
 		}
 		out.Candidates = append(out.Candidates, c)
 	}
@@ -611,11 +650,37 @@ func (s *Subtitles) StartCandidates(ctx context.Context, _ identity.Admin, k Wan
 	if err != nil {
 		return storage.UUID{}, err
 	}
-	id, now := storage.NewUUID(), s.cfg.Clock()
 	m := &manualSearch{key: k, tried: a.tried}
+	if m.reporters, err = s.reporters(ctx, a.tried); err != nil {
+		return storage.UUID{}, err
+	}
+	id, now := storage.NewUUID(), s.cfg.Clock()
 	s.held.searches.put(id, m, now, now.Add(s.cfg.Timings.CandidatesHold))
 	go s.searchFor(context.WithoutCancel(ctx), a, m)
 	return id, nil
+}
+
+// reporters is the name of each Member whose report marked one of tried
+// bad.
+func (s *Subtitles) reporters(ctx context.Context, tried []db.SubtitlesTried) (map[identity.AccountID]string, error) {
+	var ids []identity.AccountID
+	for _, t := range tried {
+		if !t.ReporterID.IsZero() {
+			ids = append(ids, t.ReporterID)
+		}
+	}
+	out := make(map[identity.AccountID]string, len(ids))
+	err := s.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
+		cs, err := identity.Contacts(ctx, r, ids)
+		if err != nil {
+			return err
+		}
+		for id, c := range cs {
+			out[id] = c.Name
+		}
+		return nil
+	})
+	return out, err
 }
 
 func (s *Subtitles) searchFor(ctx context.Context, a *attempt, m *manualSearch) {
