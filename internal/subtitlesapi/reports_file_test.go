@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -453,11 +454,8 @@ func word(b bool) string {
 func TestAReportThatOpensStuckReadsOneClock(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w, o := serve(t)
-		var ticks time.Duration
-		w.Clock = func() time.Time {
-			ticks += time.Microsecond
-			return time.Now().Add(ticks)
-		}
+		var ticks atomic.Int64
+		w.Clock = func() time.Time { return time.Now().Add(time.Duration(ticks.Add(1)) * time.Microsecond) }
 		w.Restart()
 		p := w.Profile("Films", subtitlestest.Wanted(t, "en", false, targets.Allow, targets.Always))
 		m := media.Record{Video: media.Video{Width: 1920, Height: 1080}, Audio: []media.Audio{{Codec: "eac3", Channels: 6, Language: "fr"}}}
