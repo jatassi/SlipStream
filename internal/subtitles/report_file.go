@@ -351,25 +351,21 @@ func (f filing) filed(ctx context.Context, id ReportID, rows []db.InsertReportFi
 			return err
 		}
 	}
-	facts.ReportFacts, err = f.s.reportFacts(ctx, f.tx, f.work.ID, f.ask, id)
+	r, err := f.q.GetReport(ctx, id)
 	if err != nil {
 		return err
 	}
+	about, err := f.rw.about(ctx, r)
+	if err != nil {
+		return err
+	}
+	facts.ReportFacts = about.facts(r)
 	facts.By, facts.Problem, facts.Note = entry.Actor{Name: f.by.DisplayName}, f.ask.Problem, f.ask.Note
 	if err := reportRow.Record(ctx, f.tx, f.s.cfg.History, facts); err != nil {
 		return err
 	}
 	f.rw.opened(id)
 	return nil
-}
-
-// reportFacts is what every entry of report id on ask's Item and language
-// tells.
-func (s *Subtitles) reportFacts(ctx context.Context, r storage.Reader[storage.Library], work works.WorkID, ask ReportAsk, id ReportID) (ReportFacts, error) {
-	w, err := entry.WorkIn(ctx, r, s.cfg.Works, work)
-	return ReportFacts{
-		Work: w, WorkKey: string(ask.Work), ItemKey: string(ask.Item), Language: ask.Want.Language.Name(), Forced: ask.Want.Forced, Report: id.String(),
-	}, err
 }
 
 // playable is one Playable Item of a Work and its files that want some

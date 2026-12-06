@@ -8,11 +8,13 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
 
 	"github.com/jatassi/slipstream/fakes/scenario"
+	"github.com/jatassi/slipstream/internal/history/entry"
 	"github.com/jatassi/slipstream/internal/requests/requeststest"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/subtitles"
@@ -37,6 +39,41 @@ func eventually(t *testing.T, w *requeststest.World, what string, cond func() bo
 		w.Advance(time.Second)
 	}
 	t.Fatalf("after ten minutes %s still doesn't hold", what)
+}
+
+// words is the words of History's entries of kind, newest first.
+func words(t *testing.T, w *requeststest.World, kind entry.Kind) []string {
+	t.Helper()
+	page := requeststest.Decode[struct {
+		Entries []struct {
+			Kind  entry.Kind `json:"kind"`
+			Words string     `json:"words"`
+		} `json:"entries"`
+	}](t, w.Keyed(t, http.MethodGet, "/api/v1/history", nil), http.StatusOK)
+	var out []string
+	for _, e := range page.Entries {
+		if e.Kind == kind {
+			out = append(out, e.Words)
+		}
+	}
+	return out
+}
+
+// namesEpisode checks that History holds entries of each kind and that
+// each names the episode by code.
+func namesEpisode(t *testing.T, w *requeststest.World, code string, kinds ...entry.Kind) {
+	t.Helper()
+	for _, kind := range kinds {
+		got := words(t, w, kind)
+		if len(got) == 0 {
+			t.Errorf("History holds no %s entry", kind)
+		}
+		for _, g := range got {
+			if !strings.Contains(g, code) {
+				t.Errorf("History's %s entry reads %q, want it to name %s", kind, g, code)
+			}
+		}
+	}
 }
 
 func rowsBecome(t *testing.T, w *requeststest.World, f requeststest.SubtitledFile, want ...string) {
@@ -273,6 +310,7 @@ func TestTheAdminClosesAReport(t *testing.T) {
 			reportAs(t, w, p, subs.Severance, "missing")
 		}
 		w.RunSubtitleSearch(t)
+		namesEpisode(t, w, "S02E03", subtitles.SubtitleReport, subtitles.SubtitleReportNeedsYou)
 		var id storage.UUID
 		libraryRow(t, w, `SELECT id FROM subtitles_report WHERE closed_at IS NULL`, nil, &id)
 		const note = "No English release exists yet"
