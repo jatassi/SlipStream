@@ -124,6 +124,13 @@ func TestAConversionWaitsForAPlexTranscodeThenLands(t *testing.T) {
 	if made.PlacedBy != "converted" || made.MadeFrom == nil || made.MadeFrom.Name != filepath.Base(placed) || made.Media.Video.Codec != "h264" || made.Media.Video.Height != 720 {
 		t.Fatalf("the made file is %+v, want placed by converted from %s, H.264 at 720p", made, filepath.Base(placed))
 	}
+	worldtest.Until(t, "the disk queue moves the made file to its name", func() (bool, error) {
+		var moving struct {
+			Files int `json:"files"`
+		}
+		decode(t, "countMoving", a.Admin("home", http.MethodGet, "/api/v1/renames/moving?workId="+work.ID, ""), &moving)
+		return moving.Files == 0, nil
+	})
 	if _, err := os.Stat(filepath.Join(m.MediaDir, "movies", filepath.FromSlash(orchardTo))); err != nil {
 		t.Fatalf("the made file isn't in the movies root: %v", err)
 	}
