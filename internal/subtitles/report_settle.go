@@ -270,8 +270,8 @@ func (rw *reportTx) done(ctx context.Context) error {
 }
 
 // conclude closes r as left when its Work leaves or no row is left, and
-// as fixed when every row is fixed. It records
-// that it needs you the first time a row is stuck, and answers its stage.
+// as fixed when every row is fixed. It records that it needs you the
+// first time a row is stuck, and answers its stage.
 func (rw *reportTx) conclude(ctx context.Context, r db.SubtitlesReport, rows []fileRow) (Stage, error) {
 	if !r.ClosedAt.IsZero() {
 		return StageClosed, nil
