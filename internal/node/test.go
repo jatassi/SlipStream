@@ -10,10 +10,12 @@ import (
 	"github.com/jatassi/slipstream/internal/downloadclients"
 	"github.com/jatassi/slipstream/internal/grabs"
 	"github.com/jatassi/slipstream/internal/handover"
+	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/imports"
 	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/link"
 	"github.com/jatassi/slipstream/internal/live"
+	"github.com/jatassi/slipstream/internal/mediaservers"
 	"github.com/jatassi/slipstream/internal/moves"
 	"github.com/jatassi/slipstream/internal/node/internal/logs"
 	"github.com/jatassi/slipstream/internal/requests"
@@ -24,6 +26,7 @@ import (
 	"github.com/jatassi/slipstream/internal/tasks"
 	"github.com/jatassi/slipstream/internal/transfers"
 	"github.com/jatassi/slipstream/internal/updates"
+	"github.com/jatassi/slipstream/internal/works"
 )
 
 // Test is what the simulation tier adds to a Node: test-only Roles, such
@@ -82,6 +85,9 @@ type Test struct {
 	// BeforeRequestsPass runs before each Requests pass's read on the
 	// Controller. An error fails that pass, as a failed read would.
 	BeforeRequestsPass func() error
+	// OpenIn stands in for the Media Servers' Open in on the Controller,
+	// in the Work a Member reads and the email Ready to watch sends.
+	OpenIn func(ctx context.Context, who identity.AccountID, w works.WorkID) ([]mediaservers.OpenIn, error)
 	// Today stands in for the Node's clock where it decides which Items
 	// are out and which years a search names, for a synctest bubble, whose
 	// time starts in 2000.

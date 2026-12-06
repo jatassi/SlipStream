@@ -3,12 +3,14 @@ package requestsapi_test
 import (
 	"fmt"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
 
+	"github.com/jatassi/slipstream/internal/mediaservers"
 	"github.com/jatassi/slipstream/internal/requests/requeststest"
 )
 
@@ -144,6 +146,61 @@ func TestMemberEmail(t *testing.T) {
 		}
 		if n := box.Sessions(); n != 1 {
 			t.Errorf("the mail server had %d sessions open at once, want 1", n)
+		}
+	})
+}
+
+// Sam requests The Quiet Orchard and Lin follows it, each watching on a
+// server of their own. Once it is ready to watch, each one's email opens
+// it on their server, and the Work each reads names that link.
+func TestReadyToWatchOpensInEachReadersServer(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := requeststest.New(t, quiet)
+		box := w.ServeMail(t)
+		ada, sam, lin := w.Admin(t, "Ada Okafor"), w.Member(t, "Sam Reed", nil), w.Member(t, "Lin Park", nil)
+		one, _ := w.Types(t, ada)
+		readyWait(t, w, ada, 0)
+		links := map[string]mediaservers.OpenIn{
+			sam.Email: {Label: "Jellyfin", Name: "Den", URL: "https://den.example.test/web/#/details?id=orchard"},
+			lin.Email: {Label: "Plex", Name: "Attic", URL: "https://app.plex.tv/desktop#!/server/attic/details?key=orchard"},
+		}
+		w.OpenIn(sam, links[sam.Email])
+		w.OpenIn(lin, links[lin.Email])
+
+		id := memberAsks(t, w, sam, one, "The Quiet Orchard")
+		w.FollowAs(t, lin, id)
+		approveAsMade(t, w, ada, id)
+		w.Until(t, "The Quiet Orchard is ready to watch", 3*time.Minute, func() bool {
+			return requeststest.Decode[staged](t, w.Call(t, ada, http.MethodGet, "/api/v1/requests/"+id, nil), http.StatusOK).AvailableAt != nil
+		})
+		w.Settled(t)
+
+		heard := map[string]bool{}
+		for _, l := range box.Letters() {
+			if !strings.Contains(l.Subject, "ready to watch") {
+				continue
+			}
+			heard[l.To] = true
+			if want := links[l.To]; !strings.Contains(l.Text, "Open in "+want.Label) || !strings.Contains(l.Text, want.URL) {
+				t.Errorf("the email to %s doesn't open it in %s at %s:\n%s", l.To, want.Label, want.URL, l.Text)
+			}
+		}
+		if len(heard) != 2 {
+			t.Errorf("ready to watch was emailed to %v, want Sam and Lin", heard)
+		}
+		key := w.Key(t, one, "The Quiet Orchard")
+		for _, p := range []requeststest.Person{sam, lin} {
+			read := requeststest.Decode[struct {
+				OpenIn []struct {
+					Server string `json:"server"`
+					App    string `json:"app"`
+					URL    string `json:"url"`
+				} `json:"openIn"`
+			}](t, w.Call(t, p, http.MethodGet, "/api/v1/account/works/"+one.ID+"/"+url.PathEscape(key), nil), http.StatusOK)
+			want := links[p.Email]
+			if len(read.OpenIn) != 1 || read.OpenIn[0].Server != want.Name || read.OpenIn[0].App != want.Label || read.OpenIn[0].URL != want.URL {
+				t.Errorf("%s reads Open in %+v, want one %s link to %s on %s", p.Name, read.OpenIn, want.Label, want.URL, want.Name)
+			}
 		}
 	})
 }

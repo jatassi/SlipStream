@@ -7,6 +7,7 @@ import (
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
+	"encoding/pem"
 	"fmt"
 	"log/slog"
 	"math/big"
@@ -106,6 +107,15 @@ func (p *Pebble) Roots() *x509.CertPool {
 		pool.AddCert(p.ca.GetRootCert(i).Cert)
 	}
 	return pool
+}
+
+// RootsPEM is the PEM of the roots that issue.
+func (p *Pebble) RootsPEM() []byte {
+	var out []byte
+	for i := range p.ca.GetNumberOfRootCerts() {
+		out = append(out, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: p.ca.GetRootCert(i).Cert.Raw})...)
+	}
+	return out
 }
 
 // SetRenewalInfo is the ARI window Pebble answers for the certificate

@@ -14,7 +14,7 @@ The Controller runs each Scheduled task on its cadence and records every run wit
 - `tasks-cadence` the row's `Runs every: Daily in the Maintenance window` opens the cadence; 2 days reads `Every 2 days in the Maintenance window` on the row and the detail page, a cadence outside 1 to 7 days answers 422 with `Between 1 day and 7 days.`, and `Reset to default` brings back daily (P-229).
 - `tasks-schedule` the `Schedule` section edits the `Maintenance window` with the Controller's zone beside it, `Overdue tasks`, `Runs kept per task`, and under `Details` the jitter, the header delay and the Partial rule; a window of 01:00 to 03:00 moves Housekeeping's next run to 1:00 AM (P-229).
 - `tasks-library-scan` on `home`, Library scan sits under `Store`, `Daily in the Maintenance window`, about `Lists the files in every library root and records what changed. A file in a new folder is added to the movie or series it clearly matches, or waits in Pending imports.` `/tasks/library-scan` lists one unit per root by its words, such as `Series library root on home`. A new root's scan reads the trigger `Root ready` and `1 root`, Scan now and Mark them gone read `Run now`, a stopped scan reads `Skipped` and `1 of 1 root skipped`, and a cancelled one `Cancelled` and `0 of 1 root`. Run now over the API answers 202 `{runId}`, and a second while it is open 409 `task_running`; the run ends `Succeeded` with a unit per root. Its cadence is the one Settings > Library scan shows, so 2 days there reads `Every 2 days in the Maintenance window` here (P-025, P-230).
-- `tasks-housekeeping` a Housekeeping run lists its units in order: `Run history`, `Join Codes`, `Sessions`, `Indexer queries and sessions`, `Media Server history`, `History`, `Finished Grabs`, `Finished Imports`, `Import records`, `Local database on home`, `Local database on seedbox`, `Library database`.
+- `tasks-housekeeping` a Housekeeping run lists its units in order: `Run history`, `Join Codes`, `Sessions`, `Indexer queries and sessions`, `Media Server history`, `History`, `Finished Grabs`, `Finished Imports`, `Finished Conversions`, `Import records`, `Subtitle tries`, `Audio scans`, `Finished Moves`, `Local database on home`, `Local database on seedbox`, `Library database`.
 - `tasks-certificate-renewal` on `remote-relay`, `Certificate renewal` sits under `Reach`, `Every 12 h`; before the name's records name only relay-fra a run reads `Skipped until the name's DNS records name only the Relay Node.`
 
 ## How to get to it (user POV)
@@ -58,12 +58,12 @@ Steps:
 
   ```sh
   $FW fault clear $RUN slow-link
-  $FW exec $RUN -- $PW cli -s={runId}-admin-desktop run-code 'async page => { await page.getByRole("table", { name: "Controller" }).getByText("12 steps").waitFor({ timeout: 30000 }); }'
+  $FW exec $RUN -- $PW cli -s={runId}-admin-desktop run-code 'async page => { await page.getByRole("table", { name: "Controller" }).getByText("16 steps").waitFor({ timeout: 30000 }); }'
   $FW exec $RUN --proof tasks/tasks-run-now -- $PW cli -s={runId}-admin-desktop screenshot --filename={runDir}/proof/tasks/tasks-run-now/succeeded.png
   $FW sse list $RUN --as admin --event tasks.progress
   ```
 
-- **Open the detail page.** Choose `Housekeeping`. The `Runs` list's first run reads `Succeeded`, `12 steps` and `Run now`, and expanding it lists the twelve units in order. On a library with nothing past Keep history for, `Finished Grabs`, `Finished Imports` and `Import records` each read `Nothing was old enough to delete.`
+- **Open the detail page.** Choose `Housekeeping`. The `Runs` list's first run reads `Succeeded`, `16 steps` and `Run now`, and expanding it lists the sixteen units in order. On a library with nothing past Keep history for, `Finished Grabs`, `Finished Imports` and `Import records` each read `Nothing was old enough to delete.`
 
   ```sh
   $FW exec $RUN -- $PW cli -s={runId}-admin-desktop click 'getByRole("link", { name: "Housekeeping", exact: true })'
