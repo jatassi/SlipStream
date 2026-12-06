@@ -64,6 +64,7 @@ const subtitleValues: {
 const subtitleWords: { readonly [value: string]: string } = {
   missing: "Subtitles missing",
   "none-passed": "None matched the timing",
+  reported: "Reported",
 };
 
 /** The Works with no library root, as the root filter names them. */
@@ -112,7 +113,10 @@ const coreGroups: readonly FilterGroup[] = [
     kind: "values",
     key: "subtitles",
     label: "Subtitles",
-    valuesOf: (work) => (work.subtitles === null ? [] : subtitleValues[work.subtitles]),
+    valuesOf: (work) => [
+      ...(work.subtitles === null ? [] : subtitleValues[work.subtitles]),
+      ...(work.subtitleReport ? ["reported"] : []),
+    ],
     labelOf: (value) => subtitleWords[value] ?? value,
     order: Object.keys(subtitleWords),
   },

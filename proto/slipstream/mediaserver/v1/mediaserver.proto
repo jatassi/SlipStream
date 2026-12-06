@@ -77,6 +77,9 @@ message Session {
   // versions its player can choose instead: Plex the ratingKey, Jellyfin
   // and Emby each MediaSource's item.
   repeated string item_keys = 19;
+  // user_id is the server's id of the user who plays: Plex the plex.tv
+  // account id as decimal text, Jellyfin and Emby UserId.
+  string user_id = 20;
 }
 
 // Streams is a play's decision per stream, in the words of the lists in

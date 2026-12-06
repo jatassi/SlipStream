@@ -31,20 +31,27 @@ type Config struct {
 	Queue searches.Queue
 	// History records Works added and Works deleted.
 	History entry.Recorder
-	// Subtitles marks each row whose Work wants a subtitle nothing meets.
+	// Subtitles marks each row whose Work wants a subtitle nothing meets
+	// or has a subtitle report in Needs you.
 	Subtitles Subtitles
 }
 
-// Subtitles is the mark of every Work with an unmet subtitle want.
+// Subtitles is how each Work's subtitles read in the list, and hears of
+// the Works a delete removes, in its Write before their rows go.
 type Subtitles interface {
-	LibraryRows(ctx context.Context, r storage.Reader[storage.Library]) (map[works.WorkID]subtitles.LibraryMark, error)
+	LibraryRows(ctx context.Context, r storage.Reader[storage.Library]) (map[works.WorkID]subtitles.LibraryRow, error)
+	WorksLeaving(ctx context.Context, tx *storage.Tx[storage.Library], ws []works.WorkID) error
 }
 
 // NoMarks is the Subtitles of a library nothing subtitles.
 type NoMarks struct{}
 
-func (NoMarks) LibraryRows(context.Context, storage.Reader[storage.Library]) (map[works.WorkID]subtitles.LibraryMark, error) {
+func (NoMarks) LibraryRows(context.Context, storage.Reader[storage.Library]) (map[works.WorkID]subtitles.LibraryRow, error) {
 	return nil, nil
+}
+
+func (NoMarks) WorksLeaving(context.Context, *storage.Tx[storage.Library], []works.WorkID) error {
+	return nil
 }
 
 // Leaver hears of the Works a Leave files delete removes, inside the

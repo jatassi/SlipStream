@@ -3,7 +3,7 @@ import { page, userEvent } from "vitest/browser";
 
 import { homeId } from "../test/nodes";
 import { renderApp } from "../test/render-app";
-import { readyLead, subdl } from "../test/subtitles";
+import { readyLead, subdl, subtitleSettings } from "../test/subtitles";
 import { type SubtitlesWorld, subtitlesWorld } from "../test/subtitles-world";
 
 const path = "/settings/subtitles";
@@ -98,6 +98,47 @@ test("a setting saves on its own, and Reset to default sends null", async () => 
   await expect
     .element(search.getByRole("button", { name: "Reset to default" }))
     .not.toBeInTheDocument();
+});
+
+const reportSettings = [
+  ["subtitles.reportsPerDay", "Subtitle reports per Member each day", "subtitles.triesPerSearch"],
+  [
+    "subtitles.reportAgain",
+    "Send a report straight to you when it comes within this long of new subtitles",
+    "subtitles.longestGap",
+  ],
+  [
+    "subtitles.reportGap",
+    "While a Member's report is open, search for its subtitle at least every",
+    "subtitles.longestGap",
+  ],
+] as const;
+
+test("the report limit shows in its own tray, and Report again and the report gap under its Details", async () => {
+  const settings = subtitleSettings();
+  openSection({
+    settings: [
+      ...settings,
+      ...settings.flatMap((field) =>
+        reportSettings.flatMap(([key, label, like]) =>
+          field.key === like ? [{ ...field, key, label }] : [],
+        ),
+      ),
+    ],
+  });
+  const reports = page.getByRole("region", { name: "Subtitle reports" });
+  const [limit, again, gap] = reportSettings.map(([, label]) =>
+    reports.getByRole("textbox", { name: label }),
+  );
+  if (limit === undefined || again === undefined || gap === undefined) {
+    throw new Error("three report settings");
+  }
+  await expect.element(limit).toBeVisible();
+  await expect.element(again).not.toBeInTheDocument();
+  await expect.element(gap).not.toBeInTheDocument();
+  await userEvent.click(reports.getByRole("button", { name: "Details" }));
+  await expect.element(again).toBeVisible();
+  await expect.element(gap).toBeVisible();
 });
 
 function searchFields() {

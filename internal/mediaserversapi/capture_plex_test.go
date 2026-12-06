@@ -3,6 +3,7 @@ package mediaserversapi_test
 import (
 	"encoding/json"
 	"maps"
+	"strconv"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -10,6 +11,7 @@ import (
 
 	fakeplex "github.com/jatassi/slipstream/fakes/plex"
 	fakeplextv "github.com/jatassi/slipstream/fakes/plextv"
+	"github.com/jatassi/slipstream/fakes/scenario"
 	"github.com/jatassi/slipstream/internal/mediaserverlink/link"
 	"github.com/jatassi/slipstream/internal/storage"
 )
@@ -78,11 +80,21 @@ func (c plexCaptured) stop(t *testing.T, p fakeplex.Played) {
 
 func (c plexCaptured) plays(t *testing.T) []string {
 	t.Helper()
+	return c.w.Plays(t, c.server(t))
+}
+
+func (c plexCaptured) userIDs(t *testing.T) []string {
+	t.Helper()
+	return c.w.UserIDs(t, c.server(t))
+}
+
+func (c plexCaptured) server(t *testing.T) link.ServerID {
+	t.Helper()
 	u, err := storage.ParseUUID(c.id)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return c.w.Plays(t, link.ServerID{UUID: u})
+	return link.ServerID{UUID: u}
 }
 
 // TestPlexRecordsWhatItReports plays Clip once per row and reads the last
@@ -149,6 +161,10 @@ func TestPlexRecordsWhatItReports(t *testing.T) {
 				got := c.plays(t)
 				if len(got) == 0 || got[len(got)-1] != want {
 					t.Errorf("the play history is %q, want it to end %q", got, want)
+				}
+				ids, ada := c.userIDs(t), strconv.FormatInt(scenario.PlexAccountID("ada"), 10)
+				if len(ids) == 0 || ids[len(ids)-1] != ada {
+					t.Errorf("the plays' user ids are %q, want the last ada's plex.tv id %s", ids, ada)
 				}
 			})
 		})

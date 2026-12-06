@@ -45,6 +45,7 @@ const open = openOrchard;
 
 const everyState = {
   work: {
+    reports: [],
     files: [
       uhdSubtitles([
         timed,
@@ -121,7 +122,7 @@ test("each file shows a row per Wanted Language with its state and one sentence 
 });
 
 test("a timed subtitle's Details name it and give its Timing sync numbers", async () => {
-  open({ work: { files: [uhdSubtitles([timed])] } });
+  open({ work: { reports: [], files: [uhdSubtitles([timed])] } });
   const row = subtitleRow("English");
   await userEvent.click(row.getByRole("button", { name: "Details" }));
   for (const fact of [
@@ -145,6 +146,7 @@ test("a timed subtitle's Details name it and give its Timing sync numbers", asyn
 test("the file's Details list its embedded tracks and the subtitle files beside it", async () => {
   open({
     work: {
+      reports: [],
       files: [
         uhdSubtitles([embedded("en", 0), met("de", { name: "de.srt" })], {
           embedded: [
@@ -185,19 +187,21 @@ test("the file's Details list its embedded tracks and the subtitle files beside 
 });
 
 test("Don't count this track stops an embedded track from counting, and the want then reads missing", async () => {
-  const world = open({ work: { files: [uhdSubtitles([embedded("en", 0)])] } });
+  const world = open({ work: { reports: [], files: [uhdSubtitles([embedded("en", 0)])] } });
   await userEvent.click(
     subtitleRow("English").getByRole("button", { name: "More for English subtitles" }),
   );
   await userEvent.click(page.getByRole("menuitem", { name: "Don't count this track" }));
   await expect.poll(() => world.calls).toEqual(["ignore 0"]);
 
-  world.change({ files: [uhdSubtitles([missing("en", "never_searched")])] });
+  world.change({ reports: [], files: [uhdSubtitles([missing("en", "never_searched")])] });
   await expect.element(subtitleRow("English").getByText(/next Subtitle search/u)).toBeVisible();
 });
 
 test("Search starts a search for the subtitle and says so in a toast", async () => {
-  const world = open({ work: { files: [uhdSubtitles([missing("en", "never_searched")])] } });
+  const world = open({
+    work: { reports: [], files: [uhdSubtitles([missing("en", "never_searched")])] },
+  });
   await userEvent.click(subtitleRow("English").getByRole("button", { name: "Search" }));
   await expect.element(notifications().getByText(/English subtitle/u)).toBeVisible();
   expect(world.calls).toEqual(["search"]);
@@ -205,7 +209,7 @@ test("Search starts a search for the subtitle and says so in a toast", async () 
 
 test("on phone a subtitle row's actions are all in its More menu", async () => {
   await asPhone();
-  open({ work: { files: [uhdSubtitles([met("en")])] } });
+  open({ work: { reports: [], files: [uhdSubtitles([met("en")])] } });
   await userEvent.click(
     subtitleRow("English").getByRole("button", { name: "More for English subtitles" }),
   );
@@ -227,6 +231,7 @@ test("a series folds its files per season with the first season missing a subtit
   const [first, second, third] = scannedFiles.files.map(({ id }) => id);
   openOrchard({
     work: {
+      reports: [],
       files: [
         episode(first ?? "", 1, 1, [met("en")]),
         episode(second ?? "", 2, 1, [missing("en", "nothing_found")]),

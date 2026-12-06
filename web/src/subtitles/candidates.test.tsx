@@ -68,7 +68,12 @@ test("on phone a long release tried before fits the sheet with its Pick in view"
         candidate("failed", {
           release,
           reasons: ["made_by_person"],
-          tried: { outcome: "failed_timing", match: 24, at: new Date().toISOString() },
+          tried: {
+            outcome: "failed_timing",
+            match: 24,
+            at: new Date().toISOString(),
+            reporter: null,
+          },
         }),
       ],
     }),
@@ -100,7 +105,12 @@ test("the Tried before list is as wide as the Candidates list", async () => {
         candidate("fresh", { release: "The.Quiet.Orchard.2021.2160p.WEB-DL-GRP" }),
         candidate("tried", {
           release: "Orchard.2021",
-          tried: { outcome: "failed_timing", match: 24, at: new Date().toISOString() },
+          tried: {
+            outcome: "failed_timing",
+            match: 24,
+            at: new Date().toISOString(),
+            reporter: null,
+          },
         }),
       ],
     }),

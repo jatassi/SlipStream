@@ -215,7 +215,7 @@ func (m *mapDrain) build(ctx context.Context, node role.NodeID, d due, slots int
 		}
 		if err != nil {
 			m.s.cfg.Log.WarnContext(ctx, "An audio scan call failed", "file", d.row.FileID, "node", node, "error", err)
-			m.record(ctx, func(q *db.Queries) error { return q.MapDueAgain(ctx, d.row.FileID) })
+			m.record(ctx, func(_ *storage.Tx[storage.Library], q *db.Queries) error { return q.MapDueAgain(ctx, d.row.FileID) })
 			return
 		}
 		switch a.State {
@@ -232,8 +232,8 @@ func (m *mapDrain) build(ctx context.Context, node role.NodeID, d due, slots int
 	}
 }
 
-func (m *mapDrain) record(ctx context.Context, fn func(q *db.Queries) error) {
-	err := m.s.cfg.Library.Write(ctx, func(_ context.Context, tx *storage.Tx[storage.Library]) error { return fn(db.New(tx)) })
+func (m *mapDrain) record(ctx context.Context, fn func(tx *storage.Tx[storage.Library], q *db.Queries) error) {
+	err := m.s.cfg.Library.Write(ctx, func(_ context.Context, tx *storage.Tx[storage.Library]) error { return fn(tx, db.New(tx)) })
 	if err != nil && ctx.Err() == nil {
 		m.s.cfg.Log.WarnContext(ctx, "An audio scan's result wasn't recorded", "error", err)
 	}
@@ -244,7 +244,7 @@ func (m *mapDrain) built(ctx context.Context, node role.NodeID, row db.Subtitles
 	if err != nil {
 		panic(fmt.Sprintf("subtitles: a map identity doesn't encode: %v", err))
 	}
-	m.record(ctx, func(q *db.Queries) error {
+	m.record(ctx, func(_ *storage.Tx[storage.Library], q *db.Queries) error {
 		err := q.MapBuilt(ctx, db.MapBuiltParams{
 			NodeID: node, Stream: new(int64(a.Stream)), Identity: id, Version: new(int64(speech.FormatVersion)), Frames: new(int64(a.Frames)),
 			Density: &a.Density, BuiltAt: storage.FromTime(m.s.cfg.Clock()), FileID: row.FileID,
@@ -273,7 +273,7 @@ func (m *mapDrain) failed(ctx context.Context, node role.NodeID, row db.Subtitle
 		m.resting[node] = now.Add(m.s.cfg.Timings.NodeRetry)
 		m.mu.Unlock()
 		time.AfterFunc(m.s.cfg.Timings.NodeRetry, m.wake)
-		m.record(ctx, func(q *db.Queries) error {
+		m.record(ctx, func(_ *storage.Tx[storage.Library], q *db.Queries) error {
 			if err := q.MapDueAgain(ctx, row.FileID); err != nil {
 				return err
 			}
@@ -285,8 +285,16 @@ func (m *mapDrain) failed(ctx context.Context, node role.NodeID, row db.Subtitle
 	if a.Fault == storing.DecodeFailed {
 		next = storage.FromTime(now.Add(m.backoff(int(row.MapTries))))
 	}
-	m.record(ctx, func(q *db.Queries) error {
-		return q.MapFailed(ctx, db.MapFailedParams{Fault: new(faultNames[a.Fault]), Words: some(a.Words), NodeID: node, NextAt: next, FileID: row.FileID})
+	m.record(ctx, func(tx *storage.Tx[storage.Library], q *db.Queries) error {
+		err := q.MapFailed(ctx, db.MapFailedParams{Fault: new(faultNames[a.Fault]), Words: some(a.Words), NodeID: node, NextAt: next, FileID: row.FileID})
+		if err != nil {
+			return err
+		}
+		rw := m.s.reportsIn(ctx, tx)
+		if err := rw.mapFailed(ctx, row.FileID); err != nil {
+			return err
+		}
+		return rw.done(ctx)
 	})
 }
 

@@ -5,6 +5,7 @@ import (
 	"iter"
 	"regexp"
 	"slices"
+	"strconv"
 	"time"
 )
 
@@ -227,6 +228,15 @@ func AddEpisode(c *TVDB, id int64, e TVDBEpisode) {
 			last.Episodes = append(last.Episodes, e)
 		}
 	}
+}
+
+// AddShow appends to c a continuing listed series with IMDb id tt<id>,
+// its one season numbered season holding episodes.
+func AddShow(c *TVDB, id int64, name string, season int, episodes ...TVDBEpisode) {
+	c.Series = append(c.Series, TVDBSeries{
+		ID: id, Name: name, Status: "continuing", IMDb: "tt" + strconv.FormatInt(id, 10),
+		Seasons: []TVDBSeason{{Number: season, Episodes: episodes}},
+	})
 }
 
 // block is one generated block placed in the id blocks after the ones

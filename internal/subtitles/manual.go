@@ -19,6 +19,7 @@ import (
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/release"
+	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/subtitles/internal/db"
 	"github.com/jatassi/slipstream/internal/subtitling"
@@ -28,7 +29,11 @@ import (
 
 // WorkView is every library file of one Work and what each want of it
 // reads as, from one snapshot.
-type WorkView struct{ Files []FileView }
+type WorkView struct {
+	Files []FileView
+	// Reports is the Work's open subtitle reports.
+	Reports []ReportView
+}
 
 // FileView is one library file's subtitles. Season and Episodes are set
 // for an episode file with Aired numbers.
@@ -42,11 +47,13 @@ type FileView struct {
 	Companions []Extra
 }
 
-// WantView is one want in Profile order, its State and its last search.
+// WantView is one want in Profile order, its State, its last search and
+// the open report holding it, nil when none.
 type WantView struct {
 	Wanted targets.WantedLanguage
 	State  State
 	Last   *LastSearch
+	Report *WantReport
 }
 
 // LastSearch is what the want's last search found.
@@ -72,21 +79,46 @@ type Track struct {
 func (s *Subtitles) WorkSubtitles(ctx context.Context, _ identity.Admin, w works.WorkID) (WorkView, error) {
 	var out WorkView
 	err := s.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
+		rootOf := map[files.ID]roots.ID{}
 		var after files.ID
 		for {
 			subjects, err := s.cfg.Files.Subjects(ctx, r, after, s.cfg.Timings.ReconcileChunk, works.Only([]works.WorkID{w}))
-			if err != nil || len(subjects) == 0 {
+			if err != nil {
 				return err
+			}
+			if len(subjects) == 0 {
+				break
 			}
 			views, err := s.fileViews(ctx, r, subjects)
 			if err != nil {
 				return err
 			}
 			out.Files = append(out.Files, views...)
+			for _, sub := range subjects {
+				rootOf[sub.ID] = sub.Root
+			}
 			after = subjects[len(subjects)-1].ID
 		}
+		reports, held, err := s.workReports(ctx, r, w, rootOf)
+		if err != nil {
+			return err
+		}
+		out.Reports = reports
+		holding(out.Files, held)
+		return nil
 	})
 	return out, err
+}
+
+// holding points each want of fs at the open report holding it, from held.
+func holding(fs []FileView, held map[WantKey]WantReport) {
+	for _, f := range fs {
+		for i, v := range f.Wants {
+			if h, ok := held[WantKey{File: f.File, Want: Want{Language: v.Wanted.Language, Forced: v.Wanted.Forced}}]; ok {
+				f.Wants[i].Report = &h
+			}
+		}
+	}
 }
 
 func (s *Subtitles) fileViews(ctx context.Context, r storage.Reader[storage.Library], subjects []files.Subject) ([]FileView, error) {
@@ -207,18 +239,37 @@ const (
 	MarkNonePassed
 )
 
-// LibraryRows is the mark of every Work with an unmet want, in r.
-func (s *Subtitles) LibraryRows(ctx context.Context, r storage.Reader[storage.Library]) (map[works.WorkID]LibraryMark, error) {
-	rows, err := db.New(r).ListLibraryMarks(ctx)
+// LibraryRow is how a Work's subtitles read in the Library list.
+type LibraryRow struct {
+	Mark LibraryMark
+	// Reported is whether an open report on the Work is in Needs you.
+	Reported bool
+}
+
+// LibraryRows is the row of every Work with an unmet want or an open
+// report in Needs you, in r.
+func (s *Subtitles) LibraryRows(ctx context.Context, r storage.Reader[storage.Library]) (map[works.WorkID]LibraryRow, error) {
+	q := db.New(r)
+	rows, err := q.ListLibraryMarks(ctx)
 	if err != nil {
 		return nil, err
 	}
-	out := make(map[works.WorkID]LibraryMark, len(rows))
+	out := make(map[works.WorkID]LibraryRow, len(rows))
 	for _, row := range rows {
-		out[row.WorkID] = MarkMissing
+		m := MarkMissing
 		if row.NonePassed != 0 {
-			out[row.WorkID] = MarkNonePassed
+			m = MarkNonePassed
 		}
+		out[row.WorkID] = LibraryRow{Mark: m}
+	}
+	reported, err := q.LibraryReported(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, w := range reported {
+		row := out[w]
+		row.Reported = true
+		out[w] = row
 	}
 	return out, nil
 }
@@ -255,7 +306,11 @@ func (s *Subtitles) IgnoreTrack(ctx context.Context, _ identity.Admin, f files.I
 		if err != nil {
 			return err
 		}
-		return s.reconcileIn(ctx, tx, []files.ID{f})
+		rw := s.reportsIn(ctx, tx)
+		if err := s.reconcileIn(ctx, tx, rw, []files.ID{f}); err != nil {
+			return err
+		}
+		return rw.done(ctx)
 	})
 	if err != nil {
 		return err
@@ -305,6 +360,9 @@ type Tried struct {
 	Outcome TriedOutcome
 	Match   int
 	At      time.Time
+	// Reporter names the Member whose report marked it bad, "" for a
+	// search's try or an Admin's mark.
+	Reporter string
 }
 
 // TriedOutcome is how a try ended, a subtitles_tried outcome.
@@ -430,6 +488,8 @@ func (e *expiring[T]) drop(id storage.UUID) {
 type manualSearch struct {
 	key   WantKey
 	tried []db.SubtitlesTried
+	// reporters names the Member whose report marked a tried row bad.
+	reporters map[identity.AccountID]string
 
 	mu       sync.Mutex
 	done     bool
@@ -475,7 +535,7 @@ func (m *manualSearch) view(ps []Provider, now time.Time) Candidates {
 			return t.CandidateKey == o.Key && (t.Provider == nil || *t.Provider == string(o.Provider))
 		}); i >= 0 {
 			t := m.tried[i]
-			c.Tried = &Tried{Outcome: TriedOutcome(t.Outcome), Match: int(deref(t.Match)), At: t.TriedAt.Time()}
+			c.Tried = &Tried{Outcome: TriedOutcome(t.Outcome), Match: int(deref(t.Match)), At: t.TriedAt.Time(), Reporter: m.reporters[t.ReporterID]}
 		}
 		out.Candidates = append(out.Candidates, c)
 	}
@@ -590,11 +650,37 @@ func (s *Subtitles) StartCandidates(ctx context.Context, _ identity.Admin, k Wan
 	if err != nil {
 		return storage.UUID{}, err
 	}
-	id, now := storage.NewUUID(), s.cfg.Clock()
 	m := &manualSearch{key: k, tried: a.tried}
+	if m.reporters, err = s.reporters(ctx, a.tried); err != nil {
+		return storage.UUID{}, err
+	}
+	id, now := storage.NewUUID(), s.cfg.Clock()
 	s.held.searches.put(id, m, now, now.Add(s.cfg.Timings.CandidatesHold))
 	go s.searchFor(context.WithoutCancel(ctx), a, m)
 	return id, nil
+}
+
+// reporters is the name of each Member whose report marked one of tried
+// bad.
+func (s *Subtitles) reporters(ctx context.Context, tried []db.SubtitlesTried) (map[identity.AccountID]string, error) {
+	var ids []identity.AccountID
+	for _, t := range tried {
+		if !t.ReporterID.IsZero() {
+			ids = append(ids, t.ReporterID)
+		}
+	}
+	out := make(map[identity.AccountID]string, len(ids))
+	err := s.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
+		cs, err := identity.Contacts(ctx, r, ids)
+		if err != nil {
+			return err
+		}
+		for id, c := range cs {
+			out[id] = c.Name
+		}
+		return nil
+	})
+	return out, err
 }
 
 func (s *Subtitles) searchFor(ctx context.Context, a *attempt, m *manualSearch) {
@@ -872,7 +958,7 @@ func (s *Subtitles) MarkBadNow(ctx context.Context, by identity.Admin, k WantKey
 		if work, err = s.workOf(ctx, tx, k.File); err != nil {
 			return err
 		}
-		return s.MarkBad(ctx, tx, []files.ID{k.File}, k.Want, actorOf(by))
+		return s.MarkBad(ctx, tx, []files.ID{k.File}, k.Want, AdminMarker(actorOf(by)))
 	})
 	if err != nil {
 		return err

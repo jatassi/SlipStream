@@ -6,10 +6,11 @@ import { type FailedGrab, isFailed, trackStage } from "../grabs/stages";
 import { PendingLink } from "../imports/pending-link";
 import { useSetUpRelay } from "../relay/setup/use-set-up-relay";
 import { useCounts } from "../shell/counts";
+import { reportsWaitingWords } from "../subtitles/report-words";
 import { Icon } from "../ui/icon";
 import { Callout } from "../ui/callout";
+// oxlint-disable-next-line import/max-dependencies -- Needs you draws failure cards, Signal rows, waiting Callouts, a Relay Node outage, pending imports, Requests and subtitle reports
 import { List, ListRow } from "../ui/list";
-// oxlint-disable-next-line import/max-dependencies -- Needs you draws failure cards, Signal rows, waiting Callouts, a Relay Node outage, pending imports and Requests
 import { Section } from "../ui/section";
 import { SignalRow } from "../ui/signal-row";
 import { stageLabel } from "../ui/stage-track";
@@ -90,6 +91,30 @@ function RequestLines() {
   );
 }
 
+/** The line to the subtitle reports in Needs you: one opens its Work, more open the Library at Reported. */
+function ReportsLine() {
+  const reports = useCounts()?.subtitleReports;
+  if (reports === undefined || reports.waiting === 0) {
+    return null;
+  }
+  const { waiting, work } = reports;
+  return (
+    <List label="Subtitle reports">
+      <ListRow
+        title={reportsWaitingWords(waiting)}
+        trailing={arrow}
+        render={
+          work === null ? (
+            <Link to="/library" search={{ subtitles: "reported" }} preload={false} />
+          ) : (
+            <Link to="/works/$workId" params={{ workId: work }} preload={false} />
+          )
+        }
+      />
+    </List>
+  );
+}
+
 const failedOf = (needs: readonly HomeNeed[]) =>
   needs.flatMap(({ grab, work, wait }) =>
     wait === null && isFailed(grab) ? [{ grab, work: work.label }] : [],
@@ -135,11 +160,22 @@ function RelayOutage({ relay }: { relay: HomeRelayOutage }) {
   );
 }
 
+/** What waits for the Admin on other pages: pending imports, Requests and subtitle reports. */
+function useAsides(): number {
+  const counts = useCounts();
+  return counts === undefined
+    ? 0
+    : counts.pendingImports +
+        counts.pendingRequests +
+        counts.delayedRequests +
+        counts.subtitleReports.waiting;
+}
+
 /**
  * What only the Admin can resolve: a Relay Node outage, failed Grabs, Grabs that wait on the
  * Admin in their Work page's words, Moves that failed or wait long to
  * switch, then the pending imports row, the Pending and Delayed Requests
- * lines and the row to changes from TRaSH Guides waiting for review. It is left out while nothing needs the Admin.
+ * lines, the subtitle reports line and the row to changes from TRaSH Guides waiting for review. It is left out while nothing needs the Admin.
  */
 export function NeedsYou({
   needsYou,
@@ -150,9 +186,7 @@ export function NeedsYou({
   relay: HomeSummary["relay"];
   types: WorksContentType[];
 }) {
-  const counts = useCounts();
-  const asides =
-    (counts?.pendingImports ?? 0) + (counts?.pendingRequests ?? 0) + (counts?.delayedRequests ?? 0);
+  const asides = useAsides();
   const { rows, moves, failed, waiting, trash } = needsYou;
   const outages = relay === null ? 0 : 1;
   if (rows.length + moves.length + outages + asides === 0 && trash === null) {
@@ -179,6 +213,7 @@ export function NeedsYou({
         <MoveNeeds needs={moves} />
         <PendingLink preload={false} />
         <RequestLines />
+        <ReportsLine />
         <TrashLine trash={trash} />
         {total > rows.length + moves.length + outages && (
           <Link to="/activity" preload={false} className={seeAllLink}>

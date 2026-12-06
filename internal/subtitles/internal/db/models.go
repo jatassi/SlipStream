@@ -6,6 +6,7 @@ package db
 
 import (
 	"github.com/jatassi/slipstream/internal/files"
+	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/secret"
@@ -84,6 +85,39 @@ type SubtitlesRemoval struct {
 	NextAt storage.Time
 }
 
+type SubtitlesReport struct {
+	ID         ReportID
+	ItemID     works.ItemID
+	WorkID     works.WorkID
+	Language   string
+	Forced     bool
+	Again      bool
+	OpenedAt   storage.Time
+	NeedsYouAt storage.Time
+	ClosedAt   storage.Time
+	Closed     *string
+	ClosedBy   identity.AccountID
+	Note       *string
+}
+
+type SubtitlesReportFile struct {
+	ReportID       ReportID
+	FileID         files.ID
+	State          string
+	Reason         *string
+	ReplacedAt     storage.Time
+	EarlierAttempt storage.UUID
+}
+
+type SubtitlesReportMember struct {
+	ReportID  ReportID
+	AccountID identity.AccountID
+	Problem   string
+	Note      *string
+	FiledAt   storage.Time
+	Opened    bool
+}
+
 type SubtitlesSetting struct {
 	ID                       Singleton
 	SearchOn                 *bool
@@ -96,6 +130,8 @@ type SubtitlesSetting struct {
 	SyncMaxOffsetSeconds     *int64
 	SyncFramerates           *string
 	ProviderWarnAfterSeconds *int64
+	ReportsPerDay            *int64
+	ReportAgainSeconds       *int64
 }
 
 type SubtitlesSidecar struct {
@@ -144,6 +180,7 @@ type SubtitlesTried struct {
 	Match        *int64
 	Outcome      string
 	TriedAt      storage.Time
+	ReporterID   identity.AccountID
 }
 
 type SubtitlesWant struct {

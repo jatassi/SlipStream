@@ -24,6 +24,8 @@ import type {
   SubtitlesAttempt,
   SubtitlesAttempting,
   SubtitlesCandidates,
+  SubtitlesMemberSubtitleItem,
+  SubtitlesMemberSubtitles,
   SubtitlesNodeSettings,
   SubtitlesProvider,
   SubtitlesProviderList,
@@ -31,6 +33,39 @@ import type {
   SubtitlesSubtitleSettings,
   SubtitlesWorkSubtitles,
 } from "../../model";
+
+export const getReportSubtitlesResponseMock = (
+  overrideResponse: Partial<Extract<SubtitlesMemberSubtitleItem, object>> = {},
+): SubtitlesMemberSubtitleItem => ({
+  key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  languages: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      forced: faker.datatype.boolean(),
+      language: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      reported: faker.datatype.boolean(),
+    }),
+  ),
+  ...overrideResponse,
+});
+
+export const getGetMemberSubtitlesResponseMock = (
+  overrideResponse: Partial<Extract<SubtitlesMemberSubtitles, object>> = {},
+): SubtitlesMemberSubtitles => ({
+  items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    key: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    languages: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+      () => ({
+        forced: faker.datatype.boolean(),
+        language: faker.string.alpha({ length: { min: 10, max: 20 } }),
+        reported: faker.datatype.boolean(),
+      }),
+    ),
+  })),
+  left: faker.helpers.arrayElement([faker.number.int(), null]),
+  off: faker.datatype.boolean(),
+  resets: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
+  ...overrideResponse,
+});
 
 export const getGetSubtitleAttemptResponseMock = (
   overrideResponse: Partial<Extract<SubtitlesAttempt, object>> = {},
@@ -110,6 +145,10 @@ export const getGetSubtitleCandidatesResponseMock = (
             "wrong_episode",
             "too_large",
           ] as const),
+          reporter: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
         },
         null,
       ]),
@@ -3125,6 +3164,17 @@ export const getGetWorkSubtitlesResponseMock = (
           },
           null,
         ]),
+        report: faker.helpers.arrayElement([
+          {
+            id: faker.string.uuid(),
+            reason: faker.helpers.arrayElement([
+              faker.helpers.arrayElement(["reported_again", "has_subtitle", "not_wanted"] as const),
+              null,
+            ]),
+            state: faker.helpers.arrayElement(["searching", "fixed", "stuck"] as const),
+          },
+          null,
+        ]),
         state: {
           kind: faker.helpers.arrayElement(["not_needed", "embedded", "met", "missing"] as const),
           missing: faker.helpers.arrayElement([
@@ -3197,8 +3247,97 @@ export const getGetWorkSubtitlesResponseMock = (
       }),
     ),
   })),
+  reports: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+    () => ({
+      code: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      files: faker.number.int({ min: 1 }),
+      forced: faker.datatype.boolean(),
+      id: faker.string.uuid(),
+      itemKey: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      language: faker.string.alpha({ length: { min: 10, max: 20 } }),
+      reason: faker.helpers.arrayElement([
+        faker.helpers.arrayElement(["reported_again", "has_subtitle", "not_wanted"] as const),
+        null,
+      ]),
+      replacedAfterSeconds: faker.helpers.arrayElement([faker.number.int(), null]),
+      reporters: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => ({
+          at: faker.date.past().toISOString().slice(0, 19) + "Z",
+          name: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
+          note: faker.helpers.arrayElement([
+            faker.string.alpha({ length: { min: 10, max: 20 } }),
+            null,
+          ]),
+          opened: faker.datatype.boolean(),
+          problem: faker.helpers.arrayElement([
+            "out_of_sync",
+            "wrong_language",
+            "wrong_item",
+            "bad_text",
+            "missing",
+          ] as const),
+        }),
+      ),
+      servers: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
+        () => faker.string.alpha({ length: { min: 10, max: 20 } }),
+      ),
+      stage: faker.helpers.arrayElement(["searching", "needs_you"] as const),
+      stuckFile: faker.helpers.arrayElement([faker.string.uuid(), null]),
+    }),
+  ),
   ...overrideResponse,
 });
+
+export const getReportSubtitlesMockHandler = (
+  overrideResponse?:
+    | SubtitlesMemberSubtitleItem
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<SubtitlesMemberSubtitleItem> | SubtitlesMemberSubtitleItem),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/api/v1/account/subtitles/reports",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getReportSubtitlesResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getGetMemberSubtitlesMockHandler = (
+  overrideResponse?:
+    | SubtitlesMemberSubtitles
+    | ((
+        info: Parameters<Parameters<typeof http.get>[1]>[0],
+      ) => Promise<SubtitlesMemberSubtitles> | SubtitlesMemberSubtitles),
+  options?: RequestHandlerOptions,
+) => {
+  return http.get(
+    "*/api/v1/account/subtitles/works/:contentType/:key",
+    async (info: Parameters<Parameters<typeof http.get>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getGetMemberSubtitlesResponseMock(),
+        { status: 200 },
+      );
+    },
+    options,
+  );
+};
 
 export const getGetSubtitleAttemptMockHandler = (
   overrideResponse?:
@@ -3583,6 +3722,25 @@ export const getSetSubtitleProviderKeyMockHandler = (
   );
 };
 
+export const getCloseSubtitleReportMockHandler = (
+  overrideResponse?:
+    | void
+    | ((info: Parameters<Parameters<typeof http.post>[1]>[0]) => Promise<void> | void),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/api/v1/subtitles/reports/:reportId/close",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      if (typeof overrideResponse === "function") {
+        await overrideResponse(info);
+      }
+
+      return new HttpResponse(null, { status: 204 });
+    },
+    options,
+  );
+};
+
 export const getGetSubtitleSettingsMockHandler = (
   overrideResponse?:
     | SubtitlesSubtitleSettings
@@ -3655,6 +3813,8 @@ export const getGetWorkSubtitlesMockHandler = (
   );
 };
 export const getSubtitlesMock = () => [
+  getReportSubtitlesMockHandler(),
+  getGetMemberSubtitlesMockHandler(),
   getGetSubtitleAttemptMockHandler(),
   getCountSubtitleTrackMockHandler(),
   getIgnoreSubtitleTrackMockHandler(),
@@ -3672,6 +3832,7 @@ export const getSubtitlesMock = () => [
   getUpdateSubtitleProviderMockHandler(),
   getDeleteSubtitleProviderKeyMockHandler(),
   getSetSubtitleProviderKeyMockHandler(),
+  getCloseSubtitleReportMockHandler(),
   getGetSubtitleSettingsMockHandler(),
   getUpdateSubtitleSettingsMockHandler(),
   getGetWorkSubtitlesMockHandler(),

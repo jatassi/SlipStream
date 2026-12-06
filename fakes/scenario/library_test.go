@@ -29,7 +29,7 @@ func TestValidateChecksTheLibrary(t *testing.T) {
 		Formats: []LibraryFormat{{Name: "LQ", Group: "^LQ$"}, {Name: "lq", Group: "^lq$"}},
 		Profiles: []LibraryProfile{
 			{Name: "Standard", ContentType: "music", Targets: []LibraryEntry{{Target: "1080p"}, {Target: "4k"}}, Default: true},
-			{Name: "Standard", ContentType: "music", Default: true},
+			{Name: "Standard", ContentType: "music", ScanDefault: true},
 			{Name: "Starter", ContentType: "music", Targets: []LibraryEntry{{Target: "1080p"}}, Cuts: []string{"standard", "superfan"}},
 			{Name: "Made", ContentType: "music", Targets: []LibraryEntry{
 				{Target: "small", From: "1080p"}, {Target: "1080p", Grace: time.Hour}, {Target: "scored", From: "1080p"}, {Target: "mobile", From: "1080p", Grace: time.Minute},

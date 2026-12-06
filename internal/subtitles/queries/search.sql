@@ -15,10 +15,11 @@ WHERE file_id = sqlc.arg(file_id) AND language = sqlc.arg(language) AND forced =
 SELECT * FROM subtitles_want WHERE file_id = sqlc.arg(file_id) AND language = sqlc.arg(language) AND forced = sqlc.arg(forced);
 
 -- name: Searched :execrows
--- An attempt's end, off the queue, under the attempt's own lease.
+-- An attempt's end, off the queue, under the attempt's own lease. settle
+-- passes report for a held want, NULL otherwise.
 UPDATE subtitles_want SET last_searched_at = sqlc.arg(now), last_found = sqlc.arg(found), best_match = sqlc.narg(best_match),
     last_result = sqlc.arg(result), gap_seconds = sqlc.arg(gap_seconds), due_at = sqlc.narg(due_at),
-    queued_at = NULL, queue_rank = NULL, queue_order = NULL, priority = NULL
+    queued_at = NULL, queue_rank = NULL, queue_order = NULL, priority = sqlc.narg(priority)
 WHERE file_id = sqlc.arg(file_id) AND language = sqlc.arg(language) AND forced = sqlc.arg(forced) AND attempt_id = sqlc.arg(attempt_id);
 
 -- name: Unqueue :exec
@@ -48,9 +49,12 @@ WHERE rowid IN (
 
 -- name: SearchNow :execrows
 -- The want searches ahead of the schedule, at rank, with its gap reset.
-UPDATE subtitles_want SET priority = sqlc.arg(priority), due_at = sqlc.arg(now), gap_seconds = sqlc.arg(gap_seconds),
+-- An Admin's search never lowers a report's priority.
+UPDATE subtitles_want SET priority = CASE WHEN priority = 'report' THEN 'report' ELSE sqlc.arg(priority) END,
+    due_at = sqlc.arg(now), gap_seconds = sqlc.arg(gap_seconds),
     queued_at = CASE WHEN (SELECT f.map_state FROM subtitles_file f WHERE f.file_id = subtitles_want.file_id) = 'built' THEN sqlc.arg(now) END,
-    queue_rank = CASE WHEN (SELECT f.map_state FROM subtitles_file f WHERE f.file_id = subtitles_want.file_id) = 'built' THEN sqlc.arg(rank) END,
+    queue_rank = CASE WHEN (SELECT f.map_state FROM subtitles_file f WHERE f.file_id = subtitles_want.file_id) = 'built'
+        THEN CASE WHEN priority = 'report' THEN 0 ELSE sqlc.arg(rank) END END,
     queue_order = sqlc.arg(now)
 WHERE subtitles_want.file_id = sqlc.arg(file_id) AND subtitles_want.language = sqlc.arg(language) AND subtitles_want.forced = sqlc.arg(forced);
 

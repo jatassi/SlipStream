@@ -56,15 +56,8 @@ func (l *Library) Delete(ctx context.Context, by identity.Admin, ws []works.Work
 		if c, err = l.cull(ctx, tx, present, d.Files); err != nil {
 			return nil, err
 		}
-		switch {
-		case d.Files == DeleteFiles:
-			if err := l.cfg.Files.DoomIn(ctx, tx, c.removed); err != nil {
-				return nil, err
-			}
-		case d.Files == LeaveFiles && l.cfg.Leaver != nil:
-			if err := l.cfg.Leaver.Leave(ctx, tx, c.removed); err != nil {
-				return nil, err
-			}
+		if err := l.leave(ctx, tx, c.removed, d.Files); err != nil {
+			return nil, err
 		}
 		if err := l.cfg.Moves.CancelOf(ctx, tx, c.removed); err != nil {
 			return nil, err
@@ -84,6 +77,21 @@ func (l *Library) Delete(ctx context.Context, by identity.Admin, ws []works.Work
 		l.cfg.Files.Poke()
 	}
 	return c.plan, c.outcomes(ids), nil
+}
+
+// leave tells subtitles that ws go, then dooms their files or tells the
+// Leaver of the ones left on disk.
+func (l *Library) leave(ctx context.Context, tx *storage.Tx[storage.Library], ws []works.WorkID, choice FilesChoice) error {
+	if err := l.cfg.Subtitles.WorksLeaving(ctx, tx, ws); err != nil {
+		return err
+	}
+	switch {
+	case choice == DeleteFiles:
+		return l.cfg.Files.DoomIn(ctx, tx, ws)
+	case choice == LeaveFiles && l.cfg.Leaver != nil:
+		return l.cfg.Leaver.Leave(ctx, tx, ws)
+	}
+	return nil
 }
 
 func (l *Library) previewDelete(ctx context.Context, ids []works.WorkID, choice FilesChoice) (DeletePlan, []Outcome, error) {

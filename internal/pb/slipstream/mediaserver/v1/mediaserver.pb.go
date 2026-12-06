@@ -329,7 +329,10 @@ type Session struct {
 	// item_keys are the server's items that hold the played file and the
 	// versions its player can choose instead: Plex the ratingKey, Jellyfin
 	// and Emby each MediaSource's item.
-	ItemKeys      []string `protobuf:"bytes,19,rep,name=item_keys,json=itemKeys,proto3" json:"item_keys,omitempty"`
+	ItemKeys []string `protobuf:"bytes,19,rep,name=item_keys,json=itemKeys,proto3" json:"item_keys,omitempty"`
+	// user_id is the server's id of the user who plays: Plex the plex.tv
+	// account id as decimal text, Jellyfin and Emby UserId.
+	UserId        string `protobuf:"bytes,20,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -481,6 +484,13 @@ func (x *Session) GetItemKeys() []string {
 		return x.ItemKeys
 	}
 	return nil
+}
+
+func (x *Session) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
 }
 
 // Streams is a play's decision per stream, in the words of the lists in
@@ -4107,7 +4117,7 @@ const file_slipstream_mediaserver_v1_mediaserver_proto_rawDesc = "" +
 	"responding\x18\x02 \x01(\bR\n" +
 	"responding\x12>\n" +
 	"\bsessions\x18\x03 \x03(\v2\".slipstream.mediaserver.v1.SessionR\bsessions\x12 \n" +
-	"\vtranscoding\x18\x04 \x01(\bR\vtranscoding\"\xad\x05\n" +
+	"\vtranscoding\x18\x04 \x01(\bR\vtranscoding\"\xc6\x05\n" +
 	"\aSession\x12\x17\n" +
 	"\aplay_id\x18\x01 \x01(\fR\x06playId\x12\x1f\n" +
 	"\vsession_key\x18\x02 \x01(\tR\n" +
@@ -4131,7 +4141,8 @@ const file_slipstream_mediaserver_v1_mediaserver_proto_rawDesc = "" +
 	"\vaudio_track\x18\x11 \x01(\v2 .slipstream.mediaserver.v1.TrackR\n" +
 	"audioTrack\x12G\n" +
 	"\x0esubtitle_track\x18\x12 \x01(\v2 .slipstream.mediaserver.v1.TrackR\rsubtitleTrack\x12\x1b\n" +
-	"\titem_keys\x18\x13 \x03(\tR\bitemKeysJ\x04\b\a\x10\bJ\x04\b\x0e\x10\x0fR\bdecisionR\bitem_key\"\x80\x01\n" +
+	"\titem_keys\x18\x13 \x03(\tR\bitemKeys\x12\x17\n" +
+	"\auser_id\x18\x14 \x01(\tR\x06userIdJ\x04\b\a\x10\bJ\x04\b\x0e\x10\x0fR\bdecisionR\bitem_key\"\x80\x01\n" +
 	"\aStreams\x12\x14\n" +
 	"\x05video\x18\x01 \x01(\tR\x05video\x12\x14\n" +
 	"\x05audio\x18\x02 \x01(\tR\x05audio\x12\x1c\n" +

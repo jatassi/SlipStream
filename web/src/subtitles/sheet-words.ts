@@ -33,9 +33,11 @@ const triedLines: {
   too_large: () => "It's larger than 5 MB.",
 };
 
-/** A candidate's earlier try for this file, as Tried before lists it. */
-export const triedWords = ({ outcome, at }: SubtitlesTried, clock: Clock): string =>
-  triedLines[outcome](at, clock);
+/** A candidate's earlier try for this file, as Tried before lists it, naming the Member whose report marked it bad. */
+export const triedWords = ({ outcome, at, reporter }: SubtitlesTried, clock: Clock): string =>
+  outcome === "marked_bad" && reporter !== null
+    ? `Marked bad from ${reporter}'s report ${whenWords(at, "ago", clock)}.`
+    : triedLines[outcome](at, clock);
 
 export const matchWords = (match: number) => `Timing match ${match}%`;
 

@@ -22,6 +22,10 @@ const (
 	SubtitlesMissing     entry.Kind = "subtitles_missing"
 	SubtitleTimingFailed entry.Kind = "subtitle_timing_failed"
 	SubtitleProviderOut  entry.Kind = "subtitle_provider_out"
+
+	SubtitleReport         entry.Kind = "subtitle_report"
+	SubtitleReportNeedsYou entry.Kind = "subtitle_report_needs_you"
+	SubtitleReportResolved entry.Kind = "subtitle_report_resolved"
 )
 
 // SidecarFacts is what a Subtitles added, replaced or removed entry tells:
@@ -151,7 +155,7 @@ var (
 // Entries is the rows Subtitles records. Its Sidecar writes and its
 // searches add them.
 func Entries() []entry.Entry {
-	return []entry.Entry{addedRow, replacedRow, removedRow, markedBadRow, missingRow, timingFailedRow, providerOutRow}
+	return []entry.Entry{addedRow, replacedRow, removedRow, markedBadRow, missingRow, timingFailedRow, providerOutRow, reportRow, reportNeedsYouRow, reportResolvedRow}
 }
 
 // subtitle is the searched subtitle in words: "English subtitle", "forced

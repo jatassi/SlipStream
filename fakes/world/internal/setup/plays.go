@@ -48,7 +48,7 @@ func Plays(ctx context.Context, c *http.Client, s scenario.Scenario, ready []nod
 	if err != nil {
 		return err
 	}
-	works, err := playedWorks(ctx, c, s, controller, claims.APIKey, session, mediaDir)
+	works, err := worksOf(ctx, c, controller, claims.APIKey, session, mediaDir, playedFiles(s))
 	if err != nil {
 		return err
 	}
@@ -79,7 +79,7 @@ func AwaitPlayedFiles(ctx context.Context, c *http.Client, s scenario.Scenario, 
 		return err
 	}
 	defer func() { _ = nodeapi.SignOut(context.WithoutCancel(ctx), c, controller, session) }()
-	_, err = playedWorks(ctx, c, s, controller, claims.APIKey, session, mediaDir)
+	_, err = worksOf(ctx, c, controller, claims.APIKey, session, mediaDir, playedFiles(s))
 	return err
 }
 
@@ -89,10 +89,9 @@ func rooted(s scenario.Scenario, file string) bool {
 	return slices.ContainsFunc(s.Library.Roots, func(r scenario.LibraryRoot) bool { return r.Folder == folder })
 }
 
-// playedWorks waits until every rooted file a play names is a Work's file,
-// and returns each such file's Work id.
-func playedWorks(ctx context.Context, c *http.Client, s scenario.Scenario, controller, apiKey string, session *http.Cookie, mediaDir string) (map[string]string, error) {
-	files := playedFiles(s)
+// worksOf waits until each of files, as folder/path, is a Work's file,
+// and returns each library file's Work id.
+func worksOf(ctx context.Context, c *http.Client, controller, apiKey string, session *http.Cookie, mediaDir string, files []string) (map[string]string, error) {
 	roots, err := nodeapi.ListRoots(ctx, c, controller, apiKey)
 	if err != nil {
 		return nil, err
@@ -117,7 +116,7 @@ func playedWorks(ctx context.Context, c *http.Client, s scenario.Scenario, contr
 		return !slices.ContainsFunc(files, func(f string) bool { _, ok := out[f]; return !ok }), nil
 	})
 	if err != nil {
-		return nil, fmt.Errorf("wait for the played files' Works: %w", err)
+		return nil, fmt.Errorf("wait for the Works of %v: %w", files, err)
 	}
 	return out, nil
 }

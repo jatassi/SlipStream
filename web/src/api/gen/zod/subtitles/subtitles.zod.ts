@@ -4,6 +4,9 @@ import {
   SubtitlesAttempt,
   SubtitlesAttempting,
   SubtitlesCandidates,
+  SubtitlesCloseSubtitleReportBody,
+  SubtitlesMemberSubtitleItem,
+  SubtitlesMemberSubtitles,
   SubtitlesNodeSettings,
   SubtitlesProvider,
   SubtitlesProviderChange,
@@ -11,11 +14,33 @@ import {
   SubtitlesProviderList,
   SubtitlesProviderOrder,
   SubtitlesStarted,
+  SubtitlesSubtitleReportBody,
   SubtitlesSubtitleSettings,
   SubtitlesUpload,
   SubtitlesValuesBody,
   SubtitlesWorkSubtitles,
 } from "../slipStream.schemas.zod.ts";
+
+/**
+ * @summary Report a wanted subtitle of one Item, or join the open report on it
+ */
+export const ReportSubtitlesBody = SubtitlesSubtitleReportBody;
+
+export const ReportSubtitlesResponse = SubtitlesMemberSubtitleItem;
+
+/**
+ * @summary Get the subtitles of a Work's Playable Items as you may report them, and your reports left today
+ */
+export const getMemberSubtitlesPathContentTypeMax = 64;
+
+export const getMemberSubtitlesPathKeyMax = 200;
+
+export const GetMemberSubtitlesParams = zod.object({
+  contentType: zod.string().max(getMemberSubtitlesPathContentTypeMax),
+  key: zod.string().max(getMemberSubtitlesPathKeyMax),
+});
+
+export const GetMemberSubtitlesResponse = SubtitlesMemberSubtitles;
 
 /**
  * @summary Get a subtitle download's or upload's step, and its outcome once finished
@@ -188,6 +213,17 @@ export const SetSubtitleProviderKeyParams = zod.object({
 export const SetSubtitleProviderKeyBody = SubtitlesProviderKey;
 
 export const SetSubtitleProviderKeyResponse = SubtitlesProvider;
+
+/**
+ * @summary Close an open subtitle report with a note its Members read
+ */
+export const CloseSubtitleReportParams = zod.object({
+  reportId: zod.uuid(),
+});
+
+export const CloseSubtitleReportBody = SubtitlesCloseSubtitleReportBody;
+
+export const CloseSubtitleReportResponse = zod.void();
 
 /**
  * @summary Get the Subtitles settings, the section's lead and the Profiles with Wanted Languages

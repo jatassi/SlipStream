@@ -158,7 +158,7 @@ func sessionOf(p play, seen time.Time) *msv1.Session {
 	x := p.session
 	return &msv1.Session{
 		PlayId: p.id.Bytes(), SessionKey: x.Key, ServerPath: x.Version.Path.String(), ItemKeys: x.Version.Items,
-		PlayerKey: x.PlayerKey, Player: x.Player, Platform: x.Platform, Product: x.Product, User: x.User,
+		PlayerKey: x.PlayerKey, Player: x.Player, Platform: x.Platform, Product: x.Product, User: x.User, UserId: x.UserID,
 		Streams: streamsOf(x.Streams), Hardware: x.Hardware, Reasons: x.Reasons, Received: receivedOf(x.Received),
 		AudioTrack: trackOf(x.Audio), SubtitleTrack: trackOf(x.Subtitle),
 		StartedUnixMs: p.started.UnixMilli(), SeenUnixMs: seen.UnixMilli(),

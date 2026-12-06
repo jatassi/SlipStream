@@ -80,28 +80,13 @@ func (gr *Grabs) judgingOf(ctx context.Context, r storage.Reader[file], tree wor
 	today, unaired := gr.cfg.Today(), map[works.ItemID]string{}
 	for _, it := range tree.Items {
 		if !timings[it.ID].ReleasedBy(today) {
-			unaired[it.ID] = cmp.Or(itemCode(nouns, it), it.Label)
+			unaired[it.ID] = cmp.Or(works.CodeOf(nouns, it), it.Label)
 		}
 	}
 	return judging{
 		scope: scope, unaired: unaired, tried: tried, expect: expect, names: gr.cfg.Names[typ], cuts: known.For(typ),
 		scoring: all.Only(targets.ScoredIn(goals)), runtime: runtimes,
 	}, nil
-}
-
-// itemCode is the code the Work page leads it with, "S02E10", "" when its
-// type, described by d, places none.
-func itemCode(d works.Description, it works.Item) string {
-	i := slices.IndexFunc(d.Fields, func(f works.FieldSpec) bool { return slices.Contains(f.In, works.PlaceCode) })
-	if i < 0 {
-		return ""
-	}
-	for _, v := range it.Fields {
-		if v.Key == d.Fields[i].Key && v.Kind == works.KindText {
-			return v.Text
-		}
-	}
-	return ""
 }
 
 // assessed is one listed Release read against its Work before any cell

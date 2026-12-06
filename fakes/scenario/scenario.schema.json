@@ -3895,6 +3895,16 @@
                 },
                 "type": "array",
                 "uniqueItems": true
+              },
+              "languages": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "uniqueItems": true
+              },
+              "scan_default": {
+                "type": "boolean"
               }
             },
             "additionalProperties": false,
@@ -4265,6 +4275,42 @@
             ]
           },
           "type": "array"
+        },
+        "subtitles": {
+          "properties": {
+            "keys": {
+              "items": {
+                "type": "string",
+                "enum": [
+                  "subdl",
+                  "subsource"
+                ]
+              },
+              "type": "array",
+              "uniqueItems": true
+            },
+            "uploads": {
+              "items": {
+                "properties": {
+                  "file": {
+                    "type": "string"
+                  },
+                  "language": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "file",
+                  "language"
+                ]
+              },
+              "type": "array"
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
         }
       },
       "additionalProperties": false,

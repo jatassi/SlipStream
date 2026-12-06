@@ -6,7 +6,8 @@ UPDATE subtitles_settings SET search_on = sqlc.narg(search_on), search_upgrades 
     longest_gap_seconds = sqlc.narg(longest_gap_seconds), full_pace_seconds = sqlc.narg(full_pace_seconds),
     report_gap_seconds = sqlc.narg(report_gap_seconds), tries_per_search = sqlc.narg(tries_per_search),
     sync_match = sqlc.narg(sync_match), sync_max_offset_seconds = sqlc.narg(sync_max_offset_seconds),
-    sync_framerates = sqlc.narg(sync_framerates), provider_warn_after_seconds = sqlc.narg(provider_warn_after_seconds)
+    sync_framerates = sqlc.narg(sync_framerates), provider_warn_after_seconds = sqlc.narg(provider_warn_after_seconds),
+    reports_per_day = sqlc.narg(reports_per_day), report_again_seconds = sqlc.narg(report_again_seconds)
 WHERE id = 1;
 
 -- name: GetNodeSlots :one

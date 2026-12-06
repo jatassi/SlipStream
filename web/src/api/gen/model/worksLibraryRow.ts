@@ -80,6 +80,8 @@ export interface WorksLibraryRow {
   sortLabel: string;
   /** The most urgent status among its monitored Items, in the order failed, missing, downloading, upgradable, unreleased, met; null while none of them has a Target */
   status: FilesState | null;
+  /** An open subtitle report on the Work is in Needs you */
+  subtitleReport: boolean;
   /**
    * missing while a wanted subtitle of one of its files has nothing that meets it, none_passed when the last search for one found subtitles and none matched the timing; null while every wanted subtitle is met
    * @nullable

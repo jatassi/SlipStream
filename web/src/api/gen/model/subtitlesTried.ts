@@ -8,4 +8,9 @@ export interface SubtitlesTried {
    */
   match: number | null;
   outcome: SubtitlesTriedOutcome;
+  /**
+   * The Member whose subtitle report marked it bad; null for a search's try or an Admin's mark
+   * @nullable
+   */
+  reporter: string | null;
 }

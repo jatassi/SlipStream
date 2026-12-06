@@ -109,7 +109,7 @@ func intentKey(w db.SubtitlesWrite) db.DeleteIntentParams {
 // took in between left a parked or removal row that covers its bytes. The
 // Sidecar it replaces goes, and its bytes too when they sat elsewhere.
 func (k *keeper) finishIntent(ctx context.Context, tx *storage.Tx[storage.Library], in settled, w db.SubtitlesWrite, at storing.Rel) error {
-	q := db.New(tx)
+	q, rw := db.New(tx), k.s.reportsIn(ctx, tx)
 	sub := in.subject
 	now := storage.FromTime(k.s.cfg.Clock())
 	gone, err := q.DeleteIntent(ctx, intentKey(w))
@@ -132,7 +132,7 @@ func (k *keeper) finishIntent(ctx context.Context, tx *storage.Tx[storage.Librar
 	row, kind := addedRow, mediaservers.SidecarAdded
 	if old := sidecarOfWant(current[sub.ID], sc.want()); old != nil {
 		row, kind = replacedRow, mediaservers.SidecarReplaced
-		if err := dropSidecar(ctx, q, *old, now); err != nil {
+		if err := dropSidecar(ctx, q, rw, *old, now); err != nil {
 			return err
 		}
 		if was := old.at(sub.Path.String()); was != at.String() {
@@ -143,6 +143,9 @@ func (k *keeper) finishIntent(ctx context.Context, tx *storage.Tx[storage.Librar
 		}
 	}
 	if err := putSidecar(ctx, q, sc, now); err != nil {
+		return err
+	}
+	if err := rw.fixed(ctx, WantKey{File: sub.ID, Want: sc.want()}); err != nil {
 		return err
 	}
 	if o := sc.Offer; o != nil {
@@ -157,7 +160,10 @@ func (k *keeper) finishIntent(ctx context.Context, tx *storage.Tx[storage.Librar
 	if err := k.s.cfg.MediaServers.SidecarsChanged(ctx, tx, []mediaservers.SidecarChange{{Kind: kind, Root: sub.Root, Path: at, Sidecar: sc.ID}}); err != nil {
 		return err
 	}
-	return k.s.recordSidecars(ctx, tx, row, *sub, []Sidecar{sc}, "")
+	if err := k.s.recordSidecars(ctx, tx, row, *sub, []Sidecar{sc}, ""); err != nil {
+		return err
+	}
+	return rw.done(ctx)
 }
 
 // announce tells Media Servers and History of the Sidecars a survey
@@ -352,12 +358,12 @@ func (k *keeper) retimeFailed(ctx context.Context, in settled, sc Sidecar) error
 		if err != nil || held == 0 {
 			return err
 		}
-		now := storage.FromTime(k.s.cfg.Clock())
+		now, rw := storage.FromTime(k.s.cfg.Clock()), k.s.reportsIn(ctx, tx)
 		at := sc.at(sub.Path.String())
 		if err := k.removal(ctx, q, sub.ID, sub.Root, at, sc.SHA256, "retime_failed"); err != nil {
 			return err
 		}
-		if err := dropSidecar(ctx, q, sc, now); err != nil {
+		if err := dropSidecar(ctx, q, rw, sc, now); err != nil {
 			return err
 		}
 		if err := q.DueNow(ctx, db.DueNowParams{Now: now, FileID: sub.ID, Language: sc.Tail.Language.String(), Forced: sc.Tail.Forced}); err != nil {
@@ -371,7 +377,10 @@ func (k *keeper) retimeFailed(ctx context.Context, in settled, sc Sidecar) error
 		if err := k.s.cfg.MediaServers.SidecarsChanged(ctx, tx, []mediaservers.SidecarChange{{Kind: mediaservers.SidecarRemoved, Root: sub.Root, Path: rel, Sidecar: sc.ID}}); err != nil {
 			return err
 		}
-		return k.s.recordSidecars(ctx, tx, removedRow, *sub, []Sidecar{sc}, "retime_failed")
+		if err := k.s.recordSidecars(ctx, tx, removedRow, *sub, []Sidecar{sc}, "retime_failed"); err != nil {
+			return err
+		}
+		return rw.done(ctx)
 	})
 }
 

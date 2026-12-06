@@ -20,7 +20,7 @@ const cue = "1\n00:00:01,000 --> 00:00:02,000\nHello\n";
 
 function open(world: Omit<Parameters<typeof subtitlesServer>[0], "work">) {
   const subtitles = subtitlesServer({
-    work: { files: [uhdSubtitles([missing("en", "none_passed")])] },
+    work: { reports: [], files: [uhdSubtitles([missing("en", "none_passed")])] },
     ...world,
   });
   renderApp({
@@ -83,7 +83,10 @@ test("a dropped file is sent in base64, and a refusal shows in the dialog", asyn
 
 test("Mark bad on an uploaded subtitle says the Admin's own file is deleted, and shows a refusal in the dialog", async () => {
   openOrchard({
-    work: { files: [uhdSubtitles([met("en", { source: "upload", provider: null, final: true })])] },
+    work: {
+      reports: [],
+      files: [uhdSubtitles([met("en", { source: "upload", provider: null, final: true })])],
+    },
     markBad: () =>
       problem(
         404,
