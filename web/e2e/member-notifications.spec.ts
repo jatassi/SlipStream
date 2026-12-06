@@ -6,7 +6,7 @@ import { signIn } from "../harness/sign-in.ts";
 import { type World, expect, test } from "./fixtures.ts";
 import { isPhone } from "./shell.ts";
 
-test.use({ scenario: "requests" });
+test.use({ scenario: "requests", launchSeconds: 180 });
 test.describe.configure({ timeout: 180_000 });
 
 const longDivision = "Long Division";

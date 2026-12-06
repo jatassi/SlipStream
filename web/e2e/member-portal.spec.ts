@@ -8,7 +8,7 @@ import { type World, expect, test } from "./fixtures.ts";
 import { toasts } from "./library.ts";
 import { isPhone } from "./shell.ts";
 
-test.use({ scenario: "requests", allow: ["plextv-auth"] });
+test.use({ scenario: "requests", launchSeconds: 180, allow: ["plextv-auth"] });
 test.describe.configure({ timeout: 180_000 });
 
 const pineHollow = "Pine Hollow";

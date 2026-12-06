@@ -71,10 +71,9 @@ export const coversWords = (files: number): string => `The report covers ${files
 
 /** "Note for Sam", or "Note for the 3 Members". */
 export function noteLabel(reporters: readonly SubtitlesSubtitleReporter[]): string {
-  const name = reporters.length === 1 ? reporters[0]?.name : null;
-  return name === null || name === undefined
-    ? `Note for the ${reporters.length} Members`
-    : `Note for ${name}`;
+  if (reporters.length > 1) return `Note for the ${reporters.length} Members`;
+  const name = reporters[0]?.name;
+  return name === undefined || name === null ? "Note for the Member" : `Note for ${name}`;
 }
 
 /** A reporter whose Account is gone. */

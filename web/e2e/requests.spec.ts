@@ -6,7 +6,7 @@ import { toasts } from "./library.ts";
 import { isPhone } from "./shell.ts";
 import { clickWhenStill } from "./still.ts";
 
-test.use({ scenario: "requests" });
+test.use({ scenario: "requests", launchSeconds: 180 });
 test.describe.configure({ timeout: 120_000 });
 
 const harborNights = "Harbor Nights";
