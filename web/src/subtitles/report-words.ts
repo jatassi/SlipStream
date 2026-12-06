@@ -3,7 +3,7 @@ import type {
   SubtitlesSubtitleReporter,
   SubtitlesWantView,
 } from "../api/gen/model";
-import { spentWords } from "../format";
+import { countWords } from "../format";
 import { capital, type Reading, stateLine, subtitleOf } from "./work-words";
 
 type Report = Pick<SubtitlesSubtitleReport, "language" | "forced">;
@@ -26,6 +26,15 @@ const uploadWords =
 const embeddedWords =
   "These subtitles are a track inside the file. Choose Don't count this track to search for a subtitle file.";
 
+const hourSeconds = 60 * 60;
+const daySeconds = 24 * hourSeconds;
+
+/** Whole hours, at least 1, under a day, else whole days: "5 hours", "3 days". */
+const afterWords = (seconds: number): string =>
+  seconds < daySeconds
+    ? countWords(Math.max(Math.floor(seconds / hourSeconds), 1), { one: "hour", many: "hours" })
+    : countWords(Math.floor(seconds / daySeconds), { one: "day", many: "days" });
+
 const listed = new Intl.ListFormat("en", { type: "conjunction" });
 
 const storedReasons: {
@@ -38,7 +47,7 @@ const storedReasons: {
       ? "A Member reported no subtitles, but this subtitle file is here."
       : `A Member reported no subtitles, but this subtitle file is here. SlipStream started a scan of this folder in ${listed.format(servers)}.`,
   reported_again: ({ replacedAfterSeconds }) =>
-    `Reported again ${spentWords(replacedAfterSeconds ?? 0)} after SlipStream replaced these subtitles. Check them before you search again.`,
+    `Reported again ${afterWords(replacedAfterSeconds ?? 0)} after SlipStream replaced these subtitles. Check them before you search again.`,
   not_wanted: () => "SlipStream no longer searches for these subtitles on this file.",
 };
 
