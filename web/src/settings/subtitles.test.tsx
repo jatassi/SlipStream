@@ -114,7 +114,7 @@ const reportSettings = [
   ],
 ] as const;
 
-test("the report limit shows at the top, and Report again and the report gap under Details", async () => {
+test("the report limit shows in its own tray, and Report again and the report gap under its Details", async () => {
   const settings = subtitleSettings();
   openSection({
     settings: [
@@ -126,9 +126,9 @@ test("the report limit shows at the top, and Report again and the report gap und
       ),
     ],
   });
-  const search = page.getByRole("region", { name: "Subtitle search" });
+  const reports = page.getByRole("region", { name: "Subtitle reports" });
   const [limit, again, gap] = reportSettings.map(([, label]) =>
-    search.getByRole("textbox", { name: label }),
+    reports.getByRole("textbox", { name: label }),
   );
   if (limit === undefined || again === undefined || gap === undefined) {
     throw new Error("three report settings");
@@ -136,7 +136,7 @@ test("the report limit shows at the top, and Report again and the report gap und
   await expect.element(limit).toBeVisible();
   await expect.element(again).not.toBeInTheDocument();
   await expect.element(gap).not.toBeInTheDocument();
-  await userEvent.click(search.getByRole("button", { name: "Details" }));
+  await userEvent.click(reports.getByRole("button", { name: "Details" }));
   await expect.element(again).toBeVisible();
   await expect.element(gap).toBeVisible();
 });

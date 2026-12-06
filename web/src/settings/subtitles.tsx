@@ -15,9 +15,9 @@ import { useKeyDialog } from "./subtitle-key-dialog";
 import { Lead, ProfileRows } from "./subtitle-lead";
 import { NodeCards, loadNodeSettings } from "./subtitle-nodes";
 import { SubtitleProviders } from "./subtitle-providers";
-import { SubtitleSearch } from "./subtitle-search";
+import { SubtitleSearchTrays } from "./subtitle-search";
 
-/** The lead and its next step, the Profiles that want subtitles, the providers, Subtitle search, then the Storage Nodes' scans. */
+/** The lead and its next step, the Profiles that want subtitles, the providers, Subtitle search and Subtitle reports, then the Storage Nodes' scans. */
 function SubtitlesSettings() {
   const settings = useGetSubtitleSettingsSuspense().data;
   const { providers } = useListSubtitleProvidersSuspense().data;
@@ -32,7 +32,7 @@ function SubtitlesSettings() {
         </div>
       </Tray>
       <SubtitleProviders types={types} openKey={openKey} />
-      <SubtitleSearch settings={settings.settings} />
+      <SubtitleSearchTrays settings={settings.settings} />
       <NodeCards />
       {dialog}
     </>
