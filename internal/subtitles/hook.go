@@ -28,7 +28,8 @@ func (s *Subtitles) Changed(ctx context.Context, tx *storage.Tx[storage.Library]
 			ids = append(ids, c.File)
 		}
 	}
-	if err := s.reconcileIn(ctx, tx, ids); err != nil {
+	rw := s.reportsIn(ctx, tx)
+	if err := s.reconcileIn(ctx, tx, rw, ids); err != nil {
 		return err
 	}
 	q := db.New(tx)
@@ -57,7 +58,7 @@ func (s *Subtitles) Changed(ctx context.Context, tx *storage.Tx[storage.Library]
 		wake = append(wake, c.File)
 	}
 	s.keeper.soon(wake...)
-	return nil
+	return rw.done(ctx)
 }
 
 // Leaving hears that d leaves, in the doom Write while its row is still
@@ -103,8 +104,12 @@ func (s *Subtitles) Leaving(ctx context.Context, tx *storage.Tx[storage.Library]
 	if err := l.follow(ctx); err != nil {
 		return err
 	}
+	rw := s.reportsIn(ctx, tx)
+	if err := rw.leaving(ctx, d.ID, by); err != nil {
+		return err
+	}
 	s.keeper.soon(d.ID)
-	return nil
+	return rw.done(ctx)
 }
 
 const (
@@ -200,7 +205,7 @@ func decodeSidecar(body string) (Sidecar, error) {
 // want rows go. A gained want reaches its rows through the bulk pass,
 // which this wakes.
 func (s *Subtitles) Languages(ctx context.Context, tx *storage.Tx[storage.Library], p targets.ProfileID, was, now []targets.WantedLanguage, preview bool) (files.SubtitlesImpact, error) {
-	q := db.New(tx)
+	q, rw := db.New(tx), s.reportsIn(ctx, tx)
 	var impact files.SubtitlesImpact
 	searches := 0
 	for _, g := range gainedOf(was, now) {
@@ -218,7 +223,7 @@ func (s *Subtitles) Languages(ctx context.Context, tx *storage.Tx[storage.Librar
 		}
 		impact.Dropped = append(impact.Dropped, files.DroppedLanguage{Language: d.Language, Forced: d.Forced, Deleted: int(n)})
 		if !preview {
-			if err := s.drop(ctx, q, p, Want{d.Language, d.Forced}); err != nil {
+			if err := s.drop(ctx, q, rw, p, Want{d.Language, d.Forced}); err != nil {
 				return files.SubtitlesImpact{}, err
 			}
 		}
@@ -231,7 +236,7 @@ func (s *Subtitles) Languages(ctx context.Context, tx *storage.Tx[storage.Librar
 	if !preview {
 		s.soonReconcile()
 	}
-	return impact, nil
+	return impact, rw.done(ctx)
 }
 
 // gainedOf is the wants of now that was lacks.
@@ -268,7 +273,7 @@ func gainedCount(ctx context.Context, q *db.Queries, p targets.ProfileID, g targ
 
 // drop writes removal rows for w's fetched Sidecars and intents under p,
 // and deletes them and w's want rows. Uploads and found Sidecars stay.
-func (s *Subtitles) drop(ctx context.Context, q *db.Queries, p targets.ProfileID, w Want) error {
+func (s *Subtitles) drop(ctx context.Context, q *db.Queries, rw *reportTx, p targets.ProfileID, w Want) error {
 	now := storage.FromTime(s.cfg.Clock())
 	scs, err := q.ListDropped(ctx, db.ListDroppedParams{Language: w.Language.String(), Forced: w.Forced, ProfileID: p})
 	if err != nil {
@@ -286,7 +291,7 @@ func (s *Subtitles) drop(ctx context.Context, q *db.Queries, p targets.ProfileID
 		}
 		var sha [32]byte
 		copy(sha[:], sc.Sha256)
-		if err := dropSidecar(ctx, q, Sidecar{ID: sc.ID, File: sc.FileID, Tail: Tail{Language: w.Language, Forced: w.Forced}, SHA256: sha}, now); err != nil {
+		if err := dropSidecar(ctx, q, rw, Sidecar{ID: sc.ID, File: sc.FileID, Tail: Tail{Language: w.Language, Forced: w.Forced}, SHA256: sha}, now); err != nil {
 			return err
 		}
 		wake = append(wake, sc.FileID)
@@ -312,7 +317,7 @@ func (s *Subtitles) drop(ctx context.Context, q *db.Queries, p targets.ProfileID
 		return err
 	}
 	s.keeper.soon(wake...)
-	return nil
+	return rw.wants(ctx, wake)
 }
 
 // days is how long searches take at the smallest daily download allowance
@@ -346,12 +351,16 @@ func (s *Subtitles) days(ctx context.Context, q *db.Queries, searches int) (int,
 // wants search once it is, and its first search tells History when
 // nothing passed.
 func (s *Subtitles) Landed(ctx context.Context, tx *storage.Tx[storage.Library], f files.File) error {
-	if err := s.reconcileIn(ctx, tx, []files.ID{f.ID}); err != nil {
+	rw := s.reportsIn(ctx, tx)
+	if err := s.reconcileIn(ctx, tx, rw, []files.ID{f.ID}); err != nil {
 		return err
 	}
 	q := db.New(tx)
 	if err := q.MarkFresh(ctx, f.ID); err != nil {
 		return err
 	}
-	return q.DueNowOf(ctx, db.DueNowOfParams{Now: storage.FromTime(s.cfg.Clock()), FileID: f.ID})
+	if err := q.DueNowOf(ctx, db.DueNowOfParams{Now: storage.FromTime(s.cfg.Clock()), FileID: f.ID}); err != nil {
+		return err
+	}
+	return rw.done(ctx)
 }

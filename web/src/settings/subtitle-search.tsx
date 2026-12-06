@@ -4,17 +4,24 @@ import { Details } from "../ui/details";
 import { Tray } from "../ui/tray";
 import { SettingField, SettingGroup } from "../ui/setting-field";
 
-const shown = ["subtitles.searchOn", "subtitles.searchUpgrades", cadenceKey];
-
-const underDetails = [
-  "subtitles.longestGap",
-  "subtitles.fullPace",
-  "subtitles.triesPerSearch",
-  "subtitles.sync.match",
-  "subtitles.sync.maxOffset",
-  "subtitles.sync.framerates",
-  "subtitles.providerWarnAfter",
-];
+const trays = {
+  "Subtitle search": {
+    shown: ["subtitles.searchOn", "subtitles.searchUpgrades", cadenceKey],
+    underDetails: [
+      "subtitles.longestGap",
+      "subtitles.fullPace",
+      "subtitles.triesPerSearch",
+      "subtitles.sync.match",
+      "subtitles.sync.maxOffset",
+      "subtitles.sync.framerates",
+      "subtitles.providerWarnAfter",
+    ],
+  },
+  "Subtitle reports": {
+    shown: ["subtitles.reportsPerDay"],
+    underDetails: ["subtitles.reportAgain", "subtitles.reportGap"],
+  },
+} as const;
 
 const meanings: Readonly<Record<string, string>> = {
   "subtitles.sync.match":
@@ -39,14 +46,14 @@ function Setting({ field }: { field: Field }) {
   );
 }
 
-/** Subtitle search's switches and interval, with the machinery under Details. */
-export function SubtitleSearch({ settings }: { settings: readonly Field[] }) {
+/** Subtitle search's switches and interval, then Subtitle reports' limit, each with its machinery under Details. */
+export function SubtitleSearchTrays({ settings }: { settings: readonly Field[] }) {
   const fields = (keys: readonly string[]) =>
     settings
       .filter((field) => keys.includes(field.key))
       .map((field) => <Setting key={field.key} field={field} />);
-  return (
-    <Tray title="Subtitle search">
+  return Object.entries(trays).map(([title, { shown, underDetails }]) => (
+    <Tray key={title} title={title}>
       <div className="flex flex-col gap-5">
         <SettingGroup>{fields(shown)}</SettingGroup>
         <Details fields>
@@ -56,5 +63,5 @@ export function SubtitleSearch({ settings }: { settings: readonly Field[] }) {
         </Details>
       </div>
     </Tray>
-  );
+  ));
 }

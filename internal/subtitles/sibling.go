@@ -29,7 +29,7 @@ func (a *attempt) trySiblings(ctx context.Context) (bool, error) {
 	var e ending
 	for _, sib := range siblings {
 		key := siblingKey(sib.ID)
-		if a.skips("", key) {
+		if a.skips("", key) || a.markedBad(markedBad(sib.Sidecar)) {
 			continue
 		}
 		b, err := a.s.keeper.bytesOf(ctx, sib.of, sib.at, sib.SHA256)
@@ -52,6 +52,14 @@ func (a *attempt) trySiblings(ctx context.Context) (bool, error) {
 		}
 	}
 	return false, a.note(ctx, e.tries)
+}
+
+// markedBad is whether Tried before marks t bad for the want: a sibling
+// whose subtitle came from a marked offer, sibling or bytes is skipped.
+func (a *attempt) markedBad(t try) bool {
+	return slices.ContainsFunc(a.tried, func(row db.SubtitlesTried) bool {
+		return row.CandidateKey == t.key && TriedOutcome(row.Outcome) == TriedMarkedBad && (row.Provider == nil || *row.Provider == string(t.provider))
+	})
 }
 
 type sibling struct {

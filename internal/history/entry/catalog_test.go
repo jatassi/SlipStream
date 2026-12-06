@@ -53,9 +53,19 @@ func TestAMemberHearsThroughItsHalfAndItsSwitches(t *testing.T) {
 	partly := row("partly", half(entry.Hearing{Shares: "ready"}))
 	delayed := row("delayed", half(entry.Hearing{BellOnly: true}))
 	made := row("made", nil)
+	reported := entry.Row[noFacts]{Spec: entry.Spec{Kind: "reported", Label: "Reported", Group: entry.Subtitles}, Member: half(entry.Hearing{Label: "Reports", On: true})}
 	c := entry.NewCatalog()
+	c.Register("subtitles", []entry.Entry{reported})
 	c.Register("requests", []entry.Entry{approved, ready, partly, delayed, made})
 	c.Seal()
+
+	var order []entry.Kind
+	for _, s := range c.Switches() {
+		order = append(order, s.Kind)
+	}
+	if want := []entry.Kind{"approved", "ready", "reported"}; !slices.Equal(order, want) {
+		t.Errorf("the switches list %v, want %v: Requests first", order, want)
+	}
 
 	reader := &entry.Reader{}
 	for _, r := range []struct {

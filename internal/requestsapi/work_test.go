@@ -14,6 +14,7 @@ import (
 
 type workItem struct {
 	Label      string   `json:"label"`
+	Code       string   `json:"code"`
 	Playable   bool     `json:"playable"`
 	Released   bool     `json:"released"`
 	ReleaseDay *string  `json:"releaseDay"`
@@ -55,9 +56,11 @@ func (w memberWork) items() []workItem {
 	return out
 }
 
-// mark is what a Work's Item should read: whether it is Playable, its
-// cuts, and the Request naming it, "" for none, with its requester.
+// mark is what a Work's Item should read: its code, whether it is
+// Playable, its cuts, and the Request naming it, "" for none, with its
+// requester.
 type mark struct {
+	code            string
 	playable        bool
 	cuts            string
 	request         string
@@ -66,7 +69,7 @@ type mark struct {
 }
 
 func (it workItem) mark() mark {
-	m := mark{playable: it.Playable, cuts: strings.Join(it.Cuts, ",")}
+	m := mark{code: it.Code, playable: it.Playable, cuts: strings.Join(it.Cuts, ",")}
 	if r := it.Request; r != nil {
 		m.request, m.mine, m.following, m.requester = r.ID, r.Mine, r.Following, deref(r.Requester)
 	}
@@ -143,7 +146,8 @@ func (c workRow) check(t *testing.T, w *requeststest.World) {
 
 // A Member's read of a Work in the library reads its files, and of one
 // that isn't reads the catalog's release days with nothing Playable. Each
-// Item names the active Request the caller made or follows ahead of
+// Item reads its code, "S02E05", or its position when the type places
+// none, and names the active Request the caller made or follows ahead of
 // another's, with its requester, and its cuts beyond the standard one.
 // Fields placed for Admins under Details are left out. A key the catalog
 // lacks is not_found and a type Members can't request not_requestable.
@@ -171,28 +175,25 @@ func TestMemberWork(t *testing.T) {
 				t.Fatalf("%s following %s = %d %s, want 204", f.who.Name, f.id, a.Status, a.Body)
 			}
 		}
-		noorsFor := func(following bool) mark {
-			return mark{request: noors, following: following, requester: "Noor Haddad"}
-		}
-		samsFor := func(mine, following bool) mark {
-			return mark{playable: true, request: sams, mine: mine, following: following, requester: "Sam Reed"}
+		samsFor := func(code string, mine, following bool) mark {
+			return mark{code: code, playable: true, request: sams, mine: mine, following: following, requester: "Sam Reed"}
 		}
 		tinRequests := []string{lins, noors, sams}
 		for _, c := range []workRow{
 			{"a series on the shelf", sam, many, tin, true, 2, 4, 3, tinRequests, map[string]mark{
-				"Static":       {playable: true, request: noors, following: true, requester: "Noor Haddad"},
-				"Carrier Wave": noorsFor(true),
-				"Dead Air":     samsFor(true, false),
-				"Sign Off":     samsFor(true, false),
+				"Static":       {code: "S01E01", playable: true, request: noors, following: true, requester: "Noor Haddad"},
+				"Carrier Wave": {code: "S01E02", request: noors, following: true, requester: "Noor Haddad"},
+				"Dead Air":     samsFor("S02E05", true, false),
+				"Sign Off":     samsFor("S02E06", true, false),
 			}, ""},
 			{"the same as Lin reads it", lin, many, tin, true, 2, 4, 3, tinRequests, map[string]mark{
-				"Static":       {playable: true, request: noors, requester: "Noor Haddad"},
-				"Carrier Wave": {request: lins, mine: true, requester: "Lin Park"},
-				"Dead Air":     samsFor(false, true),
-				"Sign Off":     samsFor(false, true),
+				"Static":       {code: "S01E01", playable: true, request: noors, requester: "Noor Haddad"},
+				"Carrier Wave": {code: "S01E02", request: lins, mine: true, requester: "Lin Park"},
+				"Dead Air":     samsFor("S02E05", false, true),
+				"Sign Off":     samsFor("S02E06", false, true),
 			}, ""},
-			{"a movie on the shelf in two cuts", sam, one, lanterns, true, 0, 1, 1, nil, map[string]mark{"Lanterns at Low Tide": {playable: true, cuts: "Extended"}}, ""},
-			{"a movie not in the library", sam, one, night, false, 0, 0, 0, []string{samsNight}, map[string]mark{"Nightfall": {request: samsNight, mine: true, requester: "Sam Reed"}}, "1998-10-30"},
+			{"a movie on the shelf in two cuts", sam, one, lanterns, true, 0, 1, 1, nil, map[string]mark{"Lanterns at Low Tide": {code: "1", playable: true, cuts: "Extended"}}, ""},
+			{"a movie not in the library", sam, one, night, false, 0, 0, 0, []string{samsNight}, map[string]mark{"Nightfall": {code: "1", request: samsNight, mine: true, requester: "Sam Reed"}}, "1998-10-30"},
 		} {
 			c.check(t, w)
 		}

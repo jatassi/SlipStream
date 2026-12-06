@@ -92,6 +92,7 @@ const countsOf = (page: ReconcilingPage) =>
     pendingImports: 0,
     pendingRequests: 0,
     delayedRequests: 0,
+    subtitleReports: { waiting: 0, work: null },
     reconciling: bannerOf(page),
   });
 

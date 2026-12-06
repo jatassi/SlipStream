@@ -239,7 +239,7 @@ func serve(sc scenario.Scenario, env fake.Env, accounts []Account) (fake.Server,
 		if a.Email == "" {
 			a.Email = a.Username + "@plex.invalid"
 		}
-		s.accounts = append(s.accounts, &person{Account: a, id: 10_000_000 + draw.Int64N(90_000_000), uuid: s.word(16)})
+		s.accounts = append(s.accounts, &person{Account: a, id: scenario.PlexAccountID(a.Username), uuid: s.word(16)})
 	}
 	s.mu.Unlock()
 	if err := s.cues(env); err != nil {

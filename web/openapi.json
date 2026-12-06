@@ -29841,6 +29841,10 @@
       "RequestsWorkItem": {
         "additionalProperties": false,
         "properties": {
+          "code": {
+            "description": "The code its row leads with, such as S02E03, or its position when its type places none",
+            "type": "string"
+          },
           "cuts": {
             "description": "Cuts beyond the standard one that are ready to watch",
             "items": {
@@ -29884,6 +29888,7 @@
         "required": [
           "key",
           "label",
+          "code",
           "playable",
           "released",
           "releaseDay",
@@ -32812,6 +32817,10 @@
               }
             ],
             "description": "What Reconciling after a restore waits on, for the shell's line; null outside it. reconciling.changed keeps it current"
+          },
+          "subtitleReports": {
+            "$ref": "#/components/schemas/ShellSubtitleReports",
+            "description": "The open subtitle reports in Needs you; subtitles.reports-changed keeps it current"
           }
         },
         "required": [
@@ -32821,7 +32830,31 @@
           "pendingImports",
           "reconciling",
           "pendingRequests",
-          "delayedRequests"
+          "delayedRequests",
+          "subtitleReports"
+        ],
+        "type": "object"
+      },
+      "ShellSubtitleReports": {
+        "additionalProperties": false,
+        "properties": {
+          "waiting": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "work": {
+            "description": "The Work when exactly one report waits; null otherwise",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "waiting",
+          "work"
         ],
         "type": "object"
       },
@@ -33096,6 +33129,17 @@
         ],
         "type": "object"
       },
+      "SubtitlesCloseSubtitleReportBody": {
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "description": "What the report's Members read with the news it closed",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "SubtitlesEnded": {
         "additionalProperties": false,
         "properties": {
@@ -33348,6 +33392,107 @@
         ],
         "type": "object"
       },
+      "SubtitlesMemberSubtitleItem": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "languages": {
+            "description": "The languages a file of it wants, in Profile order",
+            "items": {
+              "$ref": "#/components/schemas/SubtitlesMemberSubtitleLanguage"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "languages"
+        ],
+        "type": "object"
+      },
+      "SubtitlesMemberSubtitleLanguage": {
+        "additionalProperties": false,
+        "properties": {
+          "forced": {
+            "type": "boolean"
+          },
+          "language": {
+            "description": "Its language code, such as en or pt-BR",
+            "type": "string"
+          },
+          "reported": {
+            "description": "You are on an open report of it",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "language",
+          "forced",
+          "reported"
+        ],
+        "type": "object"
+      },
+      "SubtitlesMemberSubtitles": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "Its Playable Items",
+            "items": {
+              "$ref": "#/components/schemas/SubtitlesMemberSubtitleItem"
+            },
+            "type": "array"
+          },
+          "left": {
+            "description": "Your subtitle reports left today; null for an Admin",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "off": {
+            "description": "Subtitle reports are off",
+            "type": "boolean"
+          },
+          "resets": {
+            "description": "When your count of today's reports starts again; null for an Admin",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "left",
+          "resets",
+          "off"
+        ],
+        "type": "object"
+      },
+      "SubtitlesMyReportsChanged": {
+        "additionalProperties": false,
+        "properties": {
+          "contentType": {
+            "type": "string"
+          },
+          "itemKey": {
+            "type": "string"
+          },
+          "workKey": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "contentType",
+          "workKey",
+          "itemKey"
+        ],
+        "type": "object"
+      },
       "SubtitlesNodeSettings": {
         "additionalProperties": false,
         "properties": {
@@ -33578,6 +33723,21 @@
         "additionalProperties": false,
         "type": "object"
       },
+      "SubtitlesReportsChanged": {
+        "additionalProperties": false,
+        "properties": {
+          "workIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "workIds"
+        ],
+        "type": "object"
+      },
       "SubtitlesScans": {
         "additionalProperties": false,
         "properties": {
@@ -33736,6 +33896,190 @@
         ],
         "type": "object"
       },
+      "SubtitlesSubtitleReport": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "description": "The Item's code, such as S02E03; empty for a movie",
+            "type": "string"
+          },
+          "files": {
+            "description": "The files the report holds",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "forced": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "itemKey": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why the stuck file waits for you, when its subtitle's state can't tell it",
+            "enum": [
+              "reported_again",
+              "has_subtitle",
+              "not_wanted"
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "replacedAfterSeconds": {
+            "description": "How long after SlipStream replaced the subtitles the report came, for reported_again",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "reporters": {
+            "description": "In the order they filed",
+            "items": {
+              "$ref": "#/components/schemas/SubtitlesSubtitleReporter"
+            },
+            "type": "array"
+          },
+          "servers": {
+            "description": "The Media Servers covering a has_subtitle file's root",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "stage": {
+            "enum": [
+              "searching",
+              "needs_you"
+            ],
+            "type": "string"
+          },
+          "stuckFile": {
+            "description": "The first file that waits for you",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "itemKey",
+          "code",
+          "language",
+          "forced",
+          "stage",
+          "stuckFile",
+          "reason",
+          "replacedAfterSeconds",
+          "servers",
+          "files",
+          "reporters"
+        ],
+        "type": "object"
+      },
+      "SubtitlesSubtitleReportBody": {
+        "additionalProperties": false,
+        "properties": {
+          "contentType": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "forced": {
+            "type": "boolean"
+          },
+          "itemKey": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "language": {
+            "description": "Its language code, such as en or pt-BR",
+            "maxLength": 64,
+            "type": "string"
+          },
+          "note": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "problem": {
+            "enum": [
+              "out_of_sync",
+              "wrong_language",
+              "wrong_item",
+              "bad_text",
+              "missing"
+            ],
+            "type": "string"
+          },
+          "workKey": {
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "contentType",
+          "workKey",
+          "itemKey",
+          "language",
+          "forced",
+          "problem"
+        ],
+        "type": "object"
+      },
+      "SubtitlesSubtitleReporter": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "description": "Null when the Account is gone",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "opened": {
+            "description": "This Account opened the report; the others joined it",
+            "type": "boolean"
+          },
+          "problem": {
+            "enum": [
+              "out_of_sync",
+              "wrong_language",
+              "wrong_item",
+              "bad_text",
+              "missing"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "problem",
+          "note",
+          "at",
+          "opened"
+        ],
+        "type": "object"
+      },
       "SubtitlesSubtitleSettings": {
         "additionalProperties": false,
         "properties": {
@@ -33834,12 +34178,20 @@
               "too_large"
             ],
             "type": "string"
+          },
+          "reporter": {
+            "description": "The Member whose subtitle report marked it bad; null for a search's try or an Admin's mark",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
           "outcome",
           "match",
-          "at"
+          "at",
+          "reporter"
         ],
         "type": "object"
       },
@@ -33875,6 +34227,42 @@
         },
         "required": [
           "values"
+        ],
+        "type": "object"
+      },
+      "SubtitlesWantReport": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why a stuck file waits for you, when its subtitle's state can't tell it",
+            "enum": [
+              "reported_again",
+              "has_subtitle",
+              "not_wanted"
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "description": "Where this file of the report stands",
+            "enum": [
+              "searching",
+              "fixed",
+              "stuck"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "reason"
         ],
         "type": "object"
       },
@@ -33971,6 +34359,17 @@
             ],
             "description": "What its last search found; null until one ran"
           },
+          "report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SubtitlesWantReport"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The open subtitle report holding it on this file; null when none does"
+          },
           "state": {
             "$ref": "#/components/schemas/SubtitlesWantState"
           },
@@ -33986,7 +34385,8 @@
           "want",
           "wanted",
           "state",
-          "last"
+          "last",
+          "report"
         ],
         "type": "object"
       },
@@ -34034,10 +34434,18 @@
               "$ref": "#/components/schemas/SubtitlesFileSubtitles"
             },
             "type": "array"
+          },
+          "reports": {
+            "description": "The Work's open subtitle reports",
+            "items": {
+              "$ref": "#/components/schemas/SubtitlesSubtitleReport"
+            },
+            "type": "array"
           }
         },
         "required": [
-          "files"
+          "files",
+          "reports"
         ],
         "type": "object"
       },
@@ -42242,6 +42650,10 @@
             ],
             "description": "The most urgent status among its monitored Items, in the order failed, missing, downloading, upgradable, unreleased, met; null while none of them has a Target"
           },
+          "subtitleReport": {
+            "description": "An open subtitle report on the Work is in Needs you",
+            "type": "boolean"
+          },
           "subtitles": {
             "description": "missing while a wanted subtitle of one of its files has nothing that meets it, none_passed when the last search for one found subtitles and none matched the timing; null while every wanted subtitle is met",
             "enum": [
@@ -42293,6 +42705,7 @@
           "needsYou",
           "wanted",
           "subtitles",
+          "subtitleReport",
           "values",
           "id",
           "contentType",
@@ -49858,6 +50271,492 @@
         "summary": "Follow another Member's Request to hear when it's ready to watch",
         "tags": [
           "requests"
+        ],
+        "x-slipstream-access": "account"
+      }
+    },
+    "/account/subtitles/reports": {
+      "post": {
+        "operationId": "reportSubtitles",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubtitlesSubtitleReportBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubtitlesMemberSubtitleItem"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_account",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "not_found"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "already_reported",
+                            "reports_off",
+                            "superseded",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "invalid",
+                            "not_reportable"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "report_limit"
+                          ],
+                          "type": "string"
+                        },
+                        "limit": {
+                          "description": "The subtitle reports a Member may file each day",
+                          "format": "int64",
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "resets": {
+                          "description": "When the day's count starts again",
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "controller_moving"
+                          ],
+                          "type": "string"
+                        },
+                        "until": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Report a wanted subtitle of one Item, or join the open report on it",
+        "tags": [
+          "subtitles"
+        ],
+        "x-slipstream-access": "account"
+      }
+    },
+    "/account/subtitles/works/{contentType}/{key}": {
+      "get": {
+        "operationId": "getMemberSubtitles",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contentType",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubtitlesMemberSubtitles"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_account",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "not_found"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "invalid"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "controller_moving"
+                          ],
+                          "type": "string"
+                        },
+                        "until": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Get the subtitles of a Work's Playable Items as you may report them, and your reports left today",
+        "tags": [
+          "subtitles"
         ],
         "x-slipstream-access": "account"
       }
@@ -68566,6 +69465,32 @@
                       {
                         "properties": {
                           "data": {
+                            "$ref": "#/components/schemas/SubtitlesMyReportsChanged"
+                          },
+                          "event": {
+                            "const": "subtitles.my-reports-changed",
+                            "description": "The event name.",
+                            "type": "string"
+                          },
+                          "id": {
+                            "description": "The event ID.",
+                            "type": "integer"
+                          },
+                          "retry": {
+                            "description": "The retry time in milliseconds.",
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "data",
+                          "event"
+                        ],
+                        "title": "Event subtitles.my-reports-changed",
+                        "type": "object"
+                      },
+                      {
+                        "properties": {
+                          "data": {
                             "$ref": "#/components/schemas/SubtitlesProvidersChanged"
                           },
                           "event": {
@@ -68587,6 +69512,32 @@
                           "event"
                         ],
                         "title": "Event subtitles.providers-changed",
+                        "type": "object"
+                      },
+                      {
+                        "properties": {
+                          "data": {
+                            "$ref": "#/components/schemas/SubtitlesReportsChanged"
+                          },
+                          "event": {
+                            "const": "subtitles.reports-changed",
+                            "description": "The event name.",
+                            "type": "string"
+                          },
+                          "id": {
+                            "description": "The event ID.",
+                            "type": "integer"
+                          },
+                          "retry": {
+                            "description": "The retry time in milliseconds.",
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "data",
+                          "event"
+                        ],
+                        "title": "Event subtitles.reports-changed",
                         "type": "object"
                       },
                       {
@@ -128949,6 +129900,235 @@
           }
         ],
         "summary": "Check a Subtitle Provider key on a Node with the Subtitles Role, then save it",
+        "tags": [
+          "subtitles"
+        ],
+        "x-slipstream-access": "admin"
+      }
+    },
+    "/subtitles/reports/{reportId}/close": {
+      "post": {
+        "operationId": "closeSubtitleReport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "reportId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubtitlesCloseSubtitleReportBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_admin",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "subtitle_report_not_found"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "subtitle_report_closed",
+                            "superseded",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "invalid"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "controller_moving"
+                          ],
+                          "type": "string"
+                        },
+                        "until": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "session": [
+              "admin"
+            ]
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Close an open subtitle report with a note its Members read",
         "tags": [
           "subtitles"
         ],

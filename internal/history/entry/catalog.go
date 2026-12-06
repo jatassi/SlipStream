@@ -74,16 +74,24 @@ func (c *Catalog) Heard(k Kind) (Hearing, bool) {
 	return e.Heard()
 }
 
-// Switches is every Member switch, in registration order.
+// Switches is every Member switch: the Requests group's first, then the
+// rest, each in registration order.
 func (c *Catalog) Switches() []Switch {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	var out []Switch
+	var out, rest []Switch
 	for _, e := range c.rows {
 		if h, ok := e.Heard(); ok && h.Label != "" {
-			out = append(out, Switch{Kind: e.Declared().Kind, Label: h.Label, On: h.On, Kinds: []Kind{e.Declared().Kind}})
+			spec := e.Declared()
+			s := Switch{Kind: spec.Kind, Label: h.Label, On: h.On, Kinds: []Kind{spec.Kind}}
+			if spec.Group == Requests {
+				out = append(out, s)
+			} else {
+				rest = append(rest, s)
+			}
 		}
 	}
+	out = append(out, rest...)
 	for _, e := range c.rows {
 		if h, ok := e.Heard(); ok && h.Shares != "" {
 			i := slices.IndexFunc(out, func(s Switch) bool { return s.Kind == h.Shares })

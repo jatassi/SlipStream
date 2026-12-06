@@ -15,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -51,6 +52,7 @@ import (
 	"github.com/jatassi/slipstream/internal/storage/storagetest"
 	"github.com/jatassi/slipstream/internal/storing"
 	"github.com/jatassi/slipstream/internal/subtitles"
+	"github.com/jatassi/slipstream/internal/subtitles/internal/db"
 	"github.com/jatassi/slipstream/internal/subtitling"
 	"github.com/jatassi/slipstream/internal/targets"
 	"github.com/jatassi/slipstream/internal/transfers"
@@ -109,8 +111,12 @@ type World struct {
 	Changed          Published[subtitles.Changed]
 	ProvidersChanged Published[subtitles.ProvidersChanged]
 	Attempts         Published[subtitles.Attempted]
+	Reports          Published[subtitles.ReportsChanged]
+	MyReports        ToAccounts[subtitles.MyReportsChanged]
 	// Check runs after every step that writes: the records invariant.
 	Check func(t testing.TB, w *World)
+	// Clock is the Controller's subtitles' clock from the next Restart.
+	Clock func() time.Time
 }
 
 // Open is a World with a Subtitles holder and SubDL's Spec, its Keeper
@@ -130,7 +136,7 @@ func Open(t *testing.T, tm subtitles.Timings, ht subtitling.Timings) *World {
 	}
 	w := &World{
 		t: t, Lib: lib, Fixture: fx, Works: tree, Node: role.NodeID{UUID: storage.NewUUID()}, Timings: tm, sealer: secrettest.Sealer(t),
-		Cadences: &Cadences{}, aired: map[works.ItemID]int{},
+		Cadences: &Cadences{}, aired: map[works.ItemID]int{}, Clock: time.Now,
 	}
 	w.holders.Store(true)
 	if err := lib.Write(t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
@@ -246,7 +252,6 @@ func (w *World) config() subtitles.Config {
 		FetchCap:     w.fetchCap,
 
 		Tasks:            w.Cadences,
-		GapCap:           subtitles.NoGapCap,
 		Roster:           roster{w},
 		Reconciling:      w.reconciling,
 		Gate:             jobs.Gate{Reconciling: w.reconciling, Updating: jobstest.Hold()},
@@ -254,8 +259,11 @@ func (w *World) config() subtitles.Config {
 		Changed:          &w.Changed,
 		ProvidersChanged: &w.ProvidersChanged,
 		Attempt:          &w.Attempts,
+		Reports:          &w.Reports,
+		MyReports:        &w.MyReports,
 		Timings:          w.Timings,
-		Clock:            time.Now,
+		Clock:            w.Clock,
+		Requestable:      []works.TypeID{contenttypetest.ID},
 		Rand:             rand.New(&splitmix{x: 2}), //nolint:gosec // seeded on purpose so tests replay
 		Log:              slog.New(slog.DiscardHandler),
 	}
@@ -438,12 +446,26 @@ func (w *World) Place(tree works.Tree, rel string, m media.Record) files.ID {
 // PlaceItems is Place for a file holding items.
 func (w *World) PlaceItems(tree works.Tree, items []works.ItemID, rel string, m media.Record) files.ID {
 	w.t.Helper()
-	w.Put(rel, "video "+rel)
+	return w.place(files.File{WorkID: tree.ID, Items: items, Path: rel, Media: m})
+}
+
+// Grabbed is Place for a file a Release brought, named as its file is, so
+// a subtitle made for its Release group is final.
+func (w *World) Grabbed(tree works.Tree, rel string, m media.Record) files.ID {
+	w.t.Helper()
+	name := strings.TrimSuffix(filepath.Base(rel), filepath.Ext(rel))
+	return w.place(files.File{
+		WorkID: tree.ID, Items: []works.ItemID{tree.Items[0].ID}, Path: rel, Media: m, ReleaseName: name, Title: release.Title(name, release.TitleOnly{}, nil),
+	})
+}
+
+func (w *World) place(f files.File) files.ID {
+	w.t.Helper()
+	w.Put(f.Path, "video "+f.Path)
+	f.Cut, f.RootID, f.Size, f.Quality = release.Standard, w.Root.ID, 1024, release.WEBDL1080p
 	var id files.ID
 	err := w.Lib.Write(w.t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
-		f, err := files.Add(ctx, tx, files.File{
-			WorkID: tree.ID, Items: items, Cut: release.Standard, RootID: w.Root.ID, Path: rel, Size: 1024, Media: m, Quality: release.WEBDL1080p,
-		}, []targets.TargetID{w.target.ID})
+		f, err := files.Add(ctx, tx, f, []targets.TargetID{w.target.ID})
 		id = f.ID
 		return err
 	})
@@ -541,6 +563,35 @@ func (w *World) Write(fn func(ctx context.Context, tx *storage.Tx[storage.Librar
 		w.t.Fatal(err)
 	}
 	w.Settle()
+}
+
+// Report opens a report on k as filing does on a Missing want: its file
+// searching, the attempt that holds the want now earlier than the report,
+// and the want searching at the report's rank.
+func (w *World) Report(k subtitles.WantKey) subtitles.ReportID {
+	w.t.Helper()
+	id := subtitles.ReportID{UUID: storage.NewUUID()}
+	w.Write(func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+		subs, err := w.Files.SubjectsOf(ctx, tx, []files.ID{k.File})
+		if err != nil {
+			return err
+		}
+		q := db.New(tx)
+		want, err := q.GetWant(ctx, db.GetWantParams{FileID: k.File, Language: k.Language.String(), Forced: k.Forced})
+		if err != nil {
+			return err
+		}
+		if err := q.InsertReport(ctx, db.InsertReportParams{
+			ID: id, ItemID: subs[0].Items[0], WorkID: subs[0].Work, Language: k.Language.String(), Forced: k.Forced, OpenedAt: storage.FromTime(time.Now()),
+		}); err != nil {
+			return err
+		}
+		if err := q.InsertReportFile(ctx, db.InsertReportFileParams{ReportID: id, FileID: k.File, State: "searching", EarlierAttempt: want.AttemptID}); err != nil {
+			return err
+		}
+		return w.Subs.SearchNow(ctx, tx, []files.ID{k.File}, k.Want, subtitles.ByReport)
+	})
+	return id
 }
 
 // Doom deletes tree's files as a Work delete does.
@@ -675,6 +726,21 @@ func (p *Published[T]) All() []T {
 	return slices.Clone(p.vs)
 }
 
+// ToAccounts is every value of one Account event a World published, in
+// order, with its Account.
+type ToAccounts[T any] struct {
+	All Published[To[T]]
+}
+
+type To[T any] struct {
+	Account storage.UUID
+	V       T
+}
+
+func (p *ToAccounts[T]) Publish(ctx context.Context, account storage.UUID, v T) {
+	p.All.Publish(ctx, To[T]{Account: account, V: v})
+}
+
 type lateSubtitles struct{ files.Subtitles }
 
 // Writes passes each SidecarService call through, and while held stops
@@ -787,6 +853,16 @@ func (s *Servers) SidecarsChanged(_ context.Context, _ *storage.Tx[storage.Libra
 	defer s.mu.Unlock()
 	s.changes = append(s.changes, cs...)
 	return nil
+}
+
+// LastPlayed answers no play: the World runs no Media Server.
+func (*Servers) LastPlayed(context.Context, storage.Reader[storage.Library], identity.AccountID, []files.ID) (file files.ID, played bool, err error) {
+	return files.ID{}, false, nil
+}
+
+// Covering answers no server: the World runs no Media Server.
+func (*Servers) Covering(context.Context, storage.Reader[storage.Library], roots.ID) ([]string, error) {
+	return nil, nil
 }
 
 // Changes is every change told so far.

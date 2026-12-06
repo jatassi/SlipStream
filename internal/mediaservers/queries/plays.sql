@@ -1,16 +1,32 @@
 -- name: StartPlay :exec
 INSERT INTO mediaservers_play (
     server_id, id, session_key, file_id, server_path, path_key, item_keys, player_key, player, platform, product,
-    user_name, decision, video, audio, subtitles, hardware, reasons, received, audio_track, subtitle_track,
+    user_name, user_id, decision, video, audio, subtitles, hardware, reasons, received, audio_track, subtitle_track,
     started_at, last_seen_at
 ) VALUES (
     sqlc.arg(server_id), sqlc.arg(id), sqlc.arg(session_key), sqlc.narg(file_id), sqlc.arg(server_path),
     sqlc.arg(path_key), sqlc.arg(item_keys), sqlc.arg(player_key), sqlc.arg(player), sqlc.arg(platform),
-    sqlc.arg(product), sqlc.arg(user_name), sqlc.arg(decision), sqlc.arg(video), sqlc.arg(audio),
+    sqlc.arg(product), sqlc.arg(user_name), sqlc.narg(user_id), sqlc.arg(decision), sqlc.arg(video), sqlc.arg(audio),
     sqlc.arg(subtitles), sqlc.arg(hardware), sqlc.arg(reasons), sqlc.arg(received), sqlc.narg(audio_track),
     sqlc.narg(subtitle_track), sqlc.arg(started_at), sqlc.arg(last_seen_at)
 )
 ON CONFLICT (server_id, id) DO NOTHING;
+
+-- name: LastPlayed :one
+-- The file of fs the Account played last on any Media Server: a Plex play
+-- by the Account's plex.tv id on any Plex server, or a Jellyfin or Emby
+-- play by its user id on that server.
+SELECT p.file_id FROM mediaservers_play p JOIN mediaservers_server s ON s.id = p.server_id
+WHERE p.user_id IS NOT NULL AND (
+    (s.kind = 'plex' AND p.user_id IN (
+        SELECT CAST(mp.plex_id AS TEXT) FROM mediaservers_member_plex mp
+        WHERE mp.account_id = sqlc.arg(account_id) AND mp.plex_id IS NOT NULL))
+ OR (s.kind IN ('jellyfin', 'emby') AND p.user_id IN (
+        SELECT a.server_user_id FROM mediaservers_member_access a
+        WHERE a.account_id = sqlc.arg(account_id) AND a.server_id = p.server_id AND a.server_user_id IS NOT NULL)))
+    AND p.file_id IN (sqlc.slice(file_ids))
+ORDER BY p.started_at DESC, p.id
+LIMIT 1;
 
 -- name: GetOpenPlay :one
 SELECT last_seen_at, file_id, server_path, path_key, audio_track, subtitle_track,

@@ -698,6 +698,7 @@ export const getGetMemberWorkResponseMock = (
   grows: faker.datatype.boolean(),
   inLibrary: faker.datatype.boolean(),
   items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    code: faker.string.alpha({ length: { min: 10, max: 20 } }),
     cuts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() =>
       faker.string.alpha({ length: { min: 10, max: 20 } }),
     ),
@@ -746,6 +747,7 @@ export const getGetMemberWorkResponseMock = (
       aside: faker.datatype.boolean(),
       items: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
         () => ({
+          code: faker.string.alpha({ length: { min: 10, max: 20 } }),
           cuts: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
             () => faker.string.alpha({ length: { min: 10, max: 20 } }),
           ),

@@ -83,7 +83,7 @@ func (s sheet) title() string {
 // type places none.
 func (s sheet) codeOf(item works.ItemID) string {
 	j := slices.IndexFunc(s.in.tree.Items, func(it works.Item) bool { return it.ID == item })
-	return itemCode(s.in.nouns, s.in.tree.Items[j])
+	return works.CodeOf(s.in.nouns, s.in.tree.Items[j])
 }
 
 func liveItems(t works.Tree) []works.Item {

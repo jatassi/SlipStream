@@ -15,6 +15,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/history/entry"
+	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/media"
 	"github.com/jatassi/slipstream/internal/mediaservers"
@@ -37,10 +38,11 @@ func Schema() storage.Schema[storage.Library] {
 	return storage.NewSchema[storage.Library]("subtitles", schemaFiles)
 }
 
-// Files is the library files as wants read them.
+// Files is the library files as wants and reports read them.
 type Files interface {
 	Subjects(ctx context.Context, r storage.Reader[storage.Library], after files.ID, n int, among works.Among[works.WorkID]) ([]files.Subject, error)
 	SubjectsOf(ctx context.Context, r storage.Reader[storage.Library], ids []files.ID) ([]files.Subject, error)
+	Readiness(ctx context.Context, r storage.Reader[storage.Library], ws works.Among[works.WorkID]) (map[works.WorkID]files.WorkReadiness, error)
 }
 
 // Targets is each Profile's Wanted Languages.
@@ -75,15 +77,17 @@ type Config struct {
 	// MediaServers hears each Sidecar the Keeper writes or removes, in the
 	// Write that records it.
 	MediaServers MediaServers
-	// Works names a Work in History's rows.
-	Works entry.Describer
+	// Works names a Work in History's rows and reads its Items' codes.
+	Works Works
+	// Requestable is the Content Types a Member may request, and so report
+	// subtitles of.
+	Requestable []works.TypeID
+	// Zone is where a Member's day of subtitle reports starts and ends.
+	Zone func() *time.Location
 	// FetchCap bounds a subtitle's bytes in a holder's answer.
 	FetchCap int
 	Tasks    Cadences
 	Roster   Roster
-	// GapCap is the longest gap a want may wait, read in the attempt's
-	// snapshot. S47 (Subtitle reports) caps an open report's want.
-	GapCap func(ctx context.Context, r storage.Reader[storage.Library], k WantKey) (time.Duration, bool)
 	// Reconciling is whether a restored Controller is Reconciling (ADR
 	// 0019), read in the caller's snapshot. Nothing writes, carries or
 	// removes a Sidecar while it is.
@@ -98,15 +102,29 @@ type Config struct {
 	// Attempt publishes subtitles.attempt at each step of a pick or an
 	// upload.
 	Attempt Publisher[Attempted]
-	Timings Timings
-	Clock   func() time.Time
-	Rand    *rand.Rand
-	Log     *slog.Logger
+	// Reports and MyReports publish subtitles.reports-changed and
+	// subtitles.my-reports-changed.
+	Reports   Publisher[ReportsChanged]
+	MyReports AccountPublisher[MyReportsChanged]
+	Timings   Timings
+	Clock     func() time.Time
+	Rand      *rand.Rand
+	Log       *slog.Logger
 }
 
-// MediaServers is the Media Servers' Sidecar changes.
+// Works is History's Describer and each Work's tree, with its Items'
+// fields.
+type Works interface {
+	entry.Describer
+	TreeIn(ctx context.Context, r storage.Reader[storage.Library], id works.WorkID) (works.Tree, error)
+}
+
+// MediaServers is the Media Servers' Sidecar changes, each Member's last
+// play and the servers that map a root.
 type MediaServers interface {
 	SidecarsChanged(ctx context.Context, tx *storage.Tx[storage.Library], cs []mediaservers.SidecarChange) error
+	LastPlayed(ctx context.Context, r storage.Reader[storage.Library], who identity.AccountID, fs []files.ID) (files.ID, bool, error)
+	Covering(ctx context.Context, r storage.Reader[storage.Library], root roots.ID) ([]string, error)
 }
 
 type Subtitles struct {

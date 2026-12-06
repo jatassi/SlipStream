@@ -30,8 +30,14 @@ var (
 		Key: "subtitles.fullPace", Label: "Don't space out searches for anything released in the last",
 		Default: 14 * day, Min: 0, Max: 90 * day, Step: day,
 	}
-	// ReportGap is stored now. The section shows it once S47 (Subtitle
-	// reports) supplies reports.
+	ReportsPerDay = setting.Count{
+		Key: "subtitles.reportsPerDay", Label: "Subtitle reports per Member each day",
+		Default: 5, Min: 0, Max: 50, Unit: setting.Noun{One: "report", Many: "reports"}, Zero: "None",
+	}
+	ReportAgain = setting.Duration{
+		Key: "subtitles.reportAgain", Label: "Send a report straight to you when it comes within this long of new subtitles",
+		Default: 7 * day, Min: day, Max: 30 * day, Step: day,
+	}
 	ReportGap = setting.Duration{
 		Key: "subtitles.reportGap", Label: "While a Member's report is open, search for its subtitle at least every",
 		Default: day, Min: time.Hour, Max: 7 * day, Step: time.Hour,
@@ -90,7 +96,8 @@ func (p panel) Fields(ctx context.Context) ([]setting.Field, error) {
 		SearchOn.Field(row.SearchOn), SearchUpgrades.Field(row.SearchUpgrades), Every.Field(every),
 		LongestGap.Field(row.LongestGapSeconds), FullPace.Field(row.FullPaceSeconds), TriesPerSearch.Field(row.TriesPerSearch),
 		Match.Field(row.SyncMatch), MaxOffset.Field(row.SyncMaxOffsetSeconds), Framerates.Field(row.SyncFramerates),
-		WarnAfter.Field(row.ProviderWarnAfterSeconds),
+		WarnAfter.Field(row.ProviderWarnAfterSeconds), ReportsPerDay.Field(row.ReportsPerDay), ReportAgain.Field(row.ReportAgainSeconds),
+		ReportGap.Field(row.ReportGapSeconds),
 	}, nil
 }
 
@@ -138,6 +145,7 @@ func store(ctx context.Context, tx *storage.Tx[storage.Library], patch setting.P
 		SearchOn: row.SearchOn, SearchUpgrades: row.SearchUpgrades, LongestGapSeconds: row.LongestGapSeconds, FullPaceSeconds: row.FullPaceSeconds,
 		ReportGapSeconds: row.ReportGapSeconds, TriesPerSearch: row.TriesPerSearch, SyncMatch: row.SyncMatch,
 		SyncMaxOffsetSeconds: row.SyncMaxOffsetSeconds, SyncFramerates: row.SyncFramerates, ProviderWarnAfterSeconds: row.ProviderWarnAfterSeconds,
+		ReportsPerDay: row.ReportsPerDay, ReportAgainSeconds: row.ReportAgainSeconds,
 	}
 	stored := map[string]func(json.RawMessage) error{
 		SearchOn.Key:       into(SearchOn.ParseJSON, &next.SearchOn),
@@ -151,6 +159,8 @@ func store(ctx context.Context, tx *storage.Tx[storage.Library], patch setting.P
 		MaxOffset.Key:      into(MaxOffset.ParseJSON, &next.SyncMaxOffsetSeconds),
 		Framerates.Key:     into(Framerates.ParseJSON, &next.SyncFramerates),
 		WarnAfter.Key:      into(WarnAfter.ParseJSON, &next.ProviderWarnAfterSeconds),
+		ReportsPerDay.Key:  into(ReportsPerDay.ParseJSON, &next.ReportsPerDay),
+		ReportAgain.Key:    into(ReportAgain.ParseJSON, &next.ReportAgainSeconds),
 	}
 	for _, key := range slices.Sorted(maps.Keys(patch)) {
 		parse, ok := stored[key]

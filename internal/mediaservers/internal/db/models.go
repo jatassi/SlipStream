@@ -43,14 +43,6 @@ type MediaserversChange struct {
 	Problem       *string
 }
 
-type MediaserversCredentialFetch struct {
-	ServerID        link.ServerID
-	NodeID          role.NodeID
-	SettingsVersion int64
-	FirstFetchedAt  storage.Time
-	FetchedAt       storage.Time
-}
-
 type MediaserversItem struct {
 	ServerID   link.ServerID
 	PathKey    string
@@ -152,6 +144,7 @@ type MediaserversPlay struct {
 	LastSeenAt    storage.Time
 	EndedAt       storage.Time
 	ItemKeys      string
+	UserID        *string
 }
 
 type MediaserversPlexAccount struct {
@@ -166,12 +159,6 @@ type MediaserversPlexAccount struct {
 	RenewedAt        storage.Time
 	RefusedAt        storage.Time
 	PlexID           *plextv.AccountID
-}
-
-type MediaserversRelayUrl struct {
-	ServerID link.ServerID
-	Url      string
-	AddedAt  storage.Time
 }
 
 type MediaserversServer struct {

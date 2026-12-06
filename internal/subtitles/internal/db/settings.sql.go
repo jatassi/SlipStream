@@ -35,7 +35,7 @@ func (q *Queries) GetNodeSlots(ctx context.Context, nodeID role.NodeID) (*int64,
 }
 
 const getSettings = `-- name: GetSettings :one
-SELECT id, search_on, search_upgrades, longest_gap_seconds, full_pace_seconds, report_gap_seconds, tries_per_search, sync_match, sync_max_offset_seconds, sync_framerates, provider_warn_after_seconds FROM subtitles_settings WHERE id = 1
+SELECT id, search_on, search_upgrades, longest_gap_seconds, full_pace_seconds, report_gap_seconds, tries_per_search, sync_match, sync_max_offset_seconds, sync_framerates, provider_warn_after_seconds, reports_per_day, report_again_seconds FROM subtitles_settings WHERE id = 1
 `
 
 func (q *Queries) GetSettings(ctx context.Context) (SubtitlesSetting, error) {
@@ -53,6 +53,8 @@ func (q *Queries) GetSettings(ctx context.Context) (SubtitlesSetting, error) {
 		&i.SyncMaxOffsetSeconds,
 		&i.SyncFramerates,
 		&i.ProviderWarnAfterSeconds,
+		&i.ReportsPerDay,
+		&i.ReportAgainSeconds,
 	)
 	return i, err
 }
@@ -198,7 +200,8 @@ UPDATE subtitles_settings SET search_on = ?1, search_upgrades = ?2,
     longest_gap_seconds = ?3, full_pace_seconds = ?4,
     report_gap_seconds = ?5, tries_per_search = ?6,
     sync_match = ?7, sync_max_offset_seconds = ?8,
-    sync_framerates = ?9, provider_warn_after_seconds = ?10
+    sync_framerates = ?9, provider_warn_after_seconds = ?10,
+    reports_per_day = ?11, report_again_seconds = ?12
 WHERE id = 1
 `
 
@@ -213,6 +216,8 @@ type SetSettingsParams struct {
 	SyncMaxOffsetSeconds     *int64
 	SyncFramerates           *string
 	ProviderWarnAfterSeconds *int64
+	ReportsPerDay            *int64
+	ReportAgainSeconds       *int64
 }
 
 func (q *Queries) SetSettings(ctx context.Context, arg SetSettingsParams) error {
@@ -227,6 +232,8 @@ func (q *Queries) SetSettings(ctx context.Context, arg SetSettingsParams) error 
 		arg.SyncMaxOffsetSeconds,
 		arg.SyncFramerates,
 		arg.ProviderWarnAfterSeconds,
+		arg.ReportsPerDay,
+		arg.ReportAgainSeconds,
 	)
 	return err
 }

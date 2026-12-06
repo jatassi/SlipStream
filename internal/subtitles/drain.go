@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"sync"
 	"time"
@@ -19,9 +20,10 @@ import (
 )
 
 // searchDrain works the queued wants in queue order, at most
-// Timings.DrainWidth at once. Each pass reads only the kinds some ready
+// Timings.DrainWidth at once. Each pass reads the kinds some ready
 // provider searches, so a want whose every provider is paused stays
-// queued and unread until one resumes.
+// queued and unread until one resumes, and of the other kinds only the
+// wants a report holds, whose search ends at once and sticks the report.
 type searchDrain struct {
 	s    *Subtitles
 	ring chan struct{}
@@ -65,11 +67,11 @@ func (d *searchDrain) run(ctx context.Context) {
 	}
 }
 
-// pass starts attempts for the next queued wants of the ready kinds,
-// first queuing fresh imports', the Admin's and a pause's due wants whose
-// files' audio is now scanned. While Subtitle search is off only the
-// searches an Admin or a report asked for run. Nothing runs while the
-// gate is shut or no Node with the Subtitles Role is in step.
+// pass starts attempts for the wants next picks, first queuing fresh
+// imports', the Admin's and a pause's due wants whose files' audio is now
+// scanned. While Subtitle search is off only the searches an Admin or a
+// report asked for run. Nothing runs while the gate is shut or no Node
+// with the Subtitles Role is in step.
 func (d *searchDrain) pass(ctx context.Context, wg *sync.WaitGroup) error {
 	s := d.s
 	if !slices.ContainsFunc(s.cfg.Roster.Holding(role.Subtitles), s.cfg.Roster.InStep) {
@@ -106,7 +108,9 @@ func (d *searchDrain) pass(ctx context.Context, wg *sync.WaitGroup) error {
 	if room <= 0 {
 		return nil
 	}
-	next, err := d.next(ctx, readyKinds(ps, s.cfg.Clock()), room, scope == askedFor)
+	ready := readyKinds(ps, s.cfg.Clock())
+	unready := slices.DeleteFunc(slices.Sorted(maps.Keys(kindNames)), func(k subtitling.Kind) bool { return slices.Contains(ready, k) })
+	next, err := d.next(ctx, ready, unready, room, scope == askedFor)
 	if err != nil {
 		return err
 	}
@@ -122,20 +126,31 @@ func (d *searchDrain) busy() int {
 	return len(d.running)
 }
 
-// next is up to room queued wants of kinds in queue order, only those
-// someone asked for when asked is set, leaving out those an attempt runs
-// for, a pick or an upload waits for, or whose file's Node isn't in step.
-// Those stay queued until it is again.
-func (d *searchDrain) next(ctx context.Context, kinds []subtitling.Kind, room int, asked bool) ([]WantKey, error) {
+// next is up to room queued wants in queue order: of the ready kinds,
+// only those someone asked for when asked is set; of the unready kinds,
+// only those a report holds. It leaves out those an attempt runs for, a
+// pick or an upload waits for, or whose file's Node isn't in step. Those
+// stay queued until it is again.
+func (d *searchDrain) next(ctx context.Context, ready, unready []subtitling.Kind, room int, asked bool) ([]WantKey, error) {
+	var askedUpTo *int64
+	if asked {
+		askedUpTo = &askedRank
+	}
+	reportRank := priorities[ByReport].rank
 	var rows []db.SubtitlesWant
 	err := d.s.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
 		q := db.New(r)
-		for _, k := range kinds {
-			got, err := d.reachable(ctx, q, kindNames[k], room+d.busy(), asked)
-			if err != nil {
-				return err
+		for _, ks := range []struct {
+			kinds []subtitling.Kind
+			upTo  *int64
+		}{{ready, askedUpTo}, {unready, &reportRank}} {
+			for _, k := range ks.kinds {
+				got, err := d.reachable(ctx, q, kindNames[k], room+d.busy(), ks.upTo)
+				if err != nil {
+					return err
+				}
+				rows = append(rows, got...)
 			}
-			rows = append(rows, got...)
 		}
 		return nil
 	})
@@ -165,17 +180,17 @@ func (d *searchDrain) next(ctx context.Context, kinds []subtitling.Kind, room in
 }
 
 // reachable is the first n queued wants of kind whose files' Nodes are
-// in step, only those someone asked for when asked is set. It reads past
+// in step, only those ranked at most upTo when it is set. It reads past
 // the queue's head while a Node that is away holds it, so that Node's
 // wants never stall the others'.
-func (d *searchDrain) reachable(ctx context.Context, q *db.Queries, kind string, n int, asked bool) ([]db.SubtitlesWant, error) {
+func (d *searchDrain) reachable(ctx context.Context, q *db.Queries, kind string, n int, upTo *int64) ([]db.SubtitlesWant, error) {
 	for read := n; ; read *= 2 {
 		got, err := q.NextQueued(ctx, db.NextQueuedParams{Kind: kind, N: int64(read)})
 		if err != nil {
 			return nil, err
 		}
 		end := len(got) < read
-		if i := slices.IndexFunc(got, func(row db.SubtitlesWant) bool { return asked && deref(row.QueueRank) > askedRank }); i >= 0 {
+		if i := slices.IndexFunc(got, func(row db.SubtitlesWant) bool { return upTo != nil && deref(row.QueueRank) > *upTo }); i >= 0 {
 			got, end = got[:i], true
 		}
 		ids := make([]files.ID, len(got))

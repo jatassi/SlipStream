@@ -350,6 +350,24 @@ func (p Provider) paused(now time.Time) bool {
 // ready is whether a search may ask p at now.
 func (p Provider) ready(now time.Time) bool { return p.searches() && !p.paused(now) }
 
+// refusedOnly is whether only refused keys keep k's searches from every
+// provider at now: none that searches k is ready, and each that is paused
+// is paused for its key. A refused key's pause also has an end, so the end
+// alone can't tell it.
+func refusedOnly(ps []Provider, k subtitling.Kind, now time.Time) bool {
+	refused := false
+	for _, p := range ps {
+		if !p.searches() || !slices.Contains(p.Spec.Kinds, k) {
+			continue
+		}
+		if !p.paused(now) || p.Paused.Reason != PausedKey {
+			return false
+		}
+		refused = true
+	}
+	return refused
+}
+
 // readyKinds is the kinds some ready provider searches, at most two: a
 // want of another kind stays queued, unread, until one is.
 func readyKinds(ps []Provider, now time.Time) []subtitling.Kind {

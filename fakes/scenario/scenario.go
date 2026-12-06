@@ -331,6 +331,7 @@ func (s Scenario) Validate() error {
 		s.checkRootNodes(add)
 		s.checkHomes(add)
 		s.checkWorks(add)
+		s.checkLibrarySubtitles(add)
 	}
 	s.checkRequests(add)
 	s.checkMediaServers(add)

@@ -590,9 +590,18 @@ type ProfileEntry struct {
 	Grace        int64  `json:"graceSeconds,omitempty"`
 }
 
+// WantedLanguage is a Profile's Wanted Language as the API takes it.
+type WantedLanguage struct {
+	Language        string `json:"language"`
+	Forced          bool   `json:"forced"`
+	HearingImpaired string `json:"hearingImpaired"`
+	Audio           string `json:"audio"`
+}
+
 // CreateProfile creates a Profile of entries, in Profile order, of the
-// cuts listed, any cut when none is, and returns its id.
-func CreateProfile(ctx context.Context, c *http.Client, baseURL, apiKey, name, contentType string, entries []ProfileEntry, cuts []string) (string, error) {
+// cuts listed, any cut when none is, wanting languages, and returns its
+// id.
+func CreateProfile(ctx context.Context, c *http.Client, baseURL, apiKey, name, contentType string, entries []ProfileEntry, cuts []string, languages []WantedLanguage) (string, error) {
 	type editions struct {
 		Kind string   `json:"kind"`
 		Cuts []string `json:"cuts,omitempty"`
@@ -607,12 +616,12 @@ func CreateProfile(ctx context.Context, c *http.Client, baseURL, apiKey, name, c
 	err := call(ctx, c, request{
 		what: "create Profile " + name, method: http.MethodPost, url: baseURL + "/api/v1/profiles",
 		header: apiKeyHeader(apiKey), body: struct {
-			Name        string         `json:"name"`
-			ContentType string         `json:"contentType"`
-			Targets     []ProfileEntry `json:"targets"`
-			Editions    editions       `json:"editions"`
-			Languages   []struct{}     `json:"languages"`
-		}{name, contentType, entries, listed, []struct{}{}}, want: http.StatusCreated,
+			Name        string           `json:"name"`
+			ContentType string           `json:"contentType"`
+			Targets     []ProfileEntry   `json:"targets"`
+			Editions    editions         `json:"editions"`
+			Languages   []WantedLanguage `json:"languages"`
+		}{name, contentType, entries, listed, languages}, want: http.StatusCreated,
 	}, &profile)
 	return profile.ID, err
 }
@@ -688,6 +697,30 @@ func (o trashOffered) pick() (groups, optional []string) {
 		}
 	}
 	return groups, optional
+}
+
+// DefaultProfiles are the default Profiles' ids by Content Type.
+func DefaultProfiles(ctx context.Context, c *http.Client, baseURL, apiKey string) (map[string]string, error) {
+	var listed struct {
+		Profiles []struct {
+			ID          string `json:"id"`
+			ContentType string `json:"contentType"`
+			Default     bool   `json:"default"`
+		} `json:"profiles"`
+	}
+	if err := call(ctx, c, request{
+		what: "list the Profiles", method: http.MethodGet, url: baseURL + "/api/v1/profiles",
+		header: apiKeyHeader(apiKey), want: http.StatusOK,
+	}, &listed); err != nil {
+		return nil, err
+	}
+	out := map[string]string{}
+	for _, p := range listed.Profiles {
+		if p.Default {
+			out[p.ContentType] = p.ID
+		}
+	}
+	return out, nil
 }
 
 // MakeDefaultProfile makes Profile id its Content Type's default.

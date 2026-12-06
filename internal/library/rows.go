@@ -17,8 +17,8 @@ type Row struct {
 	// Gone counts its files a library scan found missing.
 	Gone int
 	// Subtitles is how its subtitles read in the list, zero when every
-	// want is met.
-	Subtitles subtitles.LibraryMark
+	// want is met and no report needs you.
+	Subtitles subtitles.LibraryRow
 }
 
 // Rows answers s from one snapshot, by sort label then id.

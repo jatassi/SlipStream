@@ -87,6 +87,7 @@ export const met = (
   want: code,
   wanted: language(code),
   last: null,
+  report: null,
   state: {
     ...noState,
     kind: "met",
@@ -113,6 +114,7 @@ export const missing = (
   want: code,
   wanted: language(code),
   last: change.last ?? null,
+  report: null,
   state: { ...noState, kind: "missing", missing: why, next: change.next ?? null },
 });
 

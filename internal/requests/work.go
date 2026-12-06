@@ -1,9 +1,11 @@
 package requests
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"slices"
+	"strconv"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/files"
@@ -46,8 +48,11 @@ type WorkLevel struct {
 }
 
 type WorkItem struct {
-	Key      works.Key
-	Label    string
+	Key   works.Key
+	Label string
+	// Code is the code the Admin's Work page leads it with, "S02E03", or
+	// its position when its type places none.
+	Code     string
 	Playable bool
 	Released bool
 	// ReleaseDay is zero when unknown.
@@ -161,7 +166,7 @@ func (s *Requests) workOf(snap *snapshot, by identity.Account, ref WorkRef, tree
 	facts := make(map[works.ItemID]WorkItem, len(tree.Items))
 	for _, it := range tree.Items {
 		f := ready.Items[it.ID]
-		item := WorkItem{Key: it.Key, Label: it.Label, Playable: f.Playable, Released: f.Released, Cuts: cutNames(cuts, f.Cuts)}
+		item := WorkItem{Key: it.Key, Label: it.Label, Code: cmp.Or(works.CodeOf(d, it), strconv.Itoa(it.Position)), Playable: f.Playable, Released: f.Released, Cuts: cutNames(cuts, f.Cuts)}
 		if day, ok := f.Timing.From(); ok {
 			item.ReleaseDay = day
 		}

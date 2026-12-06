@@ -13,6 +13,8 @@ import { AnswerLine } from "../answer";
 import { type MemberContext, useMemberContext } from "../context";
 import { keyOf, noMine } from "../mine";
 import { type Action, placeOf } from "../standing";
+import { ReportButton, type SubtitlesRead } from "../subtitles/report-button";
+import { reportedLine } from "../subtitles/report-words";
 import { viewOf } from "../views";
 import { useAsk } from "./ask";
 import { FollowButton } from "./follow-button";
@@ -149,17 +151,33 @@ function AddNote({
   );
 }
 
+/** A movie's Report subtitles button and its reported line, from the Member's subtitles read. */
+function movieReport(work: RequestsMemberWork, type: WorksContentType, subtitles: SubtitlesRead) {
+  const [only] = work.items;
+  const { data } = subtitles;
+  if (type.items !== "one" || data === undefined || only === undefined) {
+    return { button: null, line: null };
+  }
+  const languages = data.items.find(({ key }) => key === only.key)?.languages ?? [];
+  return {
+    button: <ReportButton read={subtitles} itemKey={only.key} noun={type.item.one.toLowerCase()} />,
+    line: reportedLine(languages),
+  };
+}
+
 /**
  * The Work page's hero: the poster, the facts and first rating, the one
  * availability chip, and its actions. Open in leads when it's ready to
  * watch, Request more beside it; otherwise the place's own action leads,
  * until an answer made the Request or offers what to do in its place.
+ * Report subtitles follows Open in on a movie.
  */
 export function MemberHero({
   work,
   type,
   action,
   closed,
+  subtitles,
   onSheet,
 }: {
   work: RequestsMemberWork;
@@ -167,6 +185,7 @@ export function MemberHero({
   action: Action;
   /** Why the Member can't request it, while Requests are closed to them. */
   closed: string | null;
+  subtitles: SubtitlesRead;
   onSheet: () => void;
 }) {
   const view = heroOf(work, type, useMemberContext());
@@ -175,10 +194,12 @@ export function MemberHero({
   const one = type.items === "one";
   const watch = work.openIn.length > 0;
   const leads = asking.answer?.retry !== false;
+  const report = movieReport(work, type, subtitles);
   const actions = (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">
         {watch && <OpenInButtons links={work.openIn} />}
+        {report.button}
         {leads && (!watch || action.kind === "request-more") && (
           <Lead {...{ work, action, one, asking, onSheet }} secondary={watch} />
         )}
@@ -191,6 +212,7 @@ export function MemberHero({
         )}
       </div>
       {closed !== null && <p className="text-body text-text">{closed}</p>}
+      {report.line !== null && <p className="text-body text-text">{report.line}</p>}
       {asking.answer?.news === true && <AnswerLine answer={asking.answer} openIn={work.openIn} />}
     </div>
   );

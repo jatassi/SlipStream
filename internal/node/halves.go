@@ -814,9 +814,10 @@ func (n *Node) startController(ctx context.Context) error {
 		MediaServers: servers,
 		Works:        tree,
 		FetchCap:     n.cfg.Timings.Subtitling.FetchCap,
+		Requestable:  n.env.Types.Requestable(),
+		Zone:         n.zone,
 
 		Tasks:       lateTasks{&scheduler},
-		GapCap:      subtitles.NoGapCap,
 		Roster:      side,
 		Reconciling: reconciling.Blocked,
 		Gate:        n.wide(),
@@ -831,6 +832,8 @@ func (n *Node) startController(ctx context.Context) error {
 		Changed:          subtitles.ChangedEvent.Bind(n.hub),
 		ProvidersChanged: subtitles.ProvidersChangedEvent.Bind(n.hub),
 		Attempt:          subtitles.AttemptEvent.Bind(n.hub),
+		Reports:          subtitles.ReportsChangedEvent.Bind(n.hub),
+		MyReports:        subtitles.MyReportsChangedEvent.Bind(n.hub),
 	})
 	if err != nil {
 		return err
