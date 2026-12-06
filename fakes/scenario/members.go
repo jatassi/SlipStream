@@ -1,9 +1,18 @@
 package scenario
 
 import (
+	"hash/fnv"
 	"slices"
 	"strings"
 )
+
+// PlexAccountID is the plex.tv id of the account named username, the
+// same in fake-plex-tv and in every fake Plex session it plays.
+func PlexAccountID(username string) int64 {
+	h := fnv.New64a()
+	_, _ = h.Write([]byte(username))
+	return 10_000_000 + int64(h.Sum64()%90_000_000)
+}
 
 // PlexAccount is a plex.tv account fake-plex-tv holds.
 type PlexAccount struct {

@@ -20,25 +20,26 @@ type libraryInput struct {
 
 type libraryRow struct {
 	Work
-	Monitored   string                                 `json:"monitored" enum:"all,some,none" doc:"How many of the Items its source still lists are monitored"`
-	ProfileID   string                                 `json:"profileId" format:"uuid"`
-	RootID      *string                                `json:"rootId" format:"uuid" doc:"Null while the Work has no root"`
-	PosterURL   *string                                `json:"posterUrl" doc:"The artwork route for its poster, without a size; null when it has none"`
-	Rating      api.Nullable[rowRating]                `json:"rating" doc:"The first of its Content Type's ratings sources that it holds; null when it holds none"`
-	AvailableOn *string                                `json:"availableOn" pattern:"^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$" doc:"Its one Item's availability date, or for many Items the earliest not yet out, else the latest out, read over its monitored Items, or over every Item while none is monitored; null while none of those has a date"`
-	Bytes       int64                                  `json:"bytes" minimum:"0" doc:"The size of its library files, Kept files included"`
-	Files       int                                    `json:"files" minimum:"0" doc:"Its library files, Kept files included"`
-	Kept        int                                    `json:"kept" minimum:"0" doc:"Its Kept files"`
-	GoneFiles   int                                    `json:"goneFiles" minimum:"0" doc:"Its files a library scan found missing from its root, which the other counts leave out"`
-	AddedBy     string                                 `json:"addedBy" enum:"admin,scan" doc:"Who added it: an Admin, or a library scan that matched a folder on disk"`
-	Status      api.Nullable[api.Enum[filesapi.State]] `json:"status" doc:"The most urgent status among its monitored Items, in the order failed, missing, downloading, upgradable, unreleased, met; null while none of them has a Target"`
-	Cells       api.Counts[filesapi.State]             `json:"cells" doc:"Its monitored Items' Editions at each Target, counted by state"`
-	Items       int                                    `json:"items" minimum:"0" doc:"Its monitored Items that its source still lists, the only Items the status and counts read"`
-	ItemStatus  api.Counts[filesapi.State]             `json:"itemStatus" doc:"Its monitored Items by status; an Item with no Target isn't counted"`
-	NeedsYou    int                                    `json:"needsYou" minimum:"0" doc:"The entries of its Needs you, leaving out not_found ones, which show on the Work page only"`
-	Wanted      *string                                `json:"wanted" enum:"failed,missing,upgrade,gone" doc:"The first reason Wanted lists it for, in this order; null while Wanted doesn't list it"`
-	Subtitles   *string                                `json:"subtitles" enum:"missing,none_passed" doc:"missing while a wanted subtitle of one of its files has nothing that meets it, none_passed when the last search for one found subtitles and none matched the timing; null while every wanted subtitle is met"`
-	Values      map[string]api.Bare                    `json:"values" doc:"Its listed fields by key: a string for text and date, a number for number and duration in ms, a list of strings for texts; a field it lacks is left out"`
+	Monitored      string                                 `json:"monitored" enum:"all,some,none" doc:"How many of the Items its source still lists are monitored"`
+	ProfileID      string                                 `json:"profileId" format:"uuid"`
+	RootID         *string                                `json:"rootId" format:"uuid" doc:"Null while the Work has no root"`
+	PosterURL      *string                                `json:"posterUrl" doc:"The artwork route for its poster, without a size; null when it has none"`
+	Rating         api.Nullable[rowRating]                `json:"rating" doc:"The first of its Content Type's ratings sources that it holds; null when it holds none"`
+	AvailableOn    *string                                `json:"availableOn" pattern:"^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$" doc:"Its one Item's availability date, or for many Items the earliest not yet out, else the latest out, read over its monitored Items, or over every Item while none is monitored; null while none of those has a date"`
+	Bytes          int64                                  `json:"bytes" minimum:"0" doc:"The size of its library files, Kept files included"`
+	Files          int                                    `json:"files" minimum:"0" doc:"Its library files, Kept files included"`
+	Kept           int                                    `json:"kept" minimum:"0" doc:"Its Kept files"`
+	GoneFiles      int                                    `json:"goneFiles" minimum:"0" doc:"Its files a library scan found missing from its root, which the other counts leave out"`
+	AddedBy        string                                 `json:"addedBy" enum:"admin,scan" doc:"Who added it: an Admin, or a library scan that matched a folder on disk"`
+	Status         api.Nullable[api.Enum[filesapi.State]] `json:"status" doc:"The most urgent status among its monitored Items, in the order failed, missing, downloading, upgradable, unreleased, met; null while none of them has a Target"`
+	Cells          api.Counts[filesapi.State]             `json:"cells" doc:"Its monitored Items' Editions at each Target, counted by state"`
+	Items          int                                    `json:"items" minimum:"0" doc:"Its monitored Items that its source still lists, the only Items the status and counts read"`
+	ItemStatus     api.Counts[filesapi.State]             `json:"itemStatus" doc:"Its monitored Items by status; an Item with no Target isn't counted"`
+	NeedsYou       int                                    `json:"needsYou" minimum:"0" doc:"The entries of its Needs you, leaving out not_found ones, which show on the Work page only"`
+	Wanted         *string                                `json:"wanted" enum:"failed,missing,upgrade,gone" doc:"The first reason Wanted lists it for, in this order; null while Wanted doesn't list it"`
+	Subtitles      *string                                `json:"subtitles" enum:"missing,none_passed" doc:"missing while a wanted subtitle of one of its files has nothing that meets it, none_passed when the last search for one found subtitles and none matched the timing; null while every wanted subtitle is met"`
+	SubtitleReport bool                                   `json:"subtitleReport" doc:"An open subtitle report on the Work is in Needs you"`
+	Values         map[string]api.Bare                    `json:"values" doc:"Its listed fields by key: a string for text and date, a number for number and duration in ms, a list of strings for texts; a field it lacks is left out"`
 }
 
 type rowRating struct {
@@ -97,7 +98,11 @@ func rowOf(m artwork.Minter, row library.Row) libraryRow {
 	if rt := w.Rating; rt != nil {
 		out.Rating = api.Some(rowRating{Source: string(rt.Source), Value: rt.Value, Scale: works.RatingSources[rt.Source].Scale})
 	}
-	if m, ok := subtitleMarks[row.Subtitles]; ok {
+	if row.Subtitles.Reported {
+		out.SubtitleReport = true
+		out.NeedsYou++
+	}
+	if m, ok := subtitleMarks[row.Subtitles.Mark]; ok {
 		out.Subtitles = new(m)
 	}
 	if r.Reason != 0 {

@@ -42,8 +42,9 @@ type Cadences interface {
 type Reconciled struct{ Chunks, Files int }
 
 // Reconcile is the bulk pass: every library file's facts and want rows,
-// ReconcileChunk files to one Read and one Write. While the library
-// Reconciles it does nothing.
+// ReconcileChunk files to one Read and one Write, then a Write that closes
+// the open reports left with no file. While the library Reconciles it
+// does nothing.
 func (s *Subtitles) Reconcile(ctx context.Context) (Reconciled, error) {
 	var out Reconciled
 	var after files.ID
@@ -62,21 +63,39 @@ func (s *Subtitles) Reconcile(ctx context.Context) (Reconciled, error) {
 			in, err = s.read(ctx, r, subjects)
 			return err
 		})
-		if err != nil || halt || len(in.subjects) == 0 {
+		if err != nil || halt {
 			return out, err
 		}
-		if err := s.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
-			return s.write(ctx, tx, in)
-		}); err != nil {
+		if len(in.subjects) == 0 {
+			break
+		}
+		if err := s.writeChunk(ctx, in); err != nil {
 			return out, err
 		}
 		out.Chunks++
 		out.Files += len(in.subjects)
 		after = in.subjects[len(in.subjects)-1].ID
 		if len(in.subjects) < s.cfg.Timings.ReconcileChunk {
-			return out, nil
+			break
 		}
 	}
+	return out, s.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+		rw := s.reportsIn(ctx, tx)
+		if err := rw.orphans(ctx); err != nil {
+			return err
+		}
+		return rw.done(ctx)
+	})
+}
+
+func (s *Subtitles) writeChunk(ctx context.Context, in chunk) error {
+	return s.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+		rw := s.reportsIn(ctx, tx)
+		if err := s.write(ctx, tx, rw, in); err != nil {
+			return err
+		}
+		return rw.done(ctx)
+	})
 }
 
 // chunk is what one Write of the bulk pass, or one hook, reads of its
@@ -213,13 +232,15 @@ func sidecarsIn(ctx context.Context, q *db.Queries, ids []files.ID) (map[files.I
 }
 
 // write makes c's files' facts, want rows and ignores what their
-// Subjects and Profiles say, through records.go, and makes due the maps
-// the files at their names now need.
-func (s *Subtitles) write(ctx context.Context, tx *storage.Tx[storage.Library], c chunk) error {
+// Subjects and Profiles say, through records.go, tells rw, and makes due
+// the maps the files at their names now need.
+func (s *Subtitles) write(ctx context.Context, tx *storage.Tx[storage.Library], rw *reportTx, c chunk) error {
 	q := db.New(tx)
 	byKind := map[subtitling.Kind][]files.ID{}
 	var placed []files.ID
-	for _, sub := range c.subjects {
+	ids := make([]files.ID, len(c.subjects))
+	for i, sub := range c.subjects {
+		ids[i] = sub.ID
 		f, err := s.writeFile(ctx, q, c, sub)
 		if err != nil {
 			return err
@@ -230,6 +251,9 @@ func (s *Subtitles) write(ctx context.Context, tx *storage.Tx[storage.Library], 
 		if sub.AtName {
 			placed = append(placed, sub.ID)
 		}
+	}
+	if err := rw.wants(ctx, ids); err != nil {
+		return err
 	}
 	if err := s.markMapsDue(ctx, q, placed); err != nil {
 		return err
@@ -294,7 +318,7 @@ func sidecarOfWant(scs []Sidecar, w Want) *Sidecar {
 }
 
 // reconcileIn is the bulk pass for ids inside a hook's Write.
-func (s *Subtitles) reconcileIn(ctx context.Context, tx *storage.Tx[storage.Library], ids []files.ID) error {
+func (s *Subtitles) reconcileIn(ctx context.Context, tx *storage.Tx[storage.Library], rw *reportTx, ids []files.ID) error {
 	if len(ids) == 0 {
 		return nil
 	}
@@ -306,5 +330,5 @@ func (s *Subtitles) reconcileIn(ctx context.Context, tx *storage.Tx[storage.Libr
 	if err != nil {
 		return err
 	}
-	return s.write(ctx, tx, c)
+	return s.write(ctx, tx, rw, c)
 }

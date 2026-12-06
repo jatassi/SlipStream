@@ -283,8 +283,8 @@ func TestMemberNoticesMigrationKeepsEveryAdminConnection(t *testing.T) {
 		"INSERT INTO nodes_node (id, public_key, name, paired_at) VALUES (" + attic + ", randomblob(32), 'Attic', 0)",
 		"INSERT INTO history_event (id, kind, at, subject) VALUES (1, 'imported', 10, '{}'), (2, 'imported', 20, '{}')",
 		"INSERT INTO notifications_connection (id, name, provider, is_on, on_at, events, warnings, posters, node_id, settings, secrets_sealed, revision, created_at) VALUES " +
-			"(" + discord + ", 'Family', 'discord', 1, 5, '[\"imported\"]', 1, 1, NULL, '{}', " + fmt.Sprintf("x'%x'", sealed) + ", 2, 1), " +
-			"(" + script + ", 'Den script', 'script', 0, 0, '[]', 0, 0, " + attic + ", '{\"path\":\"/notify\"}', NULL, 1, 2)",
+			"(" + discord + ", 'Family', 'discord', 1, 5, '[\"imported\",\"subtitle_report_needs_you\"]', 1, 1, NULL, '{}', " + fmt.Sprintf("x'%x'", sealed) + ", 2, 1), " +
+			"(" + script + ", 'Den script', 'script', 0, 0, '[\"subtitle_report_needs_you\"]', 0, 0, " + attic + ", '{\"path\":\"/notify\"}', NULL, 1, 2)",
 		"INSERT INTO notifications_line (connection_id, state, state_at, reason, attempts, next_at, revision, last_sent_at, given_up) VALUES " +
 			"(" + discord + ", 'failing', 7, '{\"code\":\"network\"}', 1, 9, 2, 6, 0), (" + script + ", 'ok', 3, NULL, 0, 0, 1, NULL, 1)",
 		"INSERT INTO notifications_delivery (event_id, connection_id, kind, at, state, attempts, items, accepted, ended_at, reason, response) VALUES " +

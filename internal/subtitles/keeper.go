@@ -365,7 +365,7 @@ func (k *keeper) survey(ctx context.Context, in settled) error {
 // a Sidecar changes only while it holds the bytes read, and an intent
 // finishes only under its own attempt.
 func (k *keeper) finishSurvey(ctx context.Context, tx *storage.Tx[storage.Library], in settled, plan surveyPlan) error {
-	q := db.New(tx)
+	q, rw := db.New(tx), k.s.reportsIn(ctx, tx)
 	now := storage.FromTime(k.s.cfg.Clock())
 	extras, err := json.Marshal(plan.extras)
 	if err != nil {
@@ -384,17 +384,20 @@ func (k *keeper) finishSurvey(ctx context.Context, tx *storage.Tx[storage.Librar
 	if n == 0 {
 		return errSurveyStale
 	}
-	if err := plan.settleRows(ctx, q, now); err != nil {
+	if err := plan.settleRows(ctx, q, rw, now); err != nil {
 		return err
 	}
-	finished, err := plan.add(ctx, q, in.subject.ID, now)
+	finished, err := plan.add(ctx, q, rw, in.subject.ID, now)
 	if err != nil {
 		return err
 	}
 	if err := k.announce(ctx, tx, *in.subject, finished); err != nil {
 		return err
 	}
-	return k.s.reconcileIn(ctx, tx, []files.ID{in.subject.ID})
+	if err := k.s.reconcileIn(ctx, tx, rw, []files.ID{in.subject.ID}); err != nil {
+		return err
+	}
+	return rw.done(ctx)
 }
 
 // Extra is a companion of a file that meets none of its wants, shown
@@ -432,9 +435,9 @@ type finishedIntent struct {
 
 // settleRows applies the verdicts on rows: gone ones go, moved ones say
 // where their bytes sit, and intents whose bytes never landed drop.
-func (plan *surveyPlan) settleRows(ctx context.Context, q *db.Queries, now storage.Time) error {
+func (plan *surveyPlan) settleRows(ctx context.Context, q *db.Queries, rw *reportTx, now storage.Time) error {
 	for _, sc := range plan.gone {
-		if err := dropSidecar(ctx, q, sc, now); err != nil {
+		if err := dropSidecar(ctx, q, rw, sc, now); err != nil {
 			return err
 		}
 	}
@@ -454,7 +457,7 @@ func (plan *surveyPlan) settleRows(ctx context.Context, q *db.Queries, now stora
 // add writes the Sidecars the survey found, each where no Sidecar meets
 // its want now: a finished intent's only while its attempt still holds it.
 // It answers the finished intents' Sidecars it wrote.
-func (plan *surveyPlan) add(ctx context.Context, q *db.Queries, f files.ID, now storage.Time) ([]Sidecar, error) {
+func (plan *surveyPlan) add(ctx context.Context, q *db.Queries, rw *reportTx, f files.ID, now storage.Time) ([]Sidecar, error) {
 	current, err := sidecarsIn(ctx, q, []files.ID{f})
 	if err != nil {
 		return nil, err
@@ -465,7 +468,10 @@ func (plan *surveyPlan) add(ctx context.Context, q *db.Queries, f files.ID, now 
 			return false, nil
 		}
 		have = append(have, sc)
-		return true, putSidecar(ctx, q, sc, now)
+		if err := putSidecar(ctx, q, sc, now); err != nil {
+			return false, err
+		}
+		return true, rw.fixed(ctx, WantKey{File: f, Want: sc.want()})
 	}
 	var finished []Sidecar
 	for _, fin := range plan.finished {

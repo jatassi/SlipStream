@@ -256,6 +256,7 @@ func launch(ctx context.Context, opts Options, fakes []fake.Spec) (_ *Run, err e
 		r.seedAccounts,
 		r.seedLibrary,
 		r.seedPlays,
+		r.seedSubtitles,
 		r.seedNotify,
 		r.disableMembers,
 		r.publish,
@@ -972,6 +973,19 @@ func (r *Run) seedPlays(ctx context.Context, _ *unwind) error {
 		return err
 	}
 	r.log.Info("plays seeded")
+	return nil
+}
+
+// seedSubtitles uploads the Scenario's subtitle uploads and waits until
+// the speech files' subtitles settle.
+func (r *Run) seedSubtitles(ctx context.Context, _ *unwind) error {
+	if r.scenario.Library == nil || r.scenario.Library.Subtitles == nil {
+		return nil
+	}
+	if err := setup.Subtitles(ctx, http.DefaultClient, r.scenario, r.ready(), r.claims, r.mediaDir()); err != nil {
+		return err
+	}
+	r.log.Info("subtitles seeded")
 	return nil
 }
 

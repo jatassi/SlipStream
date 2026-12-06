@@ -808,7 +808,7 @@ _In UI_: "Timing sync".
 _Avoid_: Alignment, resync
 
 **Mark bad**:
-Removing a Sidecar as wrong, which deletes its file, blocks that candidate for that file and searches again at once. An Admin marks one bad from a file's subtitles after a question naming the file, and a Subtitle report does it without one.
+Removing a Sidecar as wrong, which deletes its file, blocks that candidate for that file and searches again at once. An Admin marks one bad from a file's subtitles after a question naming the file, and a Subtitle report runs it without a question and never on a Sidecar SlipStream didn't download.
 _In UI_: "Mark bad".
 _Avoid_: Reject, Blocklist (for a subtitle)
 
@@ -907,7 +907,7 @@ _In UI_: "connection" inside Your Account's Notifications, and "Email" for the b
 _Avoid_: Channel, Member channel, integration
 
 **Subtitle report**:
-A Member's report that one language's subtitles on an Item are wrong, which SlipStream acts on with Mark bad.
+A Member's report that one language's subtitles on an Item are wrong, which SlipStream acts on with Mark bad. One report per Item and language is open at a time, and later reporters join it.
 _In UI_: "Report subtitles".
 _Avoid_: Complaint, issue, flag
 

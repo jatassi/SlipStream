@@ -183,3 +183,65 @@ func (a MediaAudio) checkSpeech(add func(format string, args ...any), at string,
 		add("%s audio %d speech density is %g; it is 0.05 to 0.9", at, i+1, a.Speech.Density)
 	}
 }
+
+// LibrarySubtitles is the Subtitles setup the world does as an Admin
+// would. It keys Keys before it makes the Profiles. Once the library is
+// seeded it uploads each of Uploads, kept even when its timing check
+// fails, and waits until every Wanted Language of every speech file in a
+// root is met, or searched with nothing found or none passing.
+type LibrarySubtitles struct {
+	Keys    []string        `jsonschema:"uniqueItems=true,enum=subdl,enum=subsource" yaml:"keys,omitempty"`
+	Uploads []LibraryUpload `yaml:"uploads,omitempty"`
+}
+
+// LibraryUpload is a subtitle file the world uploads for a library file's
+// Wanted Language, as en or en-forced. Its cues follow no speech.
+type LibraryUpload struct {
+	File     string `jsonschema:"required" yaml:"file"`
+	Language string `jsonschema:"required" yaml:"language"`
+}
+
+// Want splits a Wanted Language as the subtitle API names it, en or
+// en-forced, into its language code and whether it is forced.
+func Want(w string) (language string, forced bool) {
+	return strings.CutSuffix(w, "-forced")
+}
+
+func (s Scenario) checkLibrarySubtitles(add func(format string, args ...any)) {
+	for _, p := range s.Library.Profiles {
+		for _, w := range p.Languages {
+			if l, _ := Want(w); !validLanguage(l) {
+				add("library profile %s wants %q, which is no language code, or one with -forced", p.Name, w)
+			}
+		}
+	}
+	sub := s.Library.Subtitles
+	if sub == nil {
+		return
+	}
+	for _, k := range sub.Keys {
+		if k != "subdl" && k != "subsource" {
+			add("library subtitles keys %s, which is not subdl or subsource", k)
+		}
+	}
+	speech := s.speechFiles()
+	for _, u := range sub.Uploads {
+		at := "library subtitles upload of " + u.File
+		if l, _ := Want(u.Language); !validLanguage(l) {
+			add("%s is in %q, which is no language code, or one with -forced", at, u.Language)
+		}
+		if !speech[u.File] || !rooted(s.Library.Roots, u.File) {
+			add("%s names no file with a speech track in a root", at)
+		}
+	}
+}
+
+func validLanguage(code string) bool {
+	_, err := sublanguage.Parse(code)
+	return err == nil
+}
+
+func rooted(roots []LibraryRoot, file string) bool {
+	folder, _, _ := strings.Cut(file, "/")
+	return slices.ContainsFunc(roots, func(r LibraryRoot) bool { return r.Folder == folder })
+}

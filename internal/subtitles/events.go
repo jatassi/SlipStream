@@ -5,6 +5,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/live"
+	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/works"
 )
 
@@ -36,12 +37,32 @@ type Attempted struct {
 	FileID    string `json:"fileId" format:"uuid"`
 }
 
+// ReportsChanged names the Works whose open subtitle reports moved stage,
+// opened or closed.
+type ReportsChanged struct {
+	WorkIDs []string `json:"workIds" nullable:"false"`
+}
+
+// MyReportsChanged says a report this Account is on opened, gained a
+// member or closed.
+type MyReportsChanged struct {
+	ContentType string `json:"contentType"`
+	WorkKey     string `json:"workKey"`
+	ItemKey     string `json:"itemKey"`
+}
+
 var (
 	ChangedEvent          = live.AdminEvent[Changed]("subtitles.changed")
 	ProvidersChangedEvent = live.AdminEvent[ProvidersChanged]("subtitles.providers-changed")
 	AttemptEvent          = live.AdminEvent[Attempted]("subtitles.attempt")
+	ReportsChangedEvent   = live.AdminEvent[ReportsChanged]("subtitles.reports-changed")
+	MyReportsChangedEvent = live.AccountEvent[MyReportsChanged]("subtitles.my-reports-changed")
 )
 
 type Publisher[T any] interface {
 	Publish(ctx context.Context, v T)
+}
+
+type AccountPublisher[T any] interface {
+	Publish(ctx context.Context, account storage.UUID, v T)
 }

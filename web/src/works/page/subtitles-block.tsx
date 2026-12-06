@@ -1,7 +1,10 @@
 import { useState } from "react";
 
-import type { SubtitlesWantView } from "../../api/gen/model";
+import type { SubtitlesSubtitleReport, SubtitlesWantView } from "../../api/gen/model";
+import { useGetWorkSubtitlesSuspense } from "../../api/gen/query/subtitles/subtitles";
+import { CloseReportDialog } from "../../subtitles/close-report";
 import { MarkBadDialog } from "../../subtitles/mark-bad";
+import { ReportedTag } from "../../subtitles/reported-tag";
 import { openSubtitleSearch, openSubtitleUpload } from "../../subtitles/search-host";
 import { useFileActions } from "../../subtitles/work-api";
 import {
@@ -13,10 +16,10 @@ import {
   wantLabel,
 } from "../../subtitles/work-words";
 import { Button } from "../../ui/button";
+// oxlint-disable-next-line import/max-dependencies -- a row reads its want, words its state and offers every subtitle action
 import { useClock } from "../../ui/clock";
 import { Icon, type IconName } from "../../ui/icon";
 import { IconButton } from "../../ui/icon-button";
-// oxlint-disable-next-line import/max-dependencies -- a row reads its want, words its state and offers every subtitle action
 import { type MenuEntry, Menu } from "../../ui/menu";
 import { useShell } from "../../ui/shell-context";
 import { nameOf } from "../paths";
@@ -50,7 +53,9 @@ function LanguageMark({ view }: { view: SubtitlesWantView }) {
 
 type Act = { readonly label: string; readonly disabled: boolean; readonly run: () => void };
 
-function useActs(view: SubtitlesWantView, file: SubtitleFile, markBad: () => void) {
+type Opens = { readonly markBad: () => void; readonly closeReport: () => void };
+
+function useActs(view: SubtitlesWantView, file: SubtitleFile, opens: Opens) {
   const { state, wanted, want } = view;
   const at = { workId: file.workId, fileId: file.subtitles.fileId, want };
   const actions = useFileActions(at.fileId);
@@ -85,9 +90,18 @@ function useActs(view: SubtitlesWantView, file: SubtitleFile, markBad: () => voi
         ]
       : []),
   ];
+  return { buttons, more: moreOf(view, actions, opens) };
+}
+
+function moreOf(
+  { state, report }: SubtitlesWantView,
+  actions: ReturnType<typeof useFileActions>,
+  { markBad, closeReport }: Opens,
+): Act[] {
   const { track } = state;
-  const more: Act[] = [
+  return [
     ...(state.sidecar === null ? [] : [{ label: "Mark bad…", disabled: false, run: markBad }]),
+    ...(report === null ? [] : [{ label: "Close report…", disabled: false, run: closeReport }]),
     ...(state.kind === "embedded" && track !== null
       ? [
           {
@@ -98,7 +112,6 @@ function useActs(view: SubtitlesWantView, file: SubtitleFile, markBad: () => voi
         ]
       : []),
   ];
-  return { buttons, more };
 }
 
 const entriesOf = (acts: readonly Act[]): MenuEntry[] =>
@@ -107,13 +120,13 @@ const entriesOf = (acts: readonly Act[]): MenuEntry[] =>
 function RowActions({
   view,
   file,
-  markBad,
+  opens,
 }: {
   view: SubtitlesWantView;
   file: SubtitleFile;
-  markBad: () => void;
+  opens: Opens;
 }) {
-  const { buttons, more } = useActs(view, file, markBad);
+  const { buttons, more } = useActs(view, file, opens);
   const label = `More for ${wantLabel(view.wanted)} subtitles`;
   if (useShell() === "phone") {
     const all = [...buttons, ...more];
@@ -152,24 +165,42 @@ function WantRow({
   file: SubtitleFile;
   reading: Reading;
 }) {
-  const [marking, setMarking] = useState(false);
-  const { sidecar } = view.state;
+  const report = useReportOf(file.workId, view);
+  const { opens, dialogs } = useDialogs(view, file, report);
   return (
     <li className="flex flex-col gap-1 py-2">
       <div className="flex min-w-0 flex-wrap items-start gap-x-3 gap-y-1">
-        <div className="basis-full sm:basis-auto">
+        <div className="flex basis-full items-center gap-2 sm:basis-auto">
           <LanguageMark view={view} />
+          {report !== undefined && <ReportedTag report={report} workId={file.workId} />}
         </div>
         <p className="min-w-0 flex-1 basis-60 text-muted">{stateLine(view, reading)}</p>
-        <RowActions
-          view={view}
-          file={file}
-          markBad={() => {
-            setMarking(true);
-          }}
-        />
+        <RowActions view={view} file={file} opens={opens} />
       </div>
       <SidecarDetails view={view} file={file} />
+      {dialogs}
+    </li>
+  );
+}
+
+function useDialogs(
+  view: SubtitlesWantView,
+  file: SubtitleFile,
+  report: SubtitlesSubtitleReport | undefined,
+) {
+  const [marking, setMarking] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const { sidecar } = view.state;
+  const opens: Opens = {
+    markBad: () => {
+      setMarking(true);
+    },
+    closeReport: () => {
+      setClosing(true);
+    },
+  };
+  const dialogs = (
+    <>
       {sidecar !== null && (
         <MarkBadDialog
           at={{ workId: file.workId, fileId: file.subtitles.fileId, want: view.want }}
@@ -181,8 +212,22 @@ function WantRow({
           onOpenChange={setMarking}
         />
       )}
-    </li>
+      {report !== undefined && (
+        <CloseReportDialog
+          report={report}
+          workId={file.workId}
+          open={closing}
+          onOpenChange={setClosing}
+        />
+      )}
+    </>
   );
+  return { opens, dialogs };
+}
+
+function useReportOf(workId: string, view: SubtitlesWantView): SubtitlesSubtitleReport | undefined {
+  const { reports } = useGetWorkSubtitlesSuspense(workId).data;
+  return view.report === null ? undefined : reports.find(({ id }) => id === view.report?.id);
 }
 
 function useReading(file: SubtitleFile): Reading {

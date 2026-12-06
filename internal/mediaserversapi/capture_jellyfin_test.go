@@ -107,11 +107,40 @@ func (c captured) play(t *testing.T, args map[string]any) played {
 
 func (c captured) plays(t *testing.T) []string {
 	t.Helper()
+	return c.w.Plays(t, c.server(t))
+}
+
+// userID is the id Den lists for its user name, by the key either
+// product takes.
+func (c captured) userID(t *testing.T, name string) string {
+	t.Helper()
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, address+"/Users?ApiKey="+denKey+"&api_key="+denKey, http.NoBody)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, err := c.den.Client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	var users []denUserOut
+	if err := json.NewDecoder(resp.Body).Decode(&users); err != nil {
+		t.Fatal(err)
+	}
+	u, ok := named(users, name)
+	if !ok {
+		t.Fatalf("Den lists no user %s", name)
+	}
+	return u.ID
+}
+
+func (c captured) server(t *testing.T) link.ServerID {
+	t.Helper()
 	u, err := storage.ParseUUID(c.id)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return c.w.Plays(t, link.ServerID{UUID: u})
+	return link.ServerID{UUID: u}
 }
 
 // failLookups has Den answer 500 to every read of a version's item.
@@ -176,6 +205,9 @@ func TestJellyfinAndEmbyRecordWhatTheyReport(t *testing.T) {
 				head, tail, _ := strings.Cut(row.want, "]")
 				want := clip + " " + head + "] by ada on Living room key living-room items [\"" + p.Item + "\"]" + tail + ", open"
 				expectPlays(t, c.plays(t), want)
+				if ids, ada := c.w.UserIDs(t, c.server(t)), c.userID(t, "ada"); !slices.Equal(ids, []string{ada}) {
+					t.Errorf("the plays' user ids are %q, want ada's %s user id %q", ids, c.f.kind, ada)
+				}
 			})
 		})
 	}

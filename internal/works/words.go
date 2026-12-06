@@ -2,6 +2,7 @@ package works
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -49,4 +50,19 @@ func Places(items []Item) map[ItemID]int {
 		out[it.ID] = place[it.LevelID]
 	}
 	return out
+}
+
+// CodeOf is the code the Work page leads it with, "S02E10", "" when its
+// type, described by d, places none.
+func CodeOf(d Description, it Item) string {
+	i := slices.IndexFunc(d.Fields, func(f FieldSpec) bool { return slices.Contains(f.In, PlaceCode) })
+	if i < 0 {
+		return ""
+	}
+	for _, v := range it.Fields {
+		if v.Key == d.Fields[i].Key && v.Kind == KindText {
+			return v.Text
+		}
+	}
+	return ""
 }

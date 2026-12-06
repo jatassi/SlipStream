@@ -73,9 +73,10 @@ var reasonNames = map[subtitles.Reason]string{
 }
 
 type tried struct {
-	Outcome string            `json:"outcome" enum:"passed,failed_timing,marked_bad,unreadable,image,wrong_episode,too_large"`
-	Match   api.Nullable[int] `json:"match" doc:"Its timing match, in percent"`
-	At      time.Time         `json:"at"`
+	Outcome  string               `json:"outcome" enum:"passed,failed_timing,marked_bad,unreadable,image,wrong_episode,too_large"`
+	Match    api.Nullable[int]    `json:"match" doc:"Its timing match, in percent"`
+	At       time.Time            `json:"at"`
+	Reporter api.Nullable[string] `json:"reporter" doc:"The Member whose subtitle report marked it bad; null for a search's try or an Admin's mark"`
 }
 
 type candidate struct {
@@ -139,7 +140,7 @@ func candidatesOf(c subtitles.Candidates) candidates {
 			cd.Reasons = append(cd.Reasons, reasonNames[r])
 		}
 		if t := x.Tried; t != nil {
-			tr := tried{Outcome: string(t.Outcome), At: t.At}
+			tr := tried{Outcome: string(t.Outcome), At: t.At, Reporter: some(t.Reporter)}
 			if t.Match > 0 {
 				tr.Match = api.Some(t.Match)
 			}
@@ -393,4 +394,19 @@ func Routes(r *api.Router, owner Owner) {
 		Summary: "Keep a refused upload without a timing check", Status: http.StatusNoContent,
 		Errors: []*api.Code{fileNotFound, uploadExpired},
 	}, h.keep)
+	api.Register(o, api.Account, api.Op{
+		ID: "getMemberSubtitles", Method: http.MethodGet, Path: "/account/subtitles/works/{contentType}/{key}",
+		Summary: "Get the subtitles of a Work's Playable Items as you may report them, and your reports left today", Status: http.StatusOK,
+		Errors: []*api.Code{memberWorkGone},
+	}, h.memberSubtitles)
+	api.Register(o, api.Account, api.Op{
+		ID: "reportSubtitles", Method: http.MethodPost, Path: "/account/subtitles/reports",
+		Summary: "Report a wanted subtitle of one Item, or join the open report on it", Status: http.StatusOK, Fenced: true,
+		Errors: []*api.Code{reportsOff, notReportable, alreadyReported, reportLimit.Code, memberWorkGone},
+	}, h.report)
+	api.Register(o, api.Admin, api.Op{
+		ID: "closeSubtitleReport", Method: http.MethodPost, Path: "/subtitles/reports/{reportId}/close",
+		Summary: "Close an open subtitle report with a note its Members read", Status: http.StatusNoContent,
+		Errors: []*api.Code{reportNotFound, reportClosed},
+	}, h.closeReport)
 }

@@ -21,6 +21,7 @@ import (
 	"github.com/jatassi/slipstream/internal/history/entry/entrytest"
 	"github.com/jatassi/slipstream/internal/housekeeping"
 	"github.com/jatassi/slipstream/internal/identity"
+	"github.com/jatassi/slipstream/internal/media/speech"
 	"github.com/jatassi/slipstream/internal/setting"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/subtitles"
@@ -877,4 +878,203 @@ func TestTheAdminsSearchRunsWhileSubtitleSearchIsOffAndAFreshImportsWaits(t *tes
 			t.Fatalf("with Subtitle search off the fresh import reads %+v, want it never searched", st)
 		}
 	})
+}
+
+// reportsOf is each report's close and each of its files' state and
+// reason.
+func reportsOf(t *testing.T, w *subtitlestest.World) []string {
+	t.Helper()
+	return query(t, w, `SELECT coalesce(r.closed, 'open') || ' ' || coalesce(rf.state || ' ' || coalesce(rf.reason, '-'), '-')
+		FROM subtitles_report r LEFT JOIN subtitles_report_file rf ON rf.report_id = r.id ORDER BY r.opened_at, rf.file_id`)
+}
+
+// paced is the want's priority, how long after its last search it is
+// due, and its gap, in seconds.
+func paced(t *testing.T, w *subtitlestest.World, k subtitles.WantKey) string {
+	t.Helper()
+	got := query(t, w, `SELECT coalesce(priority, '-') || ' ' || coalesce((due_at - last_searched_at) / 1000000, '-') || ' ' || gap_seconds
+		FROM subtitles_want WHERE file_id = ? AND language = ?`, k.File, k.Language.String())
+	if len(got) != 1 {
+		t.Fatalf("the want has rows %v", got)
+	}
+	return got[0]
+}
+
+func needsYou(w *subtitlestest.World) int {
+	return len(slices.DeleteFunc(w.History.Entries(), func(e entrytest.Entry) bool { return e.Kind != subtitles.SubtitleReportNeedsYou }))
+}
+
+// grabbed is film's World with its file named for its Release, so a
+// subtitle made for its group is final.
+func grabbed(t *testing.T) (*subtitlestest.World, subtitles.WantKey) {
+	t.Helper()
+	w := world(t, nil)
+	en := english(t)
+	f := w.Grabbed(w.Work("film", w.Profile("Films", en)), "Film/Film.2024.1080p.WEB-DL-GRP.mkv", audio("fr"))
+	w.Sweep()
+	keyOn(t, w)
+	return w, subtitles.WantKey{File: f, Want: subtitles.Want{Language: en.Language}}
+}
+
+func TestAFinalPassStillQueuesAReport(t *testing.T) {
+	reportGap := int64(subtitles.ReportGap.Default / time.Second)
+	for _, c := range []struct {
+		name    string
+		ask     func(t *testing.T, w *subtitlestest.World, k subtitles.WantKey)
+		paced   func(gap int64) string
+		reports []string
+	}{
+		{
+			"the Admin's search", func(t *testing.T, w *subtitlestest.World, k subtitles.WantKey) { searchNow(t, w, k) },
+			func(gap int64) string { return fmt.Sprintf("- - %d", gap) }, nil,
+		},
+		{
+			"a report", func(_ *testing.T, w *subtitlestest.World, k subtitles.WantKey) { w.Report(k) },
+			func(gap int64) string { return fmt.Sprintf("report %d %d", min(gap, reportGap), gap) }, []string{"fixed fixed -"},
+		},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				w, k := grabbed(t)
+				offer(t, w, "x", onSpeech, 1)
+				w.Writes.Hold()
+				c.ask(t, w, k)
+				var result string
+				var gap int64
+				if _, err := fmt.Sscan(want(t, w, k), &result, &gap); err != nil || result != "passed" {
+					t.Fatalf("the want reads %q %d, %v, want passed", result, gap, err)
+				}
+				if got, want := paced(t, w, k), c.paced(gap); got != want {
+					t.Fatalf("after the final pass the want is paced %q, want %q", got, want)
+				}
+				w.Writes.Let(true, true)
+				w.Settle()
+				if got := paced(t, w, k); !strings.HasPrefix(got, "- ") {
+					t.Fatalf("once the subtitle is placed the want is paced %q, want no priority", got)
+				}
+				if got := reportsOf(t, w); !slices.Equal(got, c.reports) {
+					t.Fatalf("the reports read %v, want %v", got, c.reports)
+				}
+			})
+		})
+	}
+}
+
+func TestAnEarlierAttemptNeverSticks(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w, k := film(t)
+		offer(t, w, "x", againstSpeech, 1)
+		w.Catalog.Hold()
+		searchNow(t, w, k)
+		w.Report(k)
+		w.Holders(false)
+		w.Catalog.Release()
+		w.Settle()
+		if got := reportsOf(t, w); !slices.Equal(got, []string{"open searching -"}) {
+			t.Fatalf("after the attempt the report took ended none passed, the report reads %v, want searching", got)
+		}
+		if got := paced(t, w, k); !strings.HasPrefix(got, "report 0 ") {
+			t.Fatalf("the want is paced %q, want the report's search due at once", got)
+		}
+		if n := needsYou(w); n != 0 {
+			t.Fatalf("the earlier attempt recorded %d Subtitle report needs you", n)
+		}
+		w.Holders(true)
+		w.Sweep()
+		if got := w.Catalog.Asked(); !slices.Equal(got, []string{"search subdl", "fetch subdl x", "search subdl"}) {
+			t.Fatalf("the provider was asked %q, want the report's own search after the earlier one", got)
+		}
+		if got := reportsOf(t, w); !slices.Equal(got, []string{"open stuck -"}) {
+			t.Fatalf("after the report's own search ended none passed, the report reads %v, want stuck", got)
+		}
+		if n := needsYou(w); n != 1 {
+			t.Fatalf("the report's search recorded %d Subtitle report needs you, want 1", n)
+		}
+	})
+}
+
+func TestAFailedScanSticksAReport(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := world(t, nil)
+		keyOn(t, w)
+		en := english(t)
+		w.Maps.Fail("Broken.mkv", &speech.DecodeError{First: "Invalid data found when processing input"})
+		w.Maps.Hold()
+		k := subtitles.WantKey{File: w.Place(w.Work("broken", w.Profile("Films", en)), "Broken/Broken.mkv", audio("fr")), Want: subtitles.Want{Language: en.Language}}
+		w.Sweep()
+		w.Report(k)
+		if got := reportsOf(t, w); !slices.Equal(got, []string{"open searching -"}) {
+			t.Fatalf("while the audio scan runs the report reads %v, want searching", got)
+		}
+		w.Maps.Unhold()
+		w.Settle()
+		if got := reportsOf(t, w); !slices.Equal(got, []string{"open stuck -"}) {
+			t.Fatalf("after the audio scan failed the report reads %v, want stuck", got)
+		}
+		if n := needsYou(w); n != 1 {
+			t.Fatalf("the failed scan recorded %d Subtitle report needs you, want 1", n)
+		}
+	})
+}
+
+func TestAReportSearchesFirst(t *testing.T) {
+	t.Run("ahead of an import and the Admin's search queued earlier", func(t *testing.T) { synctest.Test(t, reportAheadOfTheQueue) })
+	t.Run("while its kind's only provider refused its key", func(t *testing.T) { synctest.Test(t, reportOnARefusedKey) })
+}
+
+func reportAheadOfTheQueue(t *testing.T) {
+	w := world(t, func(tm *subtitles.Timings) { tm.DrainWidth = 1 })
+	keyOn(t, w)
+	en := english(t)
+	p := w.Profile("Films", en)
+	key := func(name string) subtitles.WantKey {
+		f := w.Place(w.Work(works.Key(name), p), name+"/"+name+".mkv", audio("fr"))
+		return subtitles.WantKey{File: f, Want: subtitles.Want{Language: en.Language}}
+	}
+	w.Holders(false)
+	imported, asked, reportedK := key("imported"), key("asked"), key("reported")
+	w.Write(func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+		return w.Subs.Landed(ctx, tx, files.File{ID: imported.File})
+	})
+	w.Sweep()
+	searchNow(t, w, asked)
+	w.Report(reportedK)
+	var mu sync.Mutex
+	var order []string
+	names := map[string]string{imported.File.String(): "imported", asked.File.String(): "asked", reportedK.File.String(): "reported"}
+	w.Changed.Seen(func(c subtitles.Changed) {
+		mu.Lock()
+		defer mu.Unlock()
+		for _, f := range c.FileIDs {
+			if n := names[f]; n != "" && !slices.Contains(order, n) {
+				order = append(order, n)
+			}
+		}
+	})
+	w.Holders(true)
+	w.Sweep()
+	mu.Lock()
+	defer mu.Unlock()
+	if want := []string{"reported", "asked", "imported"}; !slices.Equal(order, want) {
+		t.Fatalf("the searches ran %v, want %v", order, want)
+	}
+}
+
+func reportOnARefusedKey(t *testing.T) {
+	w, k := film(t)
+	w.Catalog.Answer("subdl", calls.Outcome{Kind: calls.Refused, Words: "refused the key: Not Authorized"})
+	search(t, w, k)
+	other := subtitles.WantKey{File: w.Place(w.Work("other", w.Profile("Others", english(t))), "Other/Other.mkv", audio("fr")), Want: k.Want}
+	w.Sweep()
+	searchNow(t, w, other)
+	w.Report(k)
+	if got := reportsOf(t, w); !slices.Equal(got, []string{"open stuck -"}) {
+		t.Fatalf("the report reads %v, want stuck on the refused key", got)
+	}
+	if n := needsYou(w); n != 1 {
+		t.Fatalf("the report recorded %d Subtitle report needs you, want 1", n)
+	}
+	if got := want(t, w, other); !strings.HasPrefix(got, "- ") {
+		t.Fatalf("the Admin's search reads %q, want it still waiting for a provider", got)
+	}
 }

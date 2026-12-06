@@ -8,8 +8,38 @@ package db
 import (
 	"context"
 
+	"github.com/jatassi/slipstream/internal/mediaserverlink/link"
 	"github.com/jatassi/slipstream/internal/storage"
 )
+
+const insertPlayedServer = `-- name: InsertPlayedServer :exec
+INSERT INTO mediaservers_server (
+    id, kind, name, address, identity, version, monitor_delay_ms, reaching_node_id, device_id, secrets_sealed,
+    created_at, updated_at
+) VALUES (
+    ?1, ?2, ?3, 'http://' || ?3 || '.invalid', ?3, '',
+    CASE WHEN ?2 = 'plex' THEN NULL ELSE 0 END, (SELECT n.id FROM nodes_node n ORDER BY n.id LIMIT 1),
+    CASE WHEN ?2 = 'plex' THEN NULL ELSE ?3 END, X'00', ?4, ?4
+)
+`
+
+type InsertPlayedServerParams struct {
+	ID   link.ServerID
+	Kind link.KindName
+	Name string
+	At   storage.Time
+}
+
+// A server only its plays need, reached by the first Node.
+func (q *Queries) InsertPlayedServer(ctx context.Context, arg InsertPlayedServerParams) error {
+	_, err := q.db.ExecContext(ctx, insertPlayedServer,
+		arg.ID,
+		arg.Kind,
+		arg.Name,
+		arg.At,
+	)
+	return err
+}
 
 const markShownScanned = `-- name: MarkShownScanned :exec
 

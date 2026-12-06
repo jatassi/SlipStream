@@ -16,6 +16,13 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
+  CloseSubtitleReport401,
+  CloseSubtitleReport403,
+  CloseSubtitleReport404,
+  CloseSubtitleReport409,
+  CloseSubtitleReport422,
+  CloseSubtitleReport500,
+  CloseSubtitleReport503,
   CountSubtitleTrack401,
   CountSubtitleTrack403,
   CountSubtitleTrack404,
@@ -30,6 +37,13 @@ import type {
   DeleteSubtitleProviderKey422,
   DeleteSubtitleProviderKey500,
   DeleteSubtitleProviderKey503,
+  GetMemberSubtitles401,
+  GetMemberSubtitles403,
+  GetMemberSubtitles404,
+  GetMemberSubtitles409,
+  GetMemberSubtitles422,
+  GetMemberSubtitles500,
+  GetMemberSubtitles503,
   GetSubtitleAttempt401,
   GetSubtitleAttempt403,
   GetSubtitleAttempt404,
@@ -109,6 +123,14 @@ import type {
   PickSubtitleCandidate422,
   PickSubtitleCandidate500,
   PickSubtitleCandidate503,
+  ReportSubtitles401,
+  ReportSubtitles403,
+  ReportSubtitles404,
+  ReportSubtitles409,
+  ReportSubtitles422,
+  ReportSubtitles429,
+  ReportSubtitles500,
+  ReportSubtitles503,
   SearchSubtitle400,
   SearchSubtitle401,
   SearchSubtitle403,
@@ -136,6 +158,9 @@ import type {
   SubtitlesAttempt,
   SubtitlesAttempting,
   SubtitlesCandidates,
+  SubtitlesCloseSubtitleReportBody,
+  SubtitlesMemberSubtitleItem,
+  SubtitlesMemberSubtitles,
   SubtitlesNodeSettings,
   SubtitlesProvider,
   SubtitlesProviderChange,
@@ -143,6 +168,7 @@ import type {
   SubtitlesProviderList,
   SubtitlesProviderOrder,
   SubtitlesStarted,
+  SubtitlesSubtitleReportBody,
   SubtitlesSubtitleSettings,
   SubtitlesUpload,
   SubtitlesValuesBody,
@@ -196,6 +222,317 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getReportSubtitlesUrl = () => {
+  return `/api/v1/account/subtitles/reports`;
+};
+
+/**
+ * @summary Report a wanted subtitle of one Item, or join the open report on it
+ */
+export const reportSubtitles = async (
+  subtitlesSubtitleReportBody: SubtitlesSubtitleReportBody,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<SubtitlesMemberSubtitleItem> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return apiFetch<SubtitlesMemberSubtitleItem>(getReportSubtitlesUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(subtitlesSubtitleReportBody),
+  });
+};
+
+export const getReportSubtitlesMutationKey = () => ["reportSubtitles"] as const;
+
+export const getReportSubtitlesMutationOptions = <
+  TError = ErrorType<
+    | ReportSubtitles401
+    | ReportSubtitles403
+    | ReportSubtitles404
+    | ReportSubtitles409
+    | ReportSubtitles422
+    | ReportSubtitles429
+    | ReportSubtitles500
+    | ReportSubtitles503
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reportSubtitles>>,
+    TError,
+    ReportSubtitlesMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof reportSubtitles>>,
+  TError,
+  ReportSubtitlesMutationVariables,
+  TContext
+> => {
+  const mutationKey = getReportSubtitlesMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof reportSubtitles>>,
+    ReportSubtitlesMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return reportSubtitles(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ReportSubtitlesMutationResult = NonNullable<
+  Awaited<ReturnType<typeof reportSubtitles>>
+>;
+export type ReportSubtitlesMutationBody = SubtitlesSubtitleReportBody;
+export type ReportSubtitlesMutationError = ErrorType<
+  | ReportSubtitles401
+  | ReportSubtitles403
+  | ReportSubtitles404
+  | ReportSubtitles409
+  | ReportSubtitles422
+  | ReportSubtitles429
+  | ReportSubtitles500
+  | ReportSubtitles503
+>;
+export type ReportSubtitlesMutationVariables = { data: SubtitlesSubtitleReportBody };
+
+/**
+ * @summary Report a wanted subtitle of one Item, or join the open report on it
+ */
+export const useReportSubtitles = <
+  TError = ErrorType<
+    | ReportSubtitles401
+    | ReportSubtitles403
+    | ReportSubtitles404
+    | ReportSubtitles409
+    | ReportSubtitles422
+    | ReportSubtitles429
+    | ReportSubtitles500
+    | ReportSubtitles503
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof reportSubtitles>>,
+      TError,
+      ReportSubtitlesMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof reportSubtitles>>,
+  TError,
+  ReportSubtitlesMutationVariables,
+  TContext
+> => {
+  return useMutation(getReportSubtitlesMutationOptions(options), queryClient);
+};
+export const getGetMemberSubtitlesUrl = (contentType: string, key: string) => {
+  return `/api/v1/account/subtitles/works/${contentType}/${key}`;
+};
+
+/**
+ * @summary Get the subtitles of a Work's Playable Items as you may report them, and your reports left today
+ */
+export const getMemberSubtitles = async (
+  contentType: string,
+  key: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<SubtitlesMemberSubtitles> => {
+  return apiFetch<SubtitlesMemberSubtitles>(getGetMemberSubtitlesUrl(contentType, key), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetMemberSubtitlesQueryKey = (contentType: string, key: string) => {
+  return [`/api/v1/account/subtitles/works/${contentType}/${key}`] as const;
+};
+
+export const getGetMemberSubtitlesSuspenseQueryOptions = <
+  TData = Awaited<ReturnType<typeof getMemberSubtitles>>,
+  TError = ErrorType<
+    | GetMemberSubtitles401
+    | GetMemberSubtitles403
+    | GetMemberSubtitles404
+    | GetMemberSubtitles409
+    | GetMemberSubtitles422
+    | GetMemberSubtitles500
+    | GetMemberSubtitles503
+  >,
+>(
+  contentType: string,
+  key: string,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMemberSubtitles>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetMemberSubtitlesQueryKey(contentType, key);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getMemberSubtitles>>> = ({ signal }) =>
+    getMemberSubtitles(contentType, key, { signal, ...requestOptions });
+
+  return queryOptionsBuilder({
+    queryKey,
+    ...queryOptions,
+    queryFn: queryOptions?.queryFn ?? queryFn,
+  }) as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMemberSubtitles>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  } & {
+    throwOnError?: ((this: never, error: TError) => boolean) & { readonly __inferenceOnly: never };
+  };
+};
+
+export type GetMemberSubtitlesSuspenseQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getMemberSubtitles>>
+>;
+export type GetMemberSubtitlesSuspenseQueryError = ErrorType<
+  | GetMemberSubtitles401
+  | GetMemberSubtitles403
+  | GetMemberSubtitles404
+  | GetMemberSubtitles409
+  | GetMemberSubtitles422
+  | GetMemberSubtitles500
+  | GetMemberSubtitles503
+>;
+
+export function useGetMemberSubtitlesSuspense<
+  TData = Awaited<ReturnType<typeof getMemberSubtitles>>,
+  TError = ErrorType<
+    | GetMemberSubtitles401
+    | GetMemberSubtitles403
+    | GetMemberSubtitles404
+    | GetMemberSubtitles409
+    | GetMemberSubtitles422
+    | GetMemberSubtitles500
+    | GetMemberSubtitles503
+  >,
+>(
+  contentType: string,
+  key: string,
+  options: {
+    query: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMemberSubtitles>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetMemberSubtitlesSuspense<
+  TData = Awaited<ReturnType<typeof getMemberSubtitles>>,
+  TError = ErrorType<
+    | GetMemberSubtitles401
+    | GetMemberSubtitles403
+    | GetMemberSubtitles404
+    | GetMemberSubtitles409
+    | GetMemberSubtitles422
+    | GetMemberSubtitles500
+    | GetMemberSubtitles503
+  >,
+>(
+  contentType: string,
+  key: string,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMemberSubtitles>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetMemberSubtitlesSuspense<
+  TData = Awaited<ReturnType<typeof getMemberSubtitles>>,
+  TError = ErrorType<
+    | GetMemberSubtitles401
+    | GetMemberSubtitles403
+    | GetMemberSubtitles404
+    | GetMemberSubtitles409
+    | GetMemberSubtitles422
+    | GetMemberSubtitles500
+    | GetMemberSubtitles503
+  >,
+>(
+  contentType: string,
+  key: string,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMemberSubtitles>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary Get the subtitles of a Work's Playable Items as you may report them, and your reports left today
+ */
+
+export function useGetMemberSubtitlesSuspense<
+  TData = Awaited<ReturnType<typeof getMemberSubtitles>>,
+  TError = ErrorType<
+    | GetMemberSubtitles401
+    | GetMemberSubtitles403
+    | GetMemberSubtitles404
+    | GetMemberSubtitles409
+    | GetMemberSubtitles422
+    | GetMemberSubtitles500
+    | GetMemberSubtitles503
+  >,
+>(
+  contentType: string,
+  key: string,
+  options?: {
+    query?: Partial<
+      UseSuspenseQueryOptions<Awaited<ReturnType<typeof getMemberSubtitles>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetMemberSubtitlesSuspenseQueryOptions(contentType, key, options);
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as UseSuspenseQueryResult<
+    TData,
+    TError
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getGetSubtitleAttemptUrl = (fileId: string, attemptId: string) => {
   return `/api/v1/files/${fileId}/subtitles/attempts/${attemptId}`;
@@ -2506,6 +2843,142 @@ export const useSetSubtitleProviderKey = <
   TContext
 > => {
   return useMutation(getSetSubtitleProviderKeyMutationOptions(options), queryClient);
+};
+export const getCloseSubtitleReportUrl = (reportId: string) => {
+  return `/api/v1/subtitles/reports/${reportId}/close`;
+};
+
+/**
+ * @summary Close an open subtitle report with a note its Members read
+ */
+export const closeSubtitleReport = async (
+  reportId: string,
+  subtitlesCloseSubtitleReportBody: SubtitlesCloseSubtitleReportBody,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<void> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return apiFetch<void>(getCloseSubtitleReportUrl(reportId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getHeaders(options?.headers) },
+    body: JSON.stringify(subtitlesCloseSubtitleReportBody),
+  });
+};
+
+export const getCloseSubtitleReportMutationKey = () => ["closeSubtitleReport"] as const;
+
+export const getCloseSubtitleReportMutationOptions = <
+  TError = ErrorType<
+    | CloseSubtitleReport401
+    | CloseSubtitleReport403
+    | CloseSubtitleReport404
+    | CloseSubtitleReport409
+    | CloseSubtitleReport422
+    | CloseSubtitleReport500
+    | CloseSubtitleReport503
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof closeSubtitleReport>>,
+    TError,
+    CloseSubtitleReportMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof closeSubtitleReport>>,
+  TError,
+  CloseSubtitleReportMutationVariables,
+  TContext
+> => {
+  const mutationKey = getCloseSubtitleReportMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof closeSubtitleReport>>,
+    CloseSubtitleReportMutationVariables
+  > = (props) => {
+    const { reportId, data } = props ?? {};
+
+    return closeSubtitleReport(reportId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CloseSubtitleReportMutationResult = NonNullable<
+  Awaited<ReturnType<typeof closeSubtitleReport>>
+>;
+export type CloseSubtitleReportMutationBody = SubtitlesCloseSubtitleReportBody;
+export type CloseSubtitleReportMutationError = ErrorType<
+  | CloseSubtitleReport401
+  | CloseSubtitleReport403
+  | CloseSubtitleReport404
+  | CloseSubtitleReport409
+  | CloseSubtitleReport422
+  | CloseSubtitleReport500
+  | CloseSubtitleReport503
+>;
+export type CloseSubtitleReportMutationVariables = {
+  reportId: string;
+  data: SubtitlesCloseSubtitleReportBody;
+};
+
+/**
+ * @summary Close an open subtitle report with a note its Members read
+ */
+export const useCloseSubtitleReport = <
+  TError = ErrorType<
+    | CloseSubtitleReport401
+    | CloseSubtitleReport403
+    | CloseSubtitleReport404
+    | CloseSubtitleReport409
+    | CloseSubtitleReport422
+    | CloseSubtitleReport500
+    | CloseSubtitleReport503
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof closeSubtitleReport>>,
+      TError,
+      CloseSubtitleReportMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof closeSubtitleReport>>,
+  TError,
+  CloseSubtitleReportMutationVariables,
+  TContext
+> => {
+  return useMutation(getCloseSubtitleReportMutationOptions(options), queryClient);
 };
 export const getGetSubtitleSettingsUrl = () => {
   return `/api/v1/subtitles/settings`;

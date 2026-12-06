@@ -3,7 +3,10 @@ package notifications_test
 import (
 	"context"
 	"errors"
+	"fmt"
+	"log/slog"
 	"maps"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -200,4 +203,86 @@ func exec(t *testing.T, lib *storage.DB[storage.Library], stmts ...string) {
 	if err != nil {
 		t.Fatal(err)
 	}
+}
+
+func TestSubtitleReportKindsJoinTheConnectionsThatShouldHearThem(t *testing.T) {
+	ctx := t.Context()
+	path := filepath.Join(t.TempDir(), storage.LibraryFile)
+	open := func(s storage.Schema[storage.Library]) *storage.DB[storage.Library] {
+		t.Helper()
+		lib, err := storage.OpenLibrary(ctx, path, []storage.Schema[storage.Library]{secret.Schema(), identity.Schema(), nodes.Schema(), history.Schema(), s},
+			func(context.Context, *storage.Unmigrated, storage.Plan) error { return nil }, storage.DefaultTimings(), slog.New(slog.DiscardHandler))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return lib
+	}
+	const (
+		linID  = "X'00000000000000000000000000000011'"
+		noorID = "X'00000000000000000000000000000012'"
+	)
+	cases := []struct {
+		who, name, owner, provider, events, want string
+	}{
+		{"an Admin connection", "Admin Discord", "NULL", "'discord'", `["imported"]`, `["imported","subtitle_report_needs_you"]`},
+		{"an Admin connection holding needs you", "Admin Slack", "NULL", "'slack'", `["subtitle_report_needs_you","imported"]`, `["subtitle_report_needs_you","imported"]`},
+		{"a Member connection hearing request_ready", "Lin Discord", linID, "'discord'", `["request_ready"]`, `["request_ready","subtitle_report_resolved"]`},
+		{"a Member connection not hearing request_ready", "Lin Slack", linID, "'slack'", `["request_available"]`, `["request_available"]`},
+		{"a Member connection holding resolved", "Lin Pushover", linID, "'pushover'", `["subtitle_report_resolved","request_ready"]`, `["subtitle_report_resolved","request_ready"]`},
+		{"a built-in Email hearing request_ready", "Email", linID, "'email'", `["request_ready","request_denied"]`, `["request_ready","request_denied","subtitle_report_resolved"]`},
+		{"a built-in Email not hearing request_ready", "Email", noorID, "'email'", `[]`, `[]`},
+	}
+	before := open(notifications.Schema().Through(3))
+	stmts := []string{"INSERT INTO identity_account (id, email, display_name, admin, pin_hash, created_at) VALUES (" +
+		linID + ", 'lin@example.com', 'Lin', 0, '', 0), (" + noorID + ", 'noor@example.com', 'Noor', 0, '', 0)"}
+	for i, c := range cases {
+		stmts = append(stmts, fmt.Sprintf("INSERT INTO notifications_connection (id, name, provider, is_on, on_at, events, warnings, posters, settings, revision, created_at, owner_id) "+
+			"VALUES (randomblob(16), '%s', %s, %d, %d, '%s', 0, 1, '{}', %d, %d, %s)", c.name, c.provider, i%2, i, c.events, i+1, 100+i, c.owner))
+	}
+	exec(t, before, stmts...)
+	_, was := connections(t, before)
+	if err := before.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	lib := open(notifications.Schema())
+	t.Cleanup(func() { _ = lib.Close() })
+	events, now := connections(t, lib)
+	for i, c := range cases {
+		if events[i] != c.want {
+			t.Errorf("%s hears %s, want %s", c.who, events[i], c.want)
+		}
+		if now[i] != was[i] {
+			t.Errorf("%s changed beyond its events: %s, was %s", c.who, now[i], was[i])
+		}
+	}
+}
+
+// connections is each connection's events and its other columns, in the
+// order they were created.
+func connections(t *testing.T, lib *storage.DB[storage.Library]) (events, rest []string) {
+	t.Helper()
+	err := lib.Read(t.Context(), func(ctx context.Context, r storage.Reader[storage.Library]) error {
+		var others string
+		if err := r.QueryRowContext(ctx, `SELECT group_concat('quote(' || name || ')', ' || '' '' || ')
+			FROM pragma_table_info('notifications_connection') WHERE name <> 'events'`).Scan(&others); err != nil {
+			return fmt.Errorf("list the connection columns: %w", err)
+		}
+		rows, err := r.QueryContext(ctx, `SELECT events, `+others+` FROM notifications_connection ORDER BY created_at`)
+		if err != nil {
+			return err
+		}
+		for rows.Next() {
+			var e, o string
+			if err := rows.Scan(&e, &o); err != nil {
+				return errors.Join(err, rows.Close())
+			}
+			events, rest = append(events, e), append(rest, o)
+		}
+		return errors.Join(rows.Err(), rows.Close())
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return events, rest
 }

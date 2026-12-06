@@ -173,7 +173,7 @@ func (q *Queries) ListSiblings(ctx context.Context, arg ListSiblingsParams) ([]S
 }
 
 const listTried = `-- name: ListTried :many
-SELECT file_id, language, forced, candidate_key, provider, "release", "match", outcome, tried_at FROM subtitles_tried WHERE file_id = ?1 AND language = ?2 AND forced = ?3
+SELECT file_id, language, forced, candidate_key, provider, "release", "match", outcome, tried_at, reporter_id FROM subtitles_tried WHERE file_id = ?1 AND language = ?2 AND forced = ?3
 ORDER BY candidate_key
 `
 
@@ -202,6 +202,7 @@ func (q *Queries) ListTried(ctx context.Context, arg ListTriedParams) ([]Subtitl
 			&i.Match,
 			&i.Outcome,
 			&i.TriedAt,
+			&i.ReporterID,
 		); err != nil {
 			return nil, err
 		}
@@ -351,9 +352,11 @@ func (q *Queries) ReleaseLease(ctx context.Context, arg ReleaseLeaseParams) erro
 }
 
 const searchNow = `-- name: SearchNow :execrows
-UPDATE subtitles_want SET priority = ?1, due_at = ?2, gap_seconds = ?3,
+UPDATE subtitles_want SET priority = CASE WHEN priority = 'report' THEN 'report' ELSE ?1 END,
+    due_at = ?2, gap_seconds = ?3,
     queued_at = CASE WHEN (SELECT f.map_state FROM subtitles_file f WHERE f.file_id = subtitles_want.file_id) = 'built' THEN ?2 END,
-    queue_rank = CASE WHEN (SELECT f.map_state FROM subtitles_file f WHERE f.file_id = subtitles_want.file_id) = 'built' THEN ?4 END,
+    queue_rank = CASE WHEN (SELECT f.map_state FROM subtitles_file f WHERE f.file_id = subtitles_want.file_id) = 'built'
+        THEN CASE WHEN priority = 'report' THEN 0 ELSE ?4 END END,
     queue_order = ?2
 WHERE subtitles_want.file_id = ?5 AND subtitles_want.language = ?6 AND subtitles_want.forced = ?7
 `
@@ -369,6 +372,7 @@ type SearchNowParams struct {
 }
 
 // The want searches ahead of the schedule, at rank, with its gap reset.
+// An Admin's search never lowers a report's priority.
 func (q *Queries) SearchNow(ctx context.Context, arg SearchNowParams) (int64, error) {
 	result, err := q.db.ExecContext(ctx, searchNow,
 		arg.Priority,
@@ -388,8 +392,8 @@ func (q *Queries) SearchNow(ctx context.Context, arg SearchNowParams) (int64, er
 const searched = `-- name: Searched :execrows
 UPDATE subtitles_want SET last_searched_at = ?1, last_found = ?2, best_match = ?3,
     last_result = ?4, gap_seconds = ?5, due_at = ?6,
-    queued_at = NULL, queue_rank = NULL, queue_order = NULL, priority = NULL
-WHERE file_id = ?7 AND language = ?8 AND forced = ?9 AND attempt_id = ?10
+    queued_at = NULL, queue_rank = NULL, queue_order = NULL, priority = ?7
+WHERE file_id = ?8 AND language = ?9 AND forced = ?10 AND attempt_id = ?11
 `
 
 type SearchedParams struct {
@@ -399,13 +403,15 @@ type SearchedParams struct {
 	Result     *string
 	GapSeconds int64
 	DueAt      storage.Time
+	Priority   *string
 	FileID     files.ID
 	Language   string
 	Forced     bool
 	AttemptID  storage.UUID
 }
 
-// An attempt's end, off the queue, under the attempt's own lease.
+// An attempt's end, off the queue, under the attempt's own lease. settle
+// passes report for a held want, NULL otherwise.
 func (q *Queries) Searched(ctx context.Context, arg SearchedParams) (int64, error) {
 	result, err := q.db.ExecContext(ctx, searched,
 		arg.Now,
@@ -414,6 +420,7 @@ func (q *Queries) Searched(ctx context.Context, arg SearchedParams) (int64, erro
 		arg.Result,
 		arg.GapSeconds,
 		arg.DueAt,
+		arg.Priority,
 		arg.FileID,
 		arg.Language,
 		arg.Forced,

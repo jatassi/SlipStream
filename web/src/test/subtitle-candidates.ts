@@ -23,7 +23,10 @@ export const candidate = (
 
 /** The Quiet Orchard's Work page with its English subtitle missing, over this subtitles world. */
 export const openMissing = (world: Omit<SubtitlesWorld, "work">) =>
-  openOrchard({ work: { files: [uhdSubtitles([missing("en", "nothing_found")])] }, ...world });
+  openOrchard({
+    work: { reports: [], files: [uhdSubtitles([missing("en", "nothing_found")])] },
+    ...world,
+  });
 
 /** The English row's Manual search on desktop. */
 export const manualSearch = () =>

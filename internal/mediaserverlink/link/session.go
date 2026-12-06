@@ -19,7 +19,10 @@ type Session struct {
 	// PlayerKey is the id the server gives the player: Plex
 	// machineIdentifier, Jellyfin and Emby DeviceId.
 	PlayerKey, Player, Platform, Product, User string
-	Streams                                    Streams
+	// UserID is the server's id of the user: Plex User.id, the plex.tv
+	// account id as decimal text; Jellyfin and Emby UserId.
+	UserID  string
+	Streams Streams
 	// Hardware is whether the server reports hardware transcoding.
 	Hardware bool
 	// Reasons are the transcode reasons as the server gave them. Plex gives

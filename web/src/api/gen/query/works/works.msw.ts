@@ -2042,6 +2042,7 @@ export const getListLibraryResponseMock = (
       ] as const),
       null,
     ]),
+    subtitleReport: faker.datatype.boolean(),
     subtitles: faker.helpers.arrayElement([
       faker.helpers.arrayElement(["missing", "none_passed"] as const),
       null,
@@ -3562,6 +3563,7 @@ export const getSearchWorksResponseMock = (
       ] as const),
       null,
     ]),
+    subtitleReport: faker.datatype.boolean(),
     subtitles: faker.helpers.arrayElement([
       faker.helpers.arrayElement(["missing", "none_passed"] as const),
       null,

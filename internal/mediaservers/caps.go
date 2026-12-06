@@ -35,6 +35,7 @@ type reported struct {
 	sessionKey                                 string
 	path                                       link.ServerPath
 	playerKey, player, platform, product, user string
+	userID                                     *string
 	streams                                    link.Streams
 	hardware                                   bool
 	reasons, itemKeys                          []string
@@ -108,6 +109,9 @@ func (c caps) session(s *msv1.Session, now time.Time) (reported, error) {
 		playerKey: c.text(s.GetPlayerKey()), player: c.text(s.GetPlayer()), platform: c.text(s.GetPlatform()),
 		product: c.text(s.GetProduct()), user: c.text(s.GetUser()), hardware: s.GetHardware(),
 		reasons: c.listOf(s.GetReasons()), started: c.at(started, now),
+	}
+	if u := c.text(s.GetUserId()); u != "" {
+		p.userID = &u
 	}
 	p.seen = later(c.at(seen, now), p.started)
 	if p.path, err = link.ParsePath(s.GetServerPath()); err != nil {
@@ -192,7 +196,7 @@ func (p reported) startParams(server link.ServerID) db.StartPlayParams {
 	return db.StartPlayParams{
 		ServerID: server, ID: p.id, SessionKey: p.sessionKey, ServerPath: p.path.String(),
 		PathKey: p.path.Key(), ItemKeys: listJSON(p.itemKeys), PlayerKey: p.playerKey, Player: p.player,
-		Platform: p.platform, Product: p.product, UserName: p.user,
+		Platform: p.platform, Product: p.product, UserName: p.user, UserID: p.userID,
 		Decision: p.streams.Decision(), Video: p.streams.Video, Audio: p.streams.Audio, Subtitles: p.streams.Subtitles,
 		Hardware: p.hardware, Reasons: listJSON(p.reasons), Received: p.received,
 		AudioTrack: p.audio, SubtitleTrack: p.subtitle,

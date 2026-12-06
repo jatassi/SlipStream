@@ -50,7 +50,7 @@ func workItems(items []requests.WorkItem) []workItem {
 	out := make([]workItem, len(items))
 	for i, it := range items {
 		out[i] = workItem{
-			Key: string(it.Key), Label: it.Label, Playable: it.Playable, Released: it.Released,
+			Key: string(it.Key), Label: it.Label, Code: it.Code, Playable: it.Playable, Released: it.Released,
 			ReleaseDay: dayOrNull(it.ReleaseDay), Cuts: append([]string{}, it.Cuts...), Request: briefWire(it.Request),
 		}
 	}

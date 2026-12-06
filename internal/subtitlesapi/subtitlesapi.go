@@ -1,6 +1,6 @@
 // Package subtitlesapi is the Subtitles operations: the section's
 // settings and providers, a Storage Node's audio scans, a Work's
-// subtitles, and the manual actions on one file's want.
+// subtitles, the manual actions on one file's want, and subtitle reports.
 package subtitlesapi
 
 import (

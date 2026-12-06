@@ -216,6 +216,7 @@ type workInput struct {
 type workItem struct {
 	Key        string              `json:"key"`
 	Label      string              `json:"label"`
+	Code       string              `json:"code" doc:"The code its row leads with, such as S02E03, or its position when its type places none"`
 	Playable   bool                `json:"playable" doc:"Ready to watch"`
 	Released   bool                `json:"released"`
 	ReleaseDay *string             `json:"releaseDay" format:"date" doc:"null when unknown"`

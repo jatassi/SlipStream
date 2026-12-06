@@ -139,7 +139,14 @@ func (k *keeper) finishClaim(ctx context.Context, tx *storage.Tx[storage.Library
 	if err := k.unparkAll(ctx, q, plan.remove, plan.drop); err != nil {
 		return err
 	}
-	return k.claimed(ctx, tx, sub, put)
+	if err := k.claimed(ctx, tx, sub, put); err != nil {
+		return err
+	}
+	rw := k.s.reportsIn(ctx, tx)
+	if err := rw.inherited(ctx, sub.ID); err != nil {
+		return err
+	}
+	return rw.done(ctx)
 }
 
 // unparkAll deletes parked rows still there: the bytes of remove go by

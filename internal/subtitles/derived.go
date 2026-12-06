@@ -16,7 +16,9 @@ import (
 // made's own tracks meet has no row, so nothing is copied for it. Each
 // other want made has no Sidecar of becomes an intent to copy source's
 // bytes unchanged, which the Keeper writes from beside source, and keeps
-// source's next search, so only what neither has searches now.
+// source's next search, so only what neither has searches now. A want an
+// open report holds on made gets no copy: its search must not land the
+// subtitle a Member reported.
 func (s *Subtitles) Derived(ctx context.Context, tx *storage.Tx[storage.Library], source, made files.ID) error {
 	q := db.New(tx)
 	scs, err := sidecarsIn(ctx, q, []files.ID{source, made})
@@ -35,10 +37,14 @@ func (s *Subtitles) Derived(ctx context.Context, tx *storage.Tx[storage.Library]
 	if err != nil {
 		return err
 	}
+	held, err := q.HeldIn(ctx, []files.ID{made})
+	if err != nil {
+		return err
+	}
 	now := storage.FromTime(s.cfg.Clock())
 	for _, sc := range scs[source] {
 		w := sc.want()
-		if !downloaded(sc) || wantRow(to, w) == nil || sidecarOfWant(scs[made], w) != nil || slices.ContainsFunc(intents, intentOf(w)) {
+		if !downloaded(sc) || wantRow(to, w) == nil || sidecarOfWant(scs[made], w) != nil || slices.ContainsFunc(intents, intentOf(w)) || slices.ContainsFunc(held, heldOf(w)) {
 			continue
 		}
 		c := sc
@@ -68,6 +74,10 @@ func (s *Subtitles) Derived(ctx context.Context, tx *storage.Tx[storage.Library]
 // and timed where a copy can read them.
 func downloaded(sc Sidecar) bool {
 	return (sc.Source == FromProvider || sc.Source == FromSibling) && sc.Stray == "" && !sc.TimingDue
+}
+
+func heldOf(w Want) func(db.HeldInRow) bool {
+	return func(h db.HeldInRow) bool { return h.Language == w.Language.String() && h.Forced == w.Forced }
 }
 
 func intentOf(w Want) func(db.SubtitlesWrite) bool {

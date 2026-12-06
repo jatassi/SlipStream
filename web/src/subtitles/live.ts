@@ -1,3 +1,4 @@
+import { getGetCountsQueryKey } from "../api/gen/query/shell/shell";
 import { queueRows, wholeLibrary } from "../live/rows";
 import type { LiveEffects } from "../live/types";
 import {
@@ -12,8 +13,8 @@ import {
 const widestSplice = 1000;
 
 /**
- * A change to what files want or have, to the Subtitle Providers and their settings, or to one
- * subtitle download or upload being checked.
+ * A change to what files want or have, to the Subtitle Providers and their settings, to one
+ * subtitle download or upload being checked, or to the stage of a Work's subtitle reports.
  */
 export const subtitleEffects = {
   "subtitles.changed": ({ workIds }, { queryClient, refresh }) => {
@@ -35,7 +36,17 @@ export const subtitleEffects = {
   "subtitles.attempt": ({ fileId, attemptId }, { refresh }) => {
     refresh(subtitleAttempt(fileId, attemptId));
   },
+  "subtitles.reports-changed": ({ workIds }, { queryClient, refresh }) => {
+    queueRows(queryClient, workIds);
+    for (const workId of workIds) {
+      refresh(workSubtitles(workId));
+    }
+    refresh({ queryKey: getGetCountsQueryKey() });
+  },
 } satisfies Pick<
   LiveEffects,
-  "subtitles.attempt" | "subtitles.changed" | "subtitles.providers-changed"
+  | "subtitles.attempt"
+  | "subtitles.changed"
+  | "subtitles.providers-changed"
+  | "subtitles.reports-changed"
 >;

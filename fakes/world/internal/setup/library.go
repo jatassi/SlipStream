@@ -48,7 +48,11 @@ func Library(ctx context.Context, c *http.Client, s scenario.Scenario, ready []n
 			return err
 		}
 	}
-	if err := goals(ctx, c, s.Library, controller, apiKey); err != nil {
+	if err := subtitleKeys(ctx, c, s, controller, apiKey); err != nil {
+		return err
+	}
+	earlier, err := goals(ctx, c, s.Library, controller, apiKey)
+	if err != nil {
 		return err
 	}
 	for _, r := range s.Library.Roots {
@@ -74,7 +78,60 @@ func Library(ctx context.Context, c *http.Client, s scenario.Scenario, ready []n
 	if err := addClients(ctx, c, s, claims, controller, clients); err != nil {
 		return err
 	}
-	return addIndexers(ctx, c, s, claims, controller, sites[site.Fake.Name])
+	if err := addIndexers(ctx, c, s, claims, controller, sites[site.Fake.Name]); err != nil {
+		return err
+	}
+	return restoreDefaults(ctx, c, s, controller, apiKey, mediaDir, earlier)
+}
+
+// subtitleKeys keys the subtitle providers the Scenario keys.
+func subtitleKeys(ctx context.Context, c *http.Client, s scenario.Scenario, controller, apiKey string) error {
+	if s.Library.Subtitles == nil {
+		return nil
+	}
+	for _, p := range s.Library.Subtitles.Keys {
+		if err := nodeapi.SetSubtitleKey(ctx, c, controller, apiKey, p, s.Name+"-"+p); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// restoreDefaults makes each Content Type's earlier default, by id in
+// earlier, its default again once the roots' scans have added every
+// library folder file, the scan defaults' Works.
+func restoreDefaults(ctx context.Context, c *http.Client, s scenario.Scenario, controller, apiKey, mediaDir string, earlier map[string]string) error {
+	var types []string
+	for _, p := range s.Library.Profiles {
+		if p.ScanDefault {
+			types = append(types, p.ContentType)
+		}
+	}
+	if len(types) == 0 {
+		return nil
+	}
+	var files []string
+	for _, f := range s.Library.Folders {
+		for _, m := range f.Files {
+			if name := f.Folder + "/" + m.Path; rooted(s, name) {
+				files = append(files, name)
+			}
+		}
+	}
+	session, err := nodeapi.SignIn(ctx, c, controller, s.Admin.Email, s.Admin.PIN)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = nodeapi.SignOut(context.WithoutCancel(ctx), c, controller, session) }()
+	if _, err := worksOf(ctx, c, controller, apiKey, session, mediaDir, files); err != nil {
+		return err
+	}
+	for _, t := range types {
+		if err := nodeapi.MakeDefaultProfile(ctx, c, controller, apiKey, earlier[t]); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // settings sets the library's seeding and Automatic search settings, when
@@ -253,38 +310,43 @@ func answered(ctx context.Context, c *http.Client, controller, apiKey string, ix
 
 // goals creates lib's Custom Formats, then its Targets, replacing the
 // rules of one whose name a Target has, such as the starter, and its
-// Profiles, making each Profile that says so its Content Type's default.
-func goals(ctx context.Context, c *http.Client, lib *scenario.Library, controller, apiKey string) error {
+// Profiles, making each Profile that says so its Content Type's default,
+// and answers the default Profiles before them by Content Type.
+func goals(ctx context.Context, c *http.Client, lib *scenario.Library, controller, apiKey string) (map[string]string, error) {
+	earlier, err := nodeapi.DefaultProfiles(ctx, c, controller, apiKey)
+	if err != nil {
+		return nil, err
+	}
 	formats, err := createFormats(ctx, c, lib.Formats, controller, apiKey)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	targets, err := nodeapi.ListTargets(ctx, c, controller, apiKey)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	for _, t := range lib.Targets {
 		if id, made := targets[t.Name]; made {
 			if err := nodeapi.UpdateTarget(ctx, c, controller, apiKey, id, t, formats); err != nil {
-				return err
+				return nil, err
 			}
 			continue
 		}
 		id, err := nodeapi.CreateTarget(ctx, c, controller, apiKey, t, formats)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		targets[t.Name] = id
 	}
 	if err := createProfiles(ctx, c, lib.Profiles, targets, controller, apiKey); err != nil {
-		return err
+		return nil, err
 	}
 	for _, t := range lib.Trash {
 		if err := nodeapi.AddTrashTarget(ctx, c, controller, apiKey, t.App, t.QualityProfile); err != nil {
-			return err
+			return nil, err
 		}
 	}
-	return nil
+	return earlier, nil
 }
 
 // createProfiles creates profiles, naming their Targets by targets' ids.
@@ -294,11 +356,16 @@ func createProfiles(ctx context.Context, c *http.Client, profiles []scenario.Lib
 		for i, e := range p.Targets {
 			entries[i] = nodeapi.ProfileEntry{TargetID: targets[e.Target], Sourcing: e.Sourcing(), FromTargetID: targets[e.From], Grace: int64(e.Grace / time.Second)}
 		}
-		id, err := nodeapi.CreateProfile(ctx, c, controller, apiKey, p.Name, p.ContentType, entries, p.Cuts)
+		languages := make([]nodeapi.WantedLanguage, len(p.Languages))
+		for i, w := range p.Languages {
+			l, forced := scenario.Want(w)
+			languages[i] = nodeapi.WantedLanguage{Language: l, Forced: forced, HearingImpaired: "allow", Audio: "always"}
+		}
+		id, err := nodeapi.CreateProfile(ctx, c, controller, apiKey, p.Name, p.ContentType, entries, p.Cuts, languages)
 		if err != nil {
 			return err
 		}
-		if p.Default {
+		if p.Default || p.ScanDefault {
 			if err := nodeapi.MakeDefaultProfile(ctx, c, controller, apiKey, id); err != nil {
 				return err
 			}

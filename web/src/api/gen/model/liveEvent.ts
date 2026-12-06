@@ -56,7 +56,9 @@ import type { LiveEventRequestsMyChanged } from "./liveEventRequestsMyChanged.ts
 import type { LiveEventRootsChanged } from "./liveEventRootsChanged.ts";
 import type { LiveEventSubtitlesAttempt } from "./liveEventSubtitlesAttempt.ts";
 import type { LiveEventSubtitlesChanged } from "./liveEventSubtitlesChanged.ts";
+import type { LiveEventSubtitlesMyReportsChanged } from "./liveEventSubtitlesMyReportsChanged.ts";
 import type { LiveEventSubtitlesProvidersChanged } from "./liveEventSubtitlesProvidersChanged.ts";
+import type { LiveEventSubtitlesReportsChanged } from "./liveEventSubtitlesReportsChanged.ts";
 import type { LiveEventTargetsChanged } from "./liveEventTargetsChanged.ts";
 import type { LiveEventTasksChanged } from "./liveEventTasksChanged.ts";
 import type { LiveEventTasksProgress } from "./liveEventTasksProgress.ts";
@@ -132,7 +134,9 @@ export type LiveEvent =
   | LiveEventRootsChanged
   | LiveEventSubtitlesAttempt
   | LiveEventSubtitlesChanged
+  | LiveEventSubtitlesMyReportsChanged
   | LiveEventSubtitlesProvidersChanged
+  | LiveEventSubtitlesReportsChanged
   | LiveEventTargetsChanged
   | LiveEventTasksChanged
   | LiveEventTasksProgress

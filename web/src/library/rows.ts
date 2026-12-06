@@ -56,6 +56,8 @@ export type LibraryWork = {
   readonly wanted: WorksLibraryRowWanted;
   /** Whether a wanted subtitle of one of its files is missing, and whether none found matched the timing. */
   readonly subtitles: WorksLibraryRowSubtitles;
+  /** An open subtitle report on it waits for the Admin. */
+  readonly subtitleReport: boolean;
   readonly values: ReadonlyMap<string, ListValue>;
 };
 
@@ -152,6 +154,7 @@ export function parseRow(row: WorksLibraryRow, type: WorksContentType): LibraryW
     needsYou: row.needsYou,
     wanted: row.wanted,
     subtitles: row.subtitles,
+    subtitleReport: row.subtitleReport,
     values: valuesOf(row, type),
   };
   cache.set(row, work);
