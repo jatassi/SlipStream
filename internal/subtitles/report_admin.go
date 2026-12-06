@@ -100,11 +100,11 @@ func (s *Subtitles) workReports(ctx context.Context, r storage.Reader[storage.Li
 	if err != nil {
 		return nil, nil, err
 	}
-	ws, err := s.cfg.Works.RowsIn(ctx, r, works.Scope{Works: []works.WorkID{w}})
+	tree, err := s.cfg.Works.TreeIn(ctx, r, w)
 	if err != nil {
 		return nil, nil, err
 	}
-	desc, _ := s.cfg.Works.Describe(ws[0].ContentType)
+	desc, _ := s.cfg.Works.Describe(tree.ContentType)
 	held := map[WantKey]WantReport{}
 	out := make([]ReportView, len(reports))
 	for i, of := range reports {
@@ -112,11 +112,11 @@ func (s *Subtitles) workReports(ctx context.Context, r storage.Reader[storage.Li
 		if err != nil {
 			return nil, nil, err
 		}
-		j := slices.IndexFunc(ws[0].Items, func(it works.Item) bool { return it.ID == of[0].ItemID })
+		j := slices.IndexFunc(tree.Items, func(it works.Item) bool { return it.ID == of[0].ItemID })
 		if j < 0 {
 			return nil, nil, fmt.Errorf("read the Item %s: %w", of[0].ItemID, storage.ErrNoRows)
 		}
-		v := ReportView{ID: of[0].ID, Item: ws[0].Items[j].Key, Code: works.CodeOf(desc, ws[0].Items[j]), Want: Want{l, of[0].Forced}, Files: len(of), Reporters: reporters[of[0].ID]}
+		v := ReportView{ID: of[0].ID, Item: tree.Items[j].Key, Code: works.CodeOf(desc, tree.Items[j]), Want: Want{l, of[0].Forced}, Files: len(of), Reporters: reporters[of[0].ID]}
 		frs := make([]fileRow, len(of))
 		for k, row := range of {
 			frs[k] = fileRow{File: row.FileID, State: FileState(row.State), Reason: Kept(deref(row.Reason))}

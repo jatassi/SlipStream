@@ -429,11 +429,11 @@ func (rw *reportTx) about(ctx context.Context, r db.SubtitlesReport) (reportAbou
 	if err != nil {
 		return reportAbout{}, err
 	}
-	rows, err := rw.s.cfg.Works.RowsIn(ctx, rw.tx, works.Scope{Works: []works.WorkID{r.WorkID}})
+	tree, err := rw.s.cfg.Works.TreeIn(ctx, rw.tx, r.WorkID)
 	if err != nil {
 		return reportAbout{}, err
 	}
-	i := slices.IndexFunc(rows[0].Items, func(it works.Item) bool { return it.ID == r.ItemID })
+	i := slices.IndexFunc(tree.Items, func(it works.Item) bool { return it.ID == r.ItemID })
 	if i < 0 {
 		return reportAbout{}, fmt.Errorf("read the Item %s: %w", r.ItemID, storage.ErrNoRows)
 	}
@@ -442,8 +442,8 @@ func (rw *reportTx) about(ctx context.Context, r db.SubtitlesReport) (reportAbou
 		return reportAbout{}, err
 	}
 	desc, _ := rw.s.cfg.Works.Describe(work.Type)
-	it := rows[0].Items[i]
-	return reportAbout{work: work, workKey: rows[0].Key, itemKey: it.Key, code: works.CodeOf(desc, it), language: l.Name()}, nil
+	it := tree.Items[i]
+	return reportAbout{work: work, workKey: tree.Key, itemKey: it.Key, code: works.CodeOf(desc, it), language: l.Name()}, nil
 }
 
 func (a reportAbout) facts(r db.SubtitlesReport) ReportFacts {

@@ -77,8 +77,8 @@ type Config struct {
 	// MediaServers hears each Sidecar the Keeper writes or removes, in the
 	// Write that records it.
 	MediaServers MediaServers
-	// Works names a Work in History's rows.
-	Works entry.Describer
+	// Works names a Work in History's rows and reads its Items' codes.
+	Works Works
 	// Requestable is the Content Types a Member may request, and so report
 	// subtitles of.
 	Requestable []works.TypeID
@@ -110,6 +110,13 @@ type Config struct {
 	Clock     func() time.Time
 	Rand      *rand.Rand
 	Log       *slog.Logger
+}
+
+// Works is History's Describer and each Work's tree, with its Items'
+// fields.
+type Works interface {
+	entry.Describer
+	TreeIn(ctx context.Context, r storage.Reader[storage.Library], id works.WorkID) (works.Tree, error)
 }
 
 // MediaServers is the Media Servers' Sidecar changes, each Member's last
