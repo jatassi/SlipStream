@@ -275,9 +275,9 @@ func TestAReportFollowsItsFile(t *testing.T) {
 }
 
 // TestAReportClosesWhenItsWorkLeaves deletes Heat while Sam's report, which
-// Noor joined, holds one file stuck and the other fixed. Whichever file
-// leaves first, the report closes left, and the reports Sam opened today
-// still count against his limit.
+// Noor joined, holds one file stuck and the other fixed, the stuck one
+// doomed first. The report closes left, never fixed, and the reports Sam
+// opened today still count against his limit.
 func TestAReportClosesWhenItsWorkLeaves(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w, subs, ada, sam := searchLibrary(t)
