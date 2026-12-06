@@ -30,6 +30,7 @@ const noorsPending: RequestsBrief = {
 const story = (key: string, over: Partial<RequestsWorkItem> = {}): RequestsWorkItem => ({
   key,
   label: key,
+  code: "1",
   playable: false,
   released: true,
   releaseDay: null,

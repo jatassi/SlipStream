@@ -15621,6 +15621,11 @@ export type WorksFieldValue = zod.input<typeof WorksFieldValue>;
 export type WorksFieldValueOutput = zod.output<typeof WorksFieldValue>;
 
 export const RequestsWorkItem = zod.object({
+  code: zod
+    .string()
+    .describe(
+      "The code its row leads with, such as S02E03, or its position when its type places none",
+    ),
   cuts: zod.array(zod.string()).describe("Cuts beyond the standard one that are ready to watch"),
   key: zod.string(),
   label: zod.string(),

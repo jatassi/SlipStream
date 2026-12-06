@@ -29841,6 +29841,10 @@
       "RequestsWorkItem": {
         "additionalProperties": false,
         "properties": {
+          "code": {
+            "description": "The code its row leads with, such as S02E03, or its position when its type places none",
+            "type": "string"
+          },
           "cuts": {
             "description": "Cuts beyond the standard one that are ready to watch",
             "items": {
@@ -29884,6 +29888,7 @@
         "required": [
           "key",
           "label",
+          "code",
           "playable",
           "released",
           "releaseDay",

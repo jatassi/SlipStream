@@ -74,11 +74,11 @@ async function reportsEpisode(page: Page) {
   await page.goto(severance);
   await expect(page.getByRole("heading", { name: "Severance", level: 1 })).toBeVisible();
   await page.getByRole("button", { name: /^Season 2\b/u }).click();
-  const more = page.getByRole("button", { name: /^More for episode \d+$/u });
+  const more = page.getByRole("button", { name: "More for episode S02E03" });
   await more.click();
   await page.getByRole("menuitem", { name: "Report subtitles" }).click();
   await expect(page.getByRole("dialog", { name: "Report English subtitles" })).toContainText(
-    "Who Is Alive?",
+    "Episode S02E03 · Who Is Alive?",
   );
   await report(page, "No subtitles");
   await expect(page.getByRole("main").getByText("English subtitles reported")).toBeVisible();

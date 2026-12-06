@@ -71,11 +71,11 @@ function seasonOf(
   today: IsoDay,
   subtitles: SubtitlesMemberSubtitles | undefined,
 ): SeasonView {
-  const rows = level.items.map((item, index) => {
+  const rows = level.items.map((item) => {
     const { cellWord, ...cell } = cellOf(item, today, reportedOf(subtitles, item.key));
     const row: EpisodeRow = {
       key: item.key,
-      code: String(index + 1),
+      code: item.code,
       title: item.label,
       airs: item.releaseDay === null ? "" : shortDayWords(item.releaseDay),
       monitored: true,
