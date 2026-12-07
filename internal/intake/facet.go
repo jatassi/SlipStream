@@ -1,3 +1,7 @@
+// Package intake is what each Content Type answers about another media
+// manager's data: its part of each source, and why a row stays behind.
+// It stays light, since contenttype embeds its Facet; the engine that
+// reads and brings in a source is intake/engine.
 package intake
 
 import (
@@ -5,7 +9,7 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/internal/intake/v1db"
-	"github.com/jatassi/slipstream/internal/requests"
+	"github.com/jatassi/slipstream/internal/library"
 	"github.com/jatassi/slipstream/internal/setting"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/works"
@@ -39,7 +43,7 @@ type V1Part interface {
 	RequestKey(tmdb, tvdb int64) works.Key
 	// Picks is what a v1 Request's entity picks in the record, false when
 	// the record has none of it.
-	Picks(e Entity, tree works.KeyTree, detail []byte) (requests.Picks, bool)
+	Picks(e Entity, tree works.KeyTree, detail []byte) (library.Picks, bool)
 }
 
 // NoParts is the Facet of a type no source has.
@@ -59,8 +63,8 @@ func (noPart) Monitor(context.Context, *storage.Tx[storage.Library], works.Summa
 
 func (noPart) RequestKey(int64, int64) works.Key { return "" }
 
-func (noPart) Picks(Entity, works.KeyTree, []byte) (requests.Picks, bool) {
-	return requests.Picks{}, false
+func (noPart) Picks(Entity, works.KeyTree, []byte) (library.Picks, bool) {
+	return library.Picks{}, false
 }
 
 // FolderID, ProfileID and PersonID are v1's root_folders, quality_profiles
