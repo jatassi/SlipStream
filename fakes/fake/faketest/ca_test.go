@@ -38,7 +38,7 @@ func TestCATrustedThroughSSLCertFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	probe := testbin.Build(t, dir, "./fakes/fake/faketest/testdata/probe")
-	env := nodeenv.Environ(caFile)
+	env := nodeenv.Environ(caFile, "")
 
 	if got := runProbe(t, probe, url, env); got != "exit 0: ok fixture\n" {
 		t.Fatalf("probe with SSL_CERT_FILE: %q", got)

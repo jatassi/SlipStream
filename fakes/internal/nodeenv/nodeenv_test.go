@@ -15,7 +15,7 @@ func TestEnvironInheritsOnlyWhatAProcessNeeds(t *testing.T) {
 	t.Setenv("HOME", "/home/ada")
 	t.Setenv("SLIPSTREAM_TORRENT_DHT", "true")
 	t.Setenv("SSL_CERT_FILE", "/etc/ssl/cert.pem")
-	got := nodeenv.Environ("/runs/r1/ca.pem")
+	got := nodeenv.Environ("/runs/r1/ca.pem", "")
 	want := []string{
 		"PATH=/bin", "HOME=/home/ada", "USERPROFILE=", "SystemRoot=", "TMPDIR=", "TEMP=", "TMP=", "LOCALAPPDATA=", "APPDATA=",
 		"SSL_CERT_FILE=/runs/r1/ca.pem",

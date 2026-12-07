@@ -69,6 +69,12 @@ var divergences = []divergence{
 		spec:   "#130",
 	},
 	{
+		id:     "v1-home",
+		env:    []string{"HOME", "XDG_CONFIG_HOME", "LOCALAPPDATA"},
+		reason: "In a Scenario with a v1 block, its Node's per-user folders lie inside the world, so the Node finds the SlipStream v1 database the world wrote where v1 keeps it by default, and never reads the host's own.",
+		spec:   "#179",
+	},
+	{
 		id:          "link-front",
 		keyPatterns: []string{"link.advertise"},
 		reason:      "Each Node advertises its link front, so the Node link crosses a front the fault rules play on.",

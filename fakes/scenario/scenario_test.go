@@ -525,6 +525,25 @@ func TestParseRefuses(t *testing.T) {
 			"scenario x: library indexer B sets how its feed lists uploads, which only a Torznab Indexer's site plays",
 		},
 		{
+			"a v1 database outside the world's folder",
+			"seed: x\nnodes: [{name: home}]\n" +
+				"v1:\n  node: home\n  path: ../slipstream.db\n  roots: [{name: Movies, content_type: movie, folder: shelf}]\n  people: [{username: admin, admin: true}]\n",
+			`scenario x: v1 path "../slipstream.db" is not a relative path of '/' separated names inside the world's folder`,
+		},
+		{
+			"a v1 install whose rows name what it lacks",
+			"seed: x\nnodes: [{name: home}]\n" +
+				"v1:\n  node: den\n  roots: [{name: Movies, content_type: movie, folder: shelf}]\n" +
+				"  movies: [{id: 7, root: Shows, folder: Seven (2001)}]\n" +
+				"  people: [{username: maya}]\n  requests: [{by: theo, content_type: series, id: 8, status: pending}]\n",
+			"scenario x: v1 is on node den, which the Scenario doesn't list\n" +
+				"scenario x: v1 movie 7 is in root Shows, which v1 doesn't list\n" +
+				"scenario x: v1 movie 7 isn't in the catalog\n" +
+				"scenario x: v1 has no admin among its people\n" +
+				"scenario x: v1 request 1 is by theo, who isn't in v1's people\n" +
+				"scenario x: v1 request 1 asks for series 8, which the catalog doesn't list",
+		},
+		{
 			"thirty-two nodes",
 			"seed: x\nnodes: [" + thirtyTwoNodes() + "]\n",
 			"scenario x: has 32 nodes; a Scenario has 1 to 31",

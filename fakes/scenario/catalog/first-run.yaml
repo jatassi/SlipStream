@@ -2,7 +2,11 @@
 description: >-
   Two Nodes left Unclaimed. A person or a recipe reads home's Setup code from
   its log and starts a new SlipStream there, then joins den to it through
-  den's first-run page.
+  den's first-run page. SlipStream v1 ran on home: its database waits where
+  v1 keeps it, over shelf-movies and shelf-series in the media dir, with
+  two movies, a series, a stray movie folder v1 never listed, three people
+  (one without an email), their Requests and an Email connection to
+  fakes/smtp, for the first setup step that brings it in.
 seed: first-run
 nodes:
   - name: home
@@ -12,3 +16,62 @@ nodes:
 timings:
   node:
     stop_deadline: 15s
+tmdb:
+  movies:
+    - id: 9000101
+      imdb_id: tt9000101
+      title: Lanterns at Low Tide
+      released: 2016-09-09
+      runtime: 118m
+    - id: 9000102
+      imdb_id: tt9000102
+      title: Saltmarsh Radio
+      released: 2018-05-25
+      runtime: 97m
+    - id: 9000105
+      imdb_id: tt9000105
+      title: Copper Kettle
+      released: 2012-02-03
+      runtime: 88m
+tvdb:
+  series:
+    - id: 9100201
+      name: The Tin Signal
+      status: continuing
+      seasons:
+        - number: 1
+          episodes:
+            - {id: 9120101, number: 1, name: Static, aired: 2019-01-07}
+            - {id: 9120102, number: 2, name: Carrier Wave, aired: 2019-01-14}
+v1:
+  node: home
+  roots:
+    - name: Movies
+      content_type: movie
+      folder: shelf-movies
+      files:
+        - path: Lanterns at Low Tide (2016) {tmdb-9000101}/Lanterns at Low Tide (2016).mkv
+          video: {width: 320, height: 180, seconds: 1, hdr: sdr}
+        - path: Saltmarsh Radio (2018)/Saltmarsh Radio (2018).mkv
+          video: {width: 320, height: 180, seconds: 1, hdr: sdr}
+        - path: Copper Kettle (2012) {tmdb-9000105}/Copper Kettle (2012).mkv
+          video: {width: 320, height: 180, seconds: 1, hdr: sdr}
+    - name: Shows
+      content_type: series
+      folder: shelf-series
+      files:
+        - path: The Tin Signal [tvdbid-9100201]/Season 01/The Tin Signal - S01E01.mkv
+          video: {width: 320, height: 180, seconds: 1, hdr: sdr}
+  movies:
+    - {id: 9000101, root: Movies, folder: "Lanterns at Low Tide (2016) {tmdb-9000101}"}
+    - {id: 9000102, root: Movies, folder: Saltmarsh Radio (2018)}
+  series:
+    - {id: 9100201, root: Shows, folder: "The Tin Signal [tvdbid-9100201]"}
+  people:
+    - {username: admin, admin: true}
+    - {username: maya@example.test}
+    - {username: theo}
+  requests:
+    - {by: maya@example.test, content_type: movie, id: 9000102, status: available}
+    - {by: maya@example.test, content_type: series, id: 9100201, status: approved}
+  mail: true

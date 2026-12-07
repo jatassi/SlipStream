@@ -173,7 +173,7 @@ func TestLibtorrentTrustsTheRunCAThroughSSLCertFile(t *testing.T) {
 	_, _ = rand.NewChaCha8([32]byte{'s', 's', 'l'}).Read(payload)
 	torrentFile, caFile, records := world(t, payload)
 	probe := testbin.Build(t, t.TempDir(), "./fakes/tracker/testdata/peer")
-	env := nodeenv.Environ(caFile)
+	env := nodeenv.Environ(caFile, "")
 
 	if got, want := run(t, probe, withoutCertFile(env), "127.0.0.1", torrentFile, t.TempDir()), "exit 1: tracker failed: certificate verify failed (SSL routines)\n"; got != want {
 		t.Fatalf("peer without SSL_CERT_FILE: %q, want %q", got, want)
