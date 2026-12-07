@@ -77,53 +77,71 @@ func (p panel) Fields(ctx context.Context) ([]setting.Field, error) {
 	}, nil
 }
 
-// Apply stores the patch, all or none: grabs_settings and
-// indexers.SearchWait in one Write, then the two tasks' cadences through
-// tasks. A longest gap shorter than the Backlog interval the patch leaves
-// is *GapTooShortError on the key that moved.
+// Apply stores the patch in one Write, all or none, as SaveSettingsIn
+// does.
 func (p panel) Apply(ctx context.Context, patch setting.Patch) error {
 	if len(patch) == 0 {
 		return nil
 	}
-	every, backlog, err := p.cadence(ctx, patch, BacklogTaskID, BacklogEvery)
-	if err != nil {
-		return err
-	}
-	_, rss, err := p.cadence(ctx, patch, RSSTaskID, RSSEvery)
-	if err != nil {
-		return err
-	}
-	err = p.gr.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
-		return store(ctx, tx, patch, BacklogEvery.Value(every))
+	err := p.gr.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
+		return p.gr.SaveSettingsIn(ctx, tx, patch)
 	})
 	if err != nil {
 		return err
 	}
-	if backlog != nil {
-		if err := p.gr.cfg.Tasks.SetCadence(ctx, BacklogTaskID, *backlog); err != nil {
+	p.gr.SettingsSaved(ctx, patch)
+	return nil
+}
+
+// SaveSettingsIn stores the patch over the Automatic search section inside
+// the caller's Write: grabs_settings, indexers.SearchWait and the two
+// tasks' cadences. A longest gap shorter than the Backlog interval the
+// patch leaves is *GapTooShortError on the key that moved. Its caller
+// calls SettingsSaved with the patch once tx commits.
+func (gr *Grabs) SaveSettingsIn(ctx context.Context, tx *storage.Tx[file], patch setting.Patch) error {
+	every, err := gr.cfg.Tasks.EveryIn(ctx, tx, BacklogTaskID)
+	if err != nil {
+		return err
+	}
+	moved := map[tasks.TaskID]setting.Stored[int64]{}
+	for _, c := range cadences {
+		raw, ok := patch[c.d.Key]
+		if !ok {
+			continue
+		}
+		if moved[c.id], err = c.d.ParseJSON(raw); err != nil {
 			return err
 		}
 	}
-	if rss == nil {
-		return nil
+	if v, ok := moved[BacklogTaskID]; ok {
+		every = v.Override()
 	}
-	return p.gr.cfg.Tasks.SetCadence(ctx, RSSTaskID, *rss)
+	if err := store(ctx, tx, patch, BacklogEvery.Value(every)); err != nil {
+		return err
+	}
+	for id, v := range moved {
+		if err := gr.cfg.Tasks.SetCadenceIn(ctx, tx, id, v); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
-// cadence is task id's cadence override the patch leaves, by its setting
-// d, and the change to store when the patch moves it.
-func (p panel) cadence(ctx context.Context, patch setting.Patch, id tasks.TaskID, d setting.Duration) (every *int64, change *setting.Stored[int64], err error) {
-	every, err = p.gr.cfg.Tasks.Every(ctx, id)
-	if err != nil {
-		return nil, nil, err
+// SettingsSaved plans each task whose cadence the patch moved, once the
+// Write that saved it commits.
+func (gr *Grabs) SettingsSaved(ctx context.Context, patch setting.Patch) {
+	for _, c := range cadences {
+		if _, ok := patch[c.d.Key]; ok {
+			gr.cfg.Tasks.CadenceSet(ctx, c.id)
+		}
 	}
-	raw, ok := patch[d.Key]
-	if !ok {
-		return every, nil, nil
-	}
-	v, err := d.ParseJSON(raw)
-	return v.Override(), &v, err
 }
+
+// cadences is the section's two tasks by their cadence settings.
+var cadences = []struct {
+	id tasks.TaskID
+	d  setting.Duration
+}{{BacklogTaskID, BacklogEvery}, {RSSTaskID, RSSEvery}}
 
 // store writes the patch's grabs_settings and indexers.SearchWait in tx,
 // under the Backlog interval the patch leaves.

@@ -11,6 +11,32 @@ import (
 	"github.com/jatassi/slipstream/internal/storage"
 )
 
+const bringInAccount = `-- name: BringInAccount :exec
+INSERT INTO identity_account (id, email, display_name, admin, created_at, disabled_at)
+VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+`
+
+type BringInAccountParams struct {
+	ID          AccountID
+	Email       *string
+	DisplayName string
+	Admin       bool
+	CreatedAt   storage.Time
+	DisabledAt  storage.Time
+}
+
+func (q *Queries) BringInAccount(ctx context.Context, arg BringInAccountParams) error {
+	_, err := q.db.ExecContext(ctx, bringInAccount,
+		arg.ID,
+		arg.Email,
+		arg.DisplayName,
+		arg.Admin,
+		arg.CreatedAt,
+		arg.DisabledAt,
+	)
+	return err
+}
+
 const clearPINRequired = `-- name: ClearPINRequired :exec
 UPDATE identity_session SET pin_required = 0 WHERE account_id = ?1
 `
@@ -109,7 +135,7 @@ func (q *Queries) GetAccount(ctx context.Context, id AccountID) (IdentityAccount
 }
 
 const getAccountByEmail = `-- name: GetAccountByEmail :one
-SELECT id, email, display_name, admin, pin_hash, created_at, disabled_at, pin_failures, pin_wait_until, pin_disabled_at, key_prompt, last_sign_in_at FROM identity_account WHERE email = ?1
+SELECT id, email, display_name, admin, pin_hash, created_at, disabled_at, pin_failures, pin_wait_until, pin_disabled_at, key_prompt, last_sign_in_at FROM identity_account WHERE email = CAST(?1 AS TEXT)
 `
 
 func (q *Queries) GetAccountByEmail(ctx context.Context, email string) (IdentityAccount, error) {
@@ -157,7 +183,7 @@ type GetSessionRow struct {
 	ConfirmedAt            storage.Time
 	PinRequired            bool
 	AccountID              AccountID
-	Email                  string
+	Email                  *string
 	DisplayName            string
 	Admin                  bool
 	KeyPrompt              KeyPrompt
@@ -255,7 +281,10 @@ func (q *Queries) InsertAPIKey(ctx context.Context, arg InsertAPIKeyParams) erro
 
 const insertAccount = `-- name: InsertAccount :exec
 INSERT INTO identity_account (id, email, display_name, admin, pin_hash, created_at)
-VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+VALUES (
+    ?1, CAST(?2 AS TEXT), ?3, ?4,
+    CAST(?5 AS TEXT), ?6
+)
 `
 
 type InsertAccountParams struct {
@@ -398,7 +427,7 @@ func (q *Queries) SetAddress(ctx context.Context, address string) error {
 
 const setPIN = `-- name: SetPIN :exec
 UPDATE identity_account
-SET pin_hash = ?1, pin_failures = 0, pin_wait_until = NULL, pin_disabled_at = NULL
+SET pin_hash = CAST(?1 AS TEXT), pin_failures = 0, pin_wait_until = NULL, pin_disabled_at = NULL
 WHERE id = ?2
 `
 

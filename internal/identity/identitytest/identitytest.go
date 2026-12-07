@@ -51,6 +51,22 @@ func account(t testing.TB, lib *storage.DB[storage.Library], email string, admin
 	return id
 }
 
+// BroughtIn brings a in, as the Intake does: no PIN, and no email when
+// a.Email is "".
+func BroughtIn(t testing.TB, lib *storage.DB[storage.Library], a identity.NewAccount) identity.AccountID {
+	t.Helper()
+	var id identity.AccountID
+	err := lib.Write(t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+		var err error
+		id, err = identity.BringInIn(ctx, tx, a)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
 // DeleteAccount deletes id from lib, and through the foreign keys what it
 // takes along, with no Service to tell.
 func DeleteAccount(t testing.TB, lib *storage.DB[storage.Library], id identity.AccountID) {

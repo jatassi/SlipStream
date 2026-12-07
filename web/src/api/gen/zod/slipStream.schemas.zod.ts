@@ -7961,7 +7961,9 @@ export type IdentityAccount = zod.input<typeof IdentityAccount>;
 export type IdentityAccountOutput = zod.output<typeof IdentityAccount>;
 
 export const IdentityPinState = zod.object({
-  state: zod.enum(["fine", "waiting", "off"]),
+  state: zod
+    .enum(["fine", "waiting", "off", "unset"])
+    .describe("unset: no PIN yet, until a Reset link sets one"),
   until: zod.iso
     .datetime({ offset: true })
     .exactOptional()
@@ -7979,7 +7981,11 @@ export const IdentityAccountRow = zod.object({
   admin: zod.boolean(),
   disabled: zod.boolean().describe("Turned off: it can't sign in and holds no session"),
   displayName: zod.string().min(1).max(identityAccountRowDisplayNameMax),
-  email: zod.email().max(identityAccountRowEmailMax),
+  email: zod
+    .email()
+    .max(identityAccountRowEmailMax)
+    .exactOptional()
+    .describe("Absent for an Account with no email"),
   id: zod.uuid(),
   lastSignInAt: zod.iso
     .datetime({ offset: true })

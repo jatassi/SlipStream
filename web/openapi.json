@@ -13810,6 +13810,7 @@
             "type": "string"
           },
           "email": {
+            "description": "Absent for an Account with no email",
             "format": "email",
             "maxLength": 254,
             "type": "string"
@@ -13833,7 +13834,6 @@
         },
         "required": [
           "id",
-          "email",
           "displayName",
           "admin",
           "disabled",
@@ -14434,10 +14434,12 @@
         "additionalProperties": false,
         "properties": {
           "state": {
+            "description": "unset: no PIN yet, until a Reset link sets one",
             "enum": [
               "fine",
               "waiting",
-              "off"
+              "off",
+              "unset"
             ],
             "type": "string"
           },
@@ -52052,6 +52054,7 @@
                           "enum": [
                             "access_state",
                             "not_shown_to_members",
+                            "plex_needs_email",
                             "superseded",
                             "worker_node"
                           ],
@@ -52777,6 +52780,7 @@
                       "properties": {
                         "code": {
                           "enum": [
+                            "account_no_email",
                             "address_unset",
                             "superseded",
                             "worker_node"

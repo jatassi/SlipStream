@@ -15,6 +15,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/mail"
 	"github.com/jatassi/slipstream/internal/mail/mailtest"
+	"github.com/jatassi/slipstream/internal/secret/secrettest"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/storage/storagetest"
 )
@@ -131,6 +132,43 @@ func TestAnUpdateStoresWhenItWasSavedThenCallsSaved(t *testing.T) {
 	var port uint16
 	if _, err := m.Update(t.Context(), mail.Patch{Port: &port}); err == nil || len(saved) != 1 {
 		t.Fatalf("Update to port 0 = %v and Saved called %d times, want the CHECK's error and no second call", err, len(saved))
+	}
+}
+
+func TestSetUpStoresOnlyWhileNoHostIsSet(t *testing.T) {
+	for _, tc := range []struct {
+		name, host, want string
+		stored           bool
+	}{
+		{name: "not set up", want: "v1.example.com", stored: true},
+		{name: "set up", host: "smtp.example.com", want: "smtp.example.com"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			lib := storagetest.Library(t, mail.Schema())
+			m := mail.New(mail.Config{Library: lib, Sealer: secrettest.Sealer(t)})
+			if tc.host != "" {
+				if _, err := m.Update(t.Context(), mail.Patch{Host: &tc.host}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			host, password := "v1.example.com", "hunter2"
+			var stored bool
+			err := lib.Write(t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+				var err error
+				stored, err = m.SetUpIn(ctx, tx, mail.Patch{Host: &host, Password: &password})
+				return err
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			server, _, err := m.Server(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if stored != tc.stored || server.Host != tc.want || (server.Password == password) != tc.stored {
+				t.Errorf("SetUpIn stored = %t, leaving %s with password %q, want %t and %s", stored, server.Host, server.Password, tc.stored, tc.want)
+			}
+		})
 	}
 }
 

@@ -38,7 +38,10 @@ type Cadences interface {
 	Every(ctx context.Context, id tasks.TaskID) (*int64, error)
 	// EveryIn is Every read in r, inside the caller's Read or Write.
 	EveryIn(ctx context.Context, r storage.Reader[file], id tasks.TaskID) (*int64, error)
-	SetCadence(ctx context.Context, id tasks.TaskID, v setting.Stored[int64]) error
+	// SetCadenceIn stores id's cadence inside the caller's Write, which
+	// calls CadenceSet once it commits.
+	SetCadenceIn(ctx context.Context, tx *storage.Tx[file], id tasks.TaskID, v setting.Stored[int64]) error
+	CadenceSet(ctx context.Context, id tasks.TaskID)
 	// Next is when task id next opens on schedule, zero while it runs.
 	Next(ctx context.Context, id tasks.TaskID) (time.Time, error)
 }

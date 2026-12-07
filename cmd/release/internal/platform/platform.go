@@ -35,6 +35,7 @@ var Tests = []Test{
 	{Package: "fakes/internal/front", Run: "^TestARefusedFrontRefusesOnceTheRuleIsSetAndListensOnceItClears$"},
 	{Package: "fakes/internal/fsinfo", Run: "^TestStat$"},
 	{Package: "fakes/internal/mediafix", Run: "^TestBuildReadsAsWant$"},
+	{Package: "fakes/v1db", Run: "^TestBuild$"},
 	{
 		Package: "fakes/world",
 		Run:     "^(TestAScenariosNotifyConnectionsReachTheSinkAndTheScript|TestTheWorldFollowsARestartedNode|TestAddressCheckRefusesTheThirtyThirdAddress)$",

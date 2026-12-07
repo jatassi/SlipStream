@@ -10,13 +10,13 @@ import (
 )
 
 type pinState struct {
-	State string     `json:"state" enum:"fine,waiting,off"`
+	State string     `json:"state" enum:"fine,waiting,off,unset" doc:"unset: no PIN yet, until a Reset link sets one"`
 	Until *time.Time `json:"until,omitempty" doc:"When the wait ends, while it waits"`
 }
 
 type accountRow struct {
 	ID           string     `json:"id" format:"uuid"`
-	Email        string     `json:"email" format:"email" maxLength:"254"`
+	Email        string     `json:"email,omitempty" format:"email" maxLength:"254" doc:"Absent for an Account with no email"`
 	DisplayName  string     `json:"displayName" minLength:"1" maxLength:"100"`
 	Admin        bool       `json:"admin"`
 	Disabled     bool       `json:"disabled" doc:"Turned off: it can't sign in and holds no session"`

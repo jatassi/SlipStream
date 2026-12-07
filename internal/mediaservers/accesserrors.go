@@ -10,6 +10,7 @@ import (
 var (
 	ErrAccessNotFound    = errors.New("no Media Server access has this id")
 	ErrNoMemberLibraries = errors.New("no library for Members is picked while Show to Members is on")
+	ErrPlexNeedsEmail    = errors.New("a Plex share is offered to an Account with no email")
 )
 
 // AccessStateError is an operation that can't start from the row's state:

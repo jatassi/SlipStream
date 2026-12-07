@@ -1404,6 +1404,12 @@ func (t lateTasks) SetCadence(ctx context.Context, id tasks.TaskID, v setting.St
 	return (*t.tasks).SetCadence(ctx, id, v)
 }
 
+func (t lateTasks) SetCadenceIn(ctx context.Context, tx *storage.Tx[storage.Library], id tasks.TaskID, v setting.Stored[int64]) error {
+	return (*t.tasks).SetCadenceIn(ctx, tx, id, v)
+}
+
+func (t lateTasks) CadenceSet(ctx context.Context, id tasks.TaskID) { (*t.tasks).CadenceSet(ctx, id) }
+
 func (t lateTasks) Soon(id tasks.TaskID) { (*t.tasks).Soon(id) }
 
 // lateSeeder is the Trackers' seeder once they are made: the download

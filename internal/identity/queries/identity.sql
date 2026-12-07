@@ -3,10 +3,17 @@ SELECT EXISTS (SELECT 1 FROM identity_account WHERE admin = 1);
 
 -- name: InsertAccount :exec
 INSERT INTO identity_account (id, email, display_name, admin, pin_hash, created_at)
-VALUES (sqlc.arg(id), sqlc.arg(email), sqlc.arg(display_name), sqlc.arg(admin), sqlc.arg(pin_hash), sqlc.arg(created_at));
+VALUES (
+    sqlc.arg(id), CAST(sqlc.arg(email) AS TEXT), sqlc.arg(display_name), sqlc.arg(admin),
+    CAST(sqlc.arg(pin_hash) AS TEXT), sqlc.arg(created_at)
+);
+
+-- name: BringInAccount :exec
+INSERT INTO identity_account (id, email, display_name, admin, created_at, disabled_at)
+VALUES (sqlc.arg(id), sqlc.narg(email), sqlc.arg(display_name), sqlc.arg(admin), sqlc.arg(created_at), sqlc.narg(disabled_at));
 
 -- name: GetAccountByEmail :one
-SELECT * FROM identity_account WHERE email = sqlc.arg(email);
+SELECT * FROM identity_account WHERE email = CAST(sqlc.arg(email) AS TEXT);
 
 -- name: GetAccount :one
 SELECT * FROM identity_account WHERE id = sqlc.arg(id);
@@ -16,7 +23,7 @@ UPDATE identity_account SET last_sign_in_at = sqlc.arg(last_sign_in_at) WHERE id
 
 -- name: SetPIN :exec
 UPDATE identity_account
-SET pin_hash = sqlc.arg(pin_hash), pin_failures = 0, pin_wait_until = NULL, pin_disabled_at = NULL
+SET pin_hash = CAST(sqlc.arg(pin_hash) AS TEXT), pin_failures = 0, pin_wait_until = NULL, pin_disabled_at = NULL
 WHERE id = sqlc.arg(id);
 
 -- name: SavePINLedger :exec
