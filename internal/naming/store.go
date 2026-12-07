@@ -162,6 +162,15 @@ func storedIn(ctx context.Context, r storage.Reader[storage.Library], t works.Ty
 	return s, nil
 }
 
+// SavedIn is whether t's naming settings were ever saved, in r.
+func SavedIn(ctx context.Context, r storage.Reader[storage.Library], t works.TypeID) (bool, error) {
+	_, err := db.New(r).GetType(ctx, t)
+	if errors.Is(err, storage.ErrNoRows) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
 // TemplatesIn is t's stored templates in r by field. A field at its
 // default has none.
 func TemplatesIn(ctx context.Context, r storage.Reader[storage.Library], t works.TypeID) (map[string]string, error) {

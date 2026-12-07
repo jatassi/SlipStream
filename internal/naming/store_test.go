@@ -169,6 +169,33 @@ func TestARefusedPatchStoresNothingAndNamesEachKey(t *testing.T) {
 	}
 }
 
+func TestATypeIsSavedOnceAnApplyStoresEvenItsDefaults(t *testing.T) {
+	s := open(t, 1000)
+	saved := func() bool {
+		t.Helper()
+		ok, err := naming.SavedIn(t.Context(), s.lib, shelf)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ok
+	}
+	if saved() {
+		t.Error("with nothing stored, the type reads as saved")
+	}
+	if err := s.naming.Panel(shelf).Apply(t.Context(), patch(map[string]string{"shelf.naming.folder": `"{Shelf Title"`})); err == nil {
+		t.Fatal("a template with no closing brace was stored")
+	}
+	if saved() {
+		t.Error("after a refused patch, the type reads as saved")
+	}
+	if err := s.naming.Panel(shelf).Apply(t.Context(), patch(map[string]string{"shelf.naming.colon": `null`})); err != nil {
+		t.Fatal(err)
+	}
+	if !saved() {
+		t.Error("after a patch that keeps the defaults, the type reads as never saved")
+	}
+}
+
 func TestTurningRenamingOnChecksTheStoredTemplates(t *testing.T) {
 	s := open(t, 1000)
 	err := s.naming.Panel(shelf).Apply(t.Context(), patch(map[string]string{"shelf.naming.renameFiles": `false`, "shelf.naming.file.standard": `"{Shelf Title} - B{box:00}T{thing:00} - {Edition}"`}))

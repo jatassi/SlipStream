@@ -139,9 +139,30 @@ type Cadences interface {
 // SetCadence stores the task's cadence override in seconds, which the
 // next plan reads.
 func (s *Scheduler) SetCadence(ctx context.Context, id TaskID, v setting.Stored[int64]) error {
-	return s.setTask(ctx, id, func(ctx context.Context, q *db.Queries) error {
-		return q.SetTaskEvery(ctx, db.SetTaskEveryParams{ID: id, EverySeconds: v.Override()})
+	err := s.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
+		return s.SetCadenceIn(ctx, tx, id, v)
 	})
+	if err != nil {
+		return err
+	}
+	s.CadenceSet(ctx, id)
+	return nil
+}
+
+// SetCadenceIn is SetCadence inside the caller's Write, which calls
+// CadenceSet once tx commits.
+func (s *Scheduler) SetCadenceIn(ctx context.Context, tx *storage.Tx[file], id TaskID, v setting.Stored[int64]) error {
+	if _, ok := s.byID[id]; !ok {
+		return ErrUnknownTask
+	}
+	return db.New(tx).SetTaskEvery(ctx, db.SetTaskEveryParams{ID: id, EverySeconds: v.Override()})
+}
+
+// CadenceSet plans again with id's cadence, once the Write that set it
+// commits.
+func (s *Scheduler) CadenceSet(ctx context.Context, id TaskID) {
+	s.changed(ctx, id)
+	s.Wake()
 }
 
 // SetOverdue stores the task's overdue override. A task that fixes its
