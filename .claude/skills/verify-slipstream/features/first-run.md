@@ -126,10 +126,10 @@ Steps:
   $FW exec $RUN -- $PW cli -s={runId}-admin-desktop click 'getByRole("button", { name: "Use this file" })'
   $FW exec $RUN -- $PW cli -s={runId}-admin-desktop run-code 'async page => { await page.getByText(/^TMDB isn.t responding\. SlipStream retries automatically\.$/u).waitFor({ timeout: 60000 }); }'
   $FW exec $RUN --proof first-run/first-setup-slipstream-v1 -- $PW cli -s={runId}-admin-desktop snapshot 'getByRole("main")' --filename={runDir}/proof/first-run/first-setup-slipstream-v1/not-responding.aria.yml
-  $FW exec $RUN --proof first-run/first-setup-slipstream-v1 -- curl -sS -H 'X-Api-Key: {apiKey}' '{nodes.home.url}/api/v1/intake/runs/current?source=slipstream-v1'
+  $FW exec $RUN --proof first-run/first-setup-slipstream-v1 -- $PW cli -s={runId}-admin-desktop eval 'fetch("/api/v1/intake/runs/current?source=slipstream-v1").then((r) => r.text())'
   $FW fault clear $RUN tmdb-down
   $FW exec $RUN -- $PW cli -s={runId}-admin-desktop run-code 'async page => { await page.getByRole("button", { name: "Bring in", exact: true }).waitFor({ timeout: 60000 }); }'
-  $FW exec $RUN --proof first-run/first-setup-slipstream-v1 -- curl -sS -H 'X-Api-Key: {apiKey}' '{nodes.home.url}/api/v1/intake/runs/current?source=slipstream-v1'
+  $FW exec $RUN --proof first-run/first-setup-slipstream-v1 -- $PW cli -s={runId}-admin-desktop eval 'fetch("/api/v1/intake/runs/current?source=slipstream-v1").then((r) => r.text())'
   $FW exec $RUN -- $PW cli -s={runId}-admin-desktop click 'getByRole("list", { name: "Library folders" }).getByRole("button", { name: "Add a library root" }).nth(0)'
   $FW exec $RUN -- $PW cli -s={runId}-admin-desktop click 'getByRole("dialog", { name: "Add a library root" }).getByRole("button", { name: "Add", exact: true })'
   $FW exec $RUN -- $PW cli -s={runId}-admin-desktop click 'getByRole("list", { name: "Library folders" }).getByRole("button", { name: "Add a library root" }).nth(1)'
