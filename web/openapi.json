@@ -15976,6 +15976,7 @@
               "unreadable",
               "left",
               "no_rule",
+              "not_brought_in",
               "import_failed",
               "root_changed",
               "by_admin",
@@ -74699,6 +74700,7 @@
                       "properties": {
                         "code": {
                           "enum": [
+                            "bringing_in",
                             "superseded",
                             "worker_node"
                           ],
@@ -74908,6 +74910,7 @@
                       "properties": {
                         "code": {
                           "enum": [
+                            "bringing_in",
                             "first_run_finished",
                             "superseded",
                             "worker_node"

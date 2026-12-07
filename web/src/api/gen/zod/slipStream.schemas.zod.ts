@@ -8802,6 +8802,7 @@ export const ImportsReason = zod.object({
       "unreadable",
       "left",
       "no_rule",
+      "not_brought_in",
       "import_failed",
       "root_changed",
       "by_admin",

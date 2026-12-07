@@ -57,6 +57,8 @@ const reasonWords: { readonly [C in ImportsReasonCode]: Wording } = {
       : `ffprobe can't read ${counted.format(files)} of these files. Replace them, then scan again.`,
   left: (_reason, type) =>
     `This ${lower(type.work).one} was deleted from the library and its files were left on disk.`,
+  not_brought_in: ({ title, year }) =>
+    `${named(given(title, "title"), year)} wasn't in SlipStream v1.`,
   no_rule: (_reason, type, files) =>
     files === 1
       ? `SlipStream can't tell which ${lower(type.item).one} this file holds.`

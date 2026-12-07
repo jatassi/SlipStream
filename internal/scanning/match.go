@@ -98,19 +98,20 @@ type Shelved struct {
 // Shelf indexes the root type's library Works for the three library rules,
 // once per unit.
 type Shelf struct {
-	root    roots.ID
-	homes   map[works.WorkID]roots.ID
-	years   map[works.WorkID]int
-	claimed map[works.WorkID][]ID
-	folders map[string][]works.WorkID
-	ids     map[ID][]works.WorkID
-	titles  map[string][]works.WorkID
+	root     roots.ID
+	expected map[string]works.WorkID
+	homes    map[works.WorkID]roots.ID
+	years    map[works.WorkID]int
+	claimed  map[works.WorkID][]ID
+	folders  map[string][]works.WorkID
+	ids      map[ID][]works.WorkID
+	titles   map[string][]works.WorkID
 }
 
 // NewShelf indexes ws, and the folder of each of the root's recorded
 // files, gone ones included.
 func NewShelf(root roots.ID, ws []Shelved, recorded []Recorded) *Shelf {
-	s := &Shelf{root: root, homes: map[works.WorkID]roots.ID{}, years: map[works.WorkID]int{}, claimed: map[works.WorkID][]ID{}, folders: map[string][]works.WorkID{}, ids: map[ID][]works.WorkID{}, titles: map[string][]works.WorkID{}}
+	s := &Shelf{root: root, expected: map[string]works.WorkID{}, homes: map[works.WorkID]roots.ID{}, years: map[works.WorkID]int{}, claimed: map[works.WorkID][]ID{}, folders: map[string][]works.WorkID{}, ids: map[ID][]works.WorkID{}, titles: map[string][]works.WorkID{}}
 	for _, r := range recorded {
 		folder, _ := workFolder(r.Path.String())
 		index(s.folders, norm.NFC.String(folder), r.Work)
@@ -119,6 +120,12 @@ func NewShelf(root roots.ID, ws []Shelved, recorded []Recorded) *Shelf {
 		s.Add(w)
 	}
 	return s
+}
+
+// Expect has folder join work before every other rule: the folder an
+// Intake brought work in from, whatever its name reads now.
+func (s *Shelf) Expect(folder string, work works.WorkID) {
+	s.expected[norm.NFC.String(folder)] = work
 }
 
 // Add takes a Work the unit just added, so a later group of the same unit
@@ -159,11 +166,15 @@ const (
 	ByTitle                  // a folded title and year one Work holds
 )
 
-// Match applies the library rules in order: a recorded file in folder, an
-// id tag, then the title and year. A hint with no year matches by title
-// only when exactly one Work has that title. A Work that claims another id
-// of a provider the hint tags never matches by title.
+// Match applies the library rules in order: an expected folder or a
+// recorded file in folder, an id tag, then the title and year. A hint with
+// no year matches by title only when exactly one Work has that title. A
+// Work that claims another id of a provider the hint tags never matches by
+// title.
 func (s *Shelf) Match(folder string, h Hint) Matched {
+	if w, ok := s.expected[norm.NFC.String(folder)]; ok {
+		return s.matched(w, ByFolder)
+	}
 	if w, ok := one(s.folders[norm.NFC.String(folder)]); ok {
 		return s.matched(w, ByFolder)
 	}

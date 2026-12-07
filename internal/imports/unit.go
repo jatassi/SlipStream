@@ -47,18 +47,27 @@ type known struct {
 	probes  int
 	cuts    []release.Cut
 	shelved []scanning.Shelved
+	carried Carried
 }
 
 // unit is one root's Library scan: it walks the root on its Node,
 // compares the walk with the records, confirms the gone files, writes
 // each Work's recorded files, then settles each folder of found files,
 // each in its own Write, so a cancel or a crash loses at most the folder
-// in flight. A root in trouble is Skipped, and a comparison the guard
-// stopped ends Skipped in the Library Health category.
+// in flight. A unit an Intake holds and a root in trouble are Skipped, and
+// a comparison the guard stopped ends Skipped in the Library Health
+// category.
 func (im *Imports) unit(ctx context.Context, u tasks.Unit, p *tasks.Progress) error {
 	id, err := rootOf(u.Key)
 	if err != nil {
 		return err
+	}
+	held, err := im.held(ctx)
+	if err != nil {
+		return err
+	}
+	if held {
+		return tasks.SkipOwned(heldSkip)
 	}
 	root, state, err := im.cfg.Roots.StateOf(ctx, id)
 	if err != nil {
@@ -96,6 +105,11 @@ func (im *Imports) unit(ctx context.Context, u tasks.Unit, p *tasks.Progress) er
 		return im.ended(ctx, root, err)
 	}
 	s.shelf = scanning.NewShelf(root.ID, s.known.shelved, s.known.files.Files)
+	if s.known.carried.Only {
+		for folder, work := range s.known.carried.Folders {
+			s.shelf.Expect(folder, work)
+		}
+	}
 	shares := plan.ByWork(gone)
 	groups := scanning.Groups(plan, s.known.folders())
 	s.total = toRead(shares, groups)
@@ -119,7 +133,7 @@ func (im *Imports) unit(ctx context.Context, u tasks.Unit, p *tasks.Progress) er
 	if isStopped {
 		c.Stopped = &stopped
 	}
-	if err := im.recordScan(ctx, root, c); err != nil {
+	if err := im.recordScan(ctx, root, c, s.known.carried.Only); err != nil {
 		return err
 	}
 	im.cfg.Roots.Publish(ctx, []roots.ID{root.ID})
@@ -201,7 +215,10 @@ func (im *Imports) read(ctx context.Context, root roots.Root) (known, error) {
 			return err
 		}
 		k.cuts = cuts.For(root.ContentType)
-		k.shelved, err = im.shelved(ctx, r, root.ContentType)
+		if k.shelved, err = im.shelved(ctx, r, root.ContentType); err != nil {
+			return err
+		}
+		k.carried, err = im.cfg.Intake.Carried(ctx, r, root.ID)
 		return err
 	})
 	return k, err
@@ -471,6 +488,22 @@ func (e troubleError) Error() string {
 	return sentence + " " + fix
 }
 
+// heldSkip is the line of a Library scan an Intake holds.
+const heldSkip = "Library scan waits until you bring in SlipStream v1 or skip that step."
+
+// held is whether an Intake holds every Library scan: a root made in first
+// setup would otherwise add its folders as Works before the Intake step
+// brings them in.
+func (im *Imports) held(ctx context.Context) (bool, error) {
+	var held bool
+	err := im.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[file]) error {
+		var err error
+		held, err = im.cfg.Intake.Held(ctx, r)
+		return err
+	})
+	return held, err
+}
+
 // laterSkip is the line of a root the re-home step left for later.
 const laterSkip = "Skipped because this library root's folder isn't found yet after the restore. Give its path on the Reconciling page, and SlipStream scans it."
 
@@ -491,8 +524,8 @@ func (im *Imports) later(ctx context.Context, root roots.ID) error {
 }
 
 // recordScan records root's comparison c and the Works the scan adopted
-// since the comparison before it.
-func (im *Imports) recordScan(ctx context.Context, root roots.Root, c Comparison) error {
+// since the comparison before it, and ends a carried-only comparison.
+func (im *Imports) recordScan(ctx context.Context, root roots.Root, c Comparison, carried bool) error {
 	err := im.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
 		since, err := comparedAt(ctx, tx, root.ID)
 		if err != nil {
@@ -503,6 +536,11 @@ func (im *Imports) recordScan(ctx context.Context, root roots.Root, c Comparison
 		}
 		if err := im.cfg.Reconciling.Scanned(ctx, tx, root.ID); err != nil {
 			return err
+		}
+		if carried {
+			if err := im.cfg.Intake.Compared(ctx, tx, root.ID); err != nil {
+				return err
+			}
 		}
 		return im.announceScan(ctx, tx, root, since)
 	})

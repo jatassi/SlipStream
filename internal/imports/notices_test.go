@@ -159,7 +159,7 @@ func (w *world) adopt(t *testing.T, key works.Key, root roots.ID) {
 
 func (w *world) recordScan(t *testing.T, root roots.Root) []ScanAddedFacts {
 	t.Helper()
-	if err := w.im.recordScan(t.Context(), root, Comparison{Place: root.Place}); err != nil {
+	if err := w.im.recordScan(t.Context(), root, Comparison{Place: root.Place}, false); err != nil {
 		t.Fatal(err)
 	}
 	return entrytest.Of(w.notices, scanAddedRow)
