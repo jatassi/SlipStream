@@ -167,6 +167,13 @@ type created struct {
 // run ready.
 func (w *world) prepare(t *testing.T) {
 	t.Helper()
+	w.open(t)
+	w.mapAll(t)
+}
+
+// open starts a run on the v1 database the Node found.
+func (w *world) open(t *testing.T) {
+	t.Helper()
 	type foundNode struct {
 		Node  string   `json:"node"`
 		Paths []string `json:"paths"`
@@ -180,10 +187,16 @@ func (w *world) prepare(t *testing.T) {
 	}
 	w.node = f.Nodes[i].Node
 	w.run = decode[created](t, w.call(t, http.MethodPost, "/api/v1/intake/runs", map[string]string{"source": "slipstream-v1", "node": w.node, "path": w.v1}), http.StatusCreated).ID
+}
+
+// mapAll waits for the run to be ready, makes a root of each v1 library
+// folder and maps it there, and gives theo an email.
+func (w *world) mapAll(t *testing.T) {
+	t.Helper()
 	advance(time.Minute)
 	cur := w.current(t)
-	if cur.State != "ready" {
-		t.Fatalf("the run is %s after reading, want ready", cur.State)
+	if cur.State != "ready" || cur.NotResponding != "" {
+		t.Fatalf("the run is %s with %q not responding after reading, want ready", cur.State, cur.NotResponding)
 	}
 	var folders []map[string]any
 	for _, f := range cur.Folders {
@@ -202,8 +215,9 @@ func (w *world) start(t *testing.T) {
 }
 
 type current struct {
-	State   string `json:"state"`
-	Folders []struct {
+	State         string `json:"state"`
+	NotResponding string `json:"notResponding"`
+	Folders       []struct {
 		ID          int64  `json:"id"`
 		Path        string `json:"path"`
 		ContentType string `json:"contentType"`
@@ -394,7 +408,17 @@ func TestBringInV1(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w := launch(t, nil)
 		v1 := fingerprint(t, filepath.Dir(w.v1))
-		w.prepare(t)
+		tmdbDown := fault.Rule{ID: "tmdb-down", Target: "tmdb", Fault: fault.Status{Code: http.StatusServiceUnavailable}}
+		if _, err := w.sim.Faults().Set(tmdbDown); err != nil {
+			t.Fatal(err)
+		}
+		w.open(t)
+		advance(time.Minute)
+		if cur := w.current(t); cur.State != "fetching" || cur.NotResponding != "TMDB" {
+			t.Fatalf("the run is %s with %q not responding while TMDB is down, want fetching with TMDB", cur.State, cur.NotResponding)
+		}
+		w.sim.Faults().Clear(tmdbDown.ID)
+		w.mapAll(t)
 		advance(time.Hour)
 		if lib, pending := w.library(t), w.imports(t); len(lib) != 0 || len(pending) != 0 {
 			t.Fatalf("held scans added %v and left %v, want nothing", lib, pending)

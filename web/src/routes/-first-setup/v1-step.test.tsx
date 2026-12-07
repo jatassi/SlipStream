@@ -53,14 +53,26 @@ test("Choose another file picks any .db file through the browser", async () => {
     .toEqual([
       {
         what: "create",
-        body: { source: "slipstream-v1", node: media.id, path: "/srv/slipstream.db" },
+        body: {
+          source: "slipstream-v1",
+          node: media.id,
+          path: "/srv/slipstream.db",
+        },
       },
     ]);
 });
 
-test("Fetching says how many records are looked up", async () => {
-  open({ run: v1Run("fetching", { progress: { done: 1200, total: 3400 } }) });
+test("Fetching says how many records are looked up and which source isn't responding", async () => {
+  open({
+    run: v1Run("fetching", {
+      progress: { done: 1200, total: 3400 },
+      notResponding: "TMDB",
+    }),
+  });
   await expect.element(page.getByText("Looking up your films… 1,200 of 3,400")).toBeVisible();
+  await expect
+    .element(page.getByText("TMDB isn't responding. SlipStream retries automatically."))
+    .toBeVisible();
 });
 
 test("bringing in counts each kind as it comes over", async () => {
