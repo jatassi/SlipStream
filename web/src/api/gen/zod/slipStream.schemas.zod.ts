@@ -16466,6 +16466,9 @@ export type RootsStopped = zod.input<typeof RootsStopped>;
 export type RootsStoppedOutput = zod.output<typeof RootsStopped>;
 
 export const RootsScan = zod.object({
+  held: zod
+    .boolean()
+    .describe("First setup's SlipStream v1 step holds its scans, and summary says until when"),
   lastAt: zod.iso
     .datetime({ offset: true })
     .nullable()

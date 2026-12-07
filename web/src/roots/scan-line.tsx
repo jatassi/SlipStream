@@ -38,10 +38,13 @@ function Scanned({ at, summary }: { at: string; summary: string }) {
   );
 }
 
-/** A root's library scan: its step while it runs, why it stopped, or when it last ran and what it found. */
+/** A root's library scan: its step while it runs, what holds it, why it stopped, or when it last ran and what it found. */
 export function ScanLine({ scan }: { scan: RootsScan }) {
   if (scan.running !== null) {
     return <Running running={scan.running} />;
+  }
+  if (scan.held) {
+    return <span className="text-small text-muted">{scan.summary}</span>;
   }
   if (scan.stopped !== null) {
     return <span className="text-small text-run-text">{scan.summary}</span>;

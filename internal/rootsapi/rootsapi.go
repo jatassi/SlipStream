@@ -127,6 +127,7 @@ type scan struct {
 	Summary string                `json:"summary" doc:"What that scan found, or why it stopped, as a sentence; empty until one finished"`
 	Stopped api.Nullable[stopped] `json:"stopped" doc:"The gone files that stopped that scan, which Mark them gone confirms; null when it didn't stop"`
 	Running api.Nullable[running] `json:"running" doc:"Its unit of the open Library scan run while that unit runs; null otherwise"`
+	Held    bool                  `json:"held" doc:"First setup's SlipStream v1 step holds its scans, and summary says until when"`
 }
 
 type stopped struct {
@@ -142,7 +143,7 @@ type running struct {
 }
 
 func scanOf(l imports.Line) scan {
-	out := scan{Summary: l.Summary}
+	out := scan{Summary: l.Summary, Held: l.Held}
 	if !l.ComparedAt.IsZero() {
 		out.LastAt = new(l.ComparedAt.Time())
 	}

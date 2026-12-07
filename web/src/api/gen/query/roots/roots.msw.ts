@@ -143,6 +143,7 @@ export const getListRootsResponseMock = (
       ? { rehome: { checked: faker.number.int(), total: faker.number.int() } }
       : {}),
     scan: {
+      held: faker.datatype.boolean(),
       lastAt: faker.helpers.arrayElement([
         faker.date.past().toISOString().slice(0, 19) + "Z",
         null,
@@ -194,6 +195,7 @@ export const getCreateRootResponseMock = (
     ? { rehome: { checked: faker.number.int(), total: faker.number.int() } }
     : {}),
   scan: {
+    held: faker.datatype.boolean(),
     lastAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
     running: faker.helpers.arrayElement([
       {
@@ -319,6 +321,7 @@ export const getRehomeRootResponseMock = (
     ? { rehome: { checked: faker.number.int(), total: faker.number.int() } }
     : {}),
   scan: {
+    held: faker.datatype.boolean(),
     lastAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
     running: faker.helpers.arrayElement([
       {

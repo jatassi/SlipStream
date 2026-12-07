@@ -23,7 +23,13 @@ import { home, seedbox } from "./nodes";
 import { worker } from "./worker";
 
 /** The scan line of a root no library scan has read yet. */
-export const notScanned: RootsScan = { lastAt: null, summary: "", stopped: null, running: null };
+export const notScanned: RootsScan = {
+  lastAt: null,
+  summary: "",
+  stopped: null,
+  running: null,
+  held: false,
+};
 
 /** The Library scan run a root's Scan now or Mark them gone starts. */
 export const scanRun = 41;

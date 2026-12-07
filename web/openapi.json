@@ -31524,6 +31524,10 @@
       "RootsScan": {
         "additionalProperties": false,
         "properties": {
+          "held": {
+            "description": "First setup's SlipStream v1 step holds its scans, and summary says until when",
+            "type": "boolean"
+          },
           "lastAt": {
             "description": "When the last library scan of its folder finished; null until one has",
             "format": "date-time",
@@ -31563,7 +31567,8 @@
           "lastAt",
           "summary",
           "stopped",
-          "running"
+          "running",
+          "held"
         ],
         "type": "object"
       },
