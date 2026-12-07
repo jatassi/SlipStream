@@ -126,6 +126,19 @@ func (c *Clients) SetNodeSettings(ctx context.Context, node role.NodeID, ch Node
 	return o, nil
 }
 
+// SetGrabsToIn makes client id where node's New Grabs go, inside the
+// caller's Write, while none is set, and says whether it did. A client off
+// or on another Node is *GrabsToError. Its caller calls Saved once tx
+// commits.
+func SetGrabsToIn(ctx context.Context, tx *storage.Tx[file], node role.NodeID, id ClientID) (bool, error) {
+	o, err := nodeOverridesOf(ctx, tx, node)
+	if err != nil || o.GrabsTo != nil {
+		return false, err
+	}
+	_, err = setNodeSettings(ctx, tx, node, NodeChange{GrabsTo: new(&id)})
+	return err == nil, err
+}
+
 func setNodeSettings(ctx context.Context, tx *storage.Tx[file], node role.NodeID, c NodeChange) (NodeOverrides, error) {
 	o, err := nodeOverridesOf(ctx, tx, node)
 	if err != nil {
