@@ -17,9 +17,9 @@ const MarkerName = "install-kind"
 func MarkerPath(l Layout) string {
 	dir := l.dir(l.Executable)
 	if l.GOOS == "darwin" && l.base(dir) == "MacOS" && l.base(l.dir(dir)) == "Contents" {
-		return l.join(l.dir(dir), "Resources", MarkerName)
+		return l.Join(l.dir(dir), "Resources", MarkerName)
 	}
-	return l.join(dir, MarkerName)
+	return l.Join(dir, MarkerName)
 }
 
 // Read is the Kind l's marker states, or Dev when there is none. A marker

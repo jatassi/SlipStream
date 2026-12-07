@@ -30112,6 +30112,22 @@
         ],
         "type": "object"
       },
+      "RootsFile": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "path"
+        ],
+        "type": "object"
+      },
       "RootsFolder": {
         "additionalProperties": false,
         "properties": {
@@ -30190,6 +30206,13 @@
       "RootsListing": {
         "additionalProperties": false,
         "properties": {
+          "files": {
+            "description": "For purpose database: its .db files, in natural order without case",
+            "items": {
+              "$ref": "#/components/schemas/RootsFile"
+            },
+            "type": "array"
+          },
           "folders": {
             "description": "Its subfolders, in natural order without case",
             "items": {
@@ -30238,6 +30261,7 @@
           "parent",
           "segments",
           "folders",
+          "files",
           "hidden",
           "places",
           "service"
@@ -103832,14 +103856,15 @@
             }
           },
           {
-            "description": "import: browse only the Node's library roots and download folders, which are then its places",
+            "description": "import: browse only the Node's library roots and download folders, which are then its places; database: browse anywhere and list each folder's .db files too",
             "explode": false,
             "in": "query",
             "name": "purpose",
             "schema": {
-              "description": "import: browse only the Node's library roots and download folders, which are then its places",
+              "description": "import: browse only the Node's library roots and download folders, which are then its places; database: browse anywhere and list each folder's .db files too",
               "enum": [
-                "import"
+                "import",
+                "database"
               ],
               "type": "string"
             }

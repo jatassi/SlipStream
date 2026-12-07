@@ -37,6 +37,7 @@ import (
 	"github.com/jatassi/slipstream/internal/history"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/install"
+	"github.com/jatassi/slipstream/internal/intake/noding"
 	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/joincode"
 	"github.com/jatassi/slipstream/internal/lifecycle"
@@ -347,6 +348,8 @@ type Node struct {
 	// write through too.
 	store *storing.Store
 	disk  storing.Disk
+	// taking is the Node half of an Intake.
+	taking *noding.Service
 	// backups takes every Backup, the hook's included.
 	backups *backups.Engine
 	// updating is this Node's own update hold, which every start gate
@@ -669,6 +672,9 @@ func (n *Node) startSubsystems(ctx context.Context, cfg Config, l *Listeners) (s
 func (n *Node) openDisk(ctx context.Context) (err error) {
 	if n.disk, err = n.env.Disk(n.env.DataDir.Path()); err != nil {
 		return fmt.Errorf("open the disk: %w", err)
+	}
+	if n.taking, err = noding.New(n.env.DataDir.TakenDir(), n.env.Layout, n.disk.Host().Account); err != nil {
+		return err
 	}
 	return n.resumeUpdate(ctx)
 }

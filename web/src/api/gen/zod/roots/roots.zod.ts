@@ -34,10 +34,10 @@ export const BrowseFoldersQueryParams = zod.object({
     .describe("An absolute folder in the Node's path style; empty for its places"),
   hidden: zod.boolean().exactOptional().describe("List hidden and system folders too"),
   purpose: zod
-    .enum(["import"])
+    .enum(["import", "database"])
     .exactOptional()
     .describe(
-      "import: browse only the Node's library roots and download folders, which are then its places",
+      "import: browse only the Node's library roots and download folders, which are then its places; database: browse anywhere and list each folder's .db files too",
     ),
 });
 

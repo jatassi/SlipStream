@@ -1,1 +1,1 @@
-export type BrowseFoldersPurpose = "import";
+export type BrowseFoldersPurpose = "import" | "database";

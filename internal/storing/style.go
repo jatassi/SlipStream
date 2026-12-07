@@ -146,6 +146,15 @@ func (s PathStyle) Under(root string, rel Rel) string {
 	return p
 }
 
+// Rel parses a root-relative path as this style writes one: Windows
+// takes \ as well as /.
+func (s PathStyle) Rel(p string) (Rel, error) {
+	if s == Windows {
+		p = strings.ReplaceAll(p, `\`, "/")
+	}
+	return ParseRel(p)
+}
+
 // Split parts typed text into the clean folder to list, the prefix of the
 // last name, and the separator typed before it. ok is false for text that
 // names no folder yet: relative, a bare drive "C:" or a server without a

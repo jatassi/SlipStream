@@ -18,6 +18,10 @@ import type {
 export const getBrowseFoldersResponseMock = (
   overrideResponse: Partial<Extract<RootsListing, object>> = {},
 ): RootsListing => ({
+  files: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    path: faker.string.alpha({ length: { min: 10, max: 20 } }),
+  })),
   folders: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       name: faker.string.alpha({ length: { min: 10, max: 20 } }),

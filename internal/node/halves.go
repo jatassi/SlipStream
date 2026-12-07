@@ -62,6 +62,7 @@ import (
 	"github.com/jatassi/slipstream/internal/pb/slipstream/downloading/v1/downloadingv1connect"
 	"github.com/jatassi/slipstream/internal/pb/slipstream/handover/v1/handoverv1connect"
 	"github.com/jatassi/slipstream/internal/pb/slipstream/housekeeping/v1/housekeepingv1connect"
+	"github.com/jatassi/slipstream/internal/pb/slipstream/intake/v1/intakev1connect"
 	linkv1 "github.com/jatassi/slipstream/internal/pb/slipstream/link/v1"
 	"github.com/jatassi/slipstream/internal/pb/slipstream/link/v1/linkv1connect"
 	"github.com/jatassi/slipstream/internal/pb/slipstream/media/v1/mediav1connect"
@@ -628,6 +629,7 @@ func (n *Node) startController(ctx context.Context) error {
 	}
 	storagev1connect.StorageService.Mount(dispatch, n.store)
 	storagev1connect.FolderService.Mount(dispatch, n.store)
+	intakev1connect.IntakeService.Mount(dispatch, n.taking)
 	downloadingv1connect.DownloadingService.Mount(dispatch, n.downloading)
 	mediaserverv1connect.MediaServerLinkService.Mount(dispatch, n.mediaLink.Service())
 	convertingv1connect.ConvertingService.Mount(dispatch, converting.Service(n.proofs))
@@ -1665,6 +1667,7 @@ func (n *Node) startWorker(ctx context.Context) error {
 	}
 	storagev1connect.StorageService.Mount(dispatch, n.store)
 	storagev1connect.FolderService.Mount(dispatch, n.store)
+	intakev1connect.IntakeService.Mount(dispatch, n.taking)
 	downloadingv1connect.DownloadingService.Mount(dispatch, n.downloading)
 	mediaserverv1connect.MediaServerLinkService.Mount(dispatch, n.mediaLink.Service())
 	convertingv1connect.ConvertingService.Mount(dispatch, converting.Service(n.proofs))

@@ -47,6 +47,10 @@ func (d DataDir) LibraryKey() string { return filepath.Join(d.path, secret.KeyFi
 
 func (d DataDir) LocalDB() string { return filepath.Join(d.path, storage.LocalFile) }
 
+// TakenDir is where the Node keeps the snapshots an Intake took on it
+// until the Controller pulls them, emptied at every start.
+func (d DataDir) TakenDir() string { return filepath.Join(d.path, "taken") }
+
 // ArtworkDir holds the Controller's artwork store, which local.db indexes.
 func (d DataDir) ArtworkDir() string { return filepath.Join(d.path, "artwork") }
 

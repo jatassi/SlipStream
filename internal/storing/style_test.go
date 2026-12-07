@@ -151,3 +151,23 @@ func TestSplitTypedKeepsTheSeparator(t *testing.T) {
 		}
 	}
 }
+
+func TestRelTakesEachStylesSeparators(t *testing.T) {
+	for _, c := range []struct {
+		style PathStyle
+		in    string
+		want  string
+		err   error
+	}{
+		{Windows, `The Wire\Season 1`, "The Wire/Season 1", nil},
+		{Windows, "The Wire/Season 1", "The Wire/Season 1", nil},
+		{Windows, `..\Movies`, "", ErrBadRel},
+		{Unix, "The Wire/Season 1", "The Wire/Season 1", nil},
+		{Unix, `The Wire\Season 1`, "", ErrBadRel},
+	} {
+		got, err := c.style.Rel(c.in)
+		if !errors.Is(err, c.err) || got.String() != c.want {
+			t.Errorf("%v Rel(%q) = %q, %v; want %q, %v", c.style, c.in, got, err, c.want, c.err)
+		}
+	}
+}

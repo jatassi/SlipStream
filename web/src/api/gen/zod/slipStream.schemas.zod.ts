@@ -15868,6 +15868,14 @@ export const RootsChanged = zod.object({
 export type RootsChanged = zod.input<typeof RootsChanged>;
 export type RootsChangedOutput = zod.output<typeof RootsChanged>;
 
+export const RootsFile = zod.object({
+  name: zod.string(),
+  path: zod.string(),
+});
+
+export type RootsFile = zod.input<typeof RootsFile>;
+export type RootsFileOutput = zod.output<typeof RootsFile>;
+
 export const RootsFolder = zod.object({
   name: zod.string(),
   path: zod.string(),
@@ -15935,6 +15943,9 @@ export type RootsVolume = zod.input<typeof RootsVolume>;
 export type RootsVolumeOutput = zod.output<typeof RootsVolume>;
 
 export const RootsListing = zod.object({
+  files: zod
+    .array(RootsFile)
+    .describe("For purpose database: its .db files, in natural order without case"),
   folders: zod.array(RootsFolder).describe("Its subfolders, in natural order without case"),
   hidden: zod.int().describe("The hidden subfolders left out"),
   parent: zod

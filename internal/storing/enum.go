@@ -153,6 +153,9 @@ const (
 	// PurposeConverting is a Node's scratch folder for Conversions: as
 	// Backups, and apart from the Backups folder too.
 	PurposeConverting
+	// PurposeDatabase is a folder holding a database file to read:
+	// anywhere readable, and never written. Browse lists its .db files.
+	PurposeDatabase
 )
 
 var purposes = enum[Purpose, storagev1.Purpose]{
@@ -162,6 +165,7 @@ var purposes = enum[Purpose, storagev1.Purpose]{
 	{PurposeImport, storagev1.Purpose_PURPOSE_IMPORT, "import"},
 	{PurposeBackups, storagev1.Purpose_PURPOSE_BACKUPS, "backups"},
 	{PurposeConverting, storagev1.Purpose_PURPOSE_CONVERTING, "converting"},
+	{PurposeDatabase, storagev1.Purpose_PURPOSE_DATABASE, "database"},
 }
 
 func (p Purpose) String() string                    { return purposes.of(p).word }
