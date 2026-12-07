@@ -108,8 +108,44 @@ type Config struct {
 	// Reconciling is a restored Controller's scans, NotReconciling when
 	// nil.
 	Reconciling Reconciling
-	Log         *slog.Logger
+	// Intake is what an Intake asks of Library scans, NoIntake when nil.
+	Intake Intake
+	Log    *slog.Logger
 }
+
+// Intake is what an Intake asks of Library scans: none runs while it holds
+// them, and a carried-only root's comparison adopts no Work.
+type Intake interface {
+	// Held is whether Library scans wait for first setup's Intake step.
+	Held(ctx context.Context, r storage.Reader[file]) (bool, error)
+	Carried(ctx context.Context, r storage.Reader[file], root roots.ID) (Carried, error)
+	// Compared runs in the Write that records the end of root's
+	// carried-only comparison.
+	Compared(ctx context.Context, tx *storage.Tx[file], root roots.ID) error
+	// Events are what may end the hold.
+	Events() []live.Event
+}
+
+// Carried is a root's comparison as an Intake sees it. While Only, the
+// comparison adopts no Work, and each of Folders, a folder under the root
+// as on disk, joins the Work an Intake brought in from it.
+type Carried struct {
+	Only    bool
+	Folders map[string]works.WorkID
+}
+
+// NoIntake is the Intake of a library nothing brings in.
+type NoIntake struct{}
+
+func (NoIntake) Held(context.Context, storage.Reader[file]) (bool, error) { return false, nil }
+
+func (NoIntake) Carried(context.Context, storage.Reader[file], roots.ID) (Carried, error) {
+	return Carried{}, nil
+}
+
+func (NoIntake) Compared(context.Context, *storage.Tx[file], roots.ID) error { return nil }
+
+func (NoIntake) Events() []live.Event { return nil }
 
 // Reconciling is what a restored Controller's Reconciling asks of the
 // pipeline's scans: a root left for later in the re-home step isn't
@@ -183,6 +219,9 @@ func New(cfg Config) *Imports {
 	}
 	if cfg.Reconciling == nil {
 		cfg.Reconciling = NotReconciling{}
+	}
+	if cfg.Intake == nil {
+		cfg.Intake = NoIntake{}
 	}
 	if cfg.OtherCopies == nil {
 		cfg.OtherCopies = func(context.Context, storage.Reader[file], role.NodeID, string) (int64, error) { return 0, nil }

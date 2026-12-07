@@ -30,6 +30,7 @@ export type ImportsReasonCode =
   | "unreadable"
   | "left"
   | "no_rule"
+  | "not_brought_in"
   | "import_failed"
   | "root_changed"
   | "by_admin"
