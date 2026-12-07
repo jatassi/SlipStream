@@ -21,7 +21,9 @@ import (
 // settle reads one folder's found files and writes them: they join the
 // one library Work the folder names, become a new Work the scan is sure
 // of, or wait in the folder's root Import. A folder with a root Import is
-// never added as a new Work: only the library rules run for it.
+// never added as a new Work: only the library rules run for it. A
+// carried-only comparison adds no Work: a folder it is sure of waits with
+// that Work as its suggestion.
 func (im *Imports) settle(ctx context.Context, s *scan, g scanning.Group) error {
 	found := im.found(ctx, s, g.Found)
 	if err := ctx.Err(); err != nil {
@@ -51,6 +53,8 @@ func (im *Imports) settle(ctx context.Context, s *scan, g scanning.Group) error 
 	switch i := scanning.Confident(hint, bare(cs)); {
 	case i >= 0 && !cs[i].WorkID.IsZero():
 		return im.join(ctx, s, g, hint, cs[i].WorkID, found)
+	case i >= 0 && s.known.carried.Only:
+		return im.pend(ctx, s, g, hint, new(cs[i].suggestion(true)), withReason(found, scanning.Reason{Code: scanning.NotBroughtIn, Title: hint.Title, Year: hint.Year}))
 	case i >= 0:
 		return im.adopt(ctx, s, g, hint, cs[i], found)
 	}
@@ -264,7 +268,7 @@ func elsewhere(h scanning.Hint, home roots.ID) scanning.Reason {
 func folderReason(e Import) scanning.Reason {
 	for _, f := range e.waiting() {
 		switch r := f.Scan(); r.Code {
-		case scanning.Several, scanning.NoMatch, scanning.NoYear, scanning.Elsewhere, scanning.Unlisted, scanning.Left:
+		case scanning.Several, scanning.NoMatch, scanning.NoYear, scanning.Elsewhere, scanning.Unlisted, scanning.Left, scanning.NotBroughtIn:
 			return r
 		case scanning.NoNumber, scanning.NoSuchItem, scanning.Unreadable, scanning.NoRule:
 		}

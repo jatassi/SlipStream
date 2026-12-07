@@ -338,6 +338,9 @@ type Config struct {
 	// names any of items of work, which puts its Grab first in its stop
 	// on Home.
 	Requested func(work works.WorkID, items []works.ItemID) bool
+	// Waits is whether work waits for its root's first comparison after
+	// an Intake brought it in: only a search an Admin starts runs for it.
+	Waits func(ctx context.Context, r storage.Reader[file], work works.WorkID) (bool, error)
 	// QueueChanged publishes once a Write that changes a Work's queued
 	// searches, dispatch or last result commits.
 	QueueChanged Publisher[QueueChanged]
@@ -359,6 +362,9 @@ func NoGapCap(context.Context, storage.Reader[file], works.WorkID, []works.ItemI
 
 // NoneRequested is Requested with no Requests.
 func NoneRequested(works.WorkID, []works.ItemID) bool { return false }
+
+// NoneWait is Waits of a library nothing brought in.
+func NoneWait(context.Context, storage.Reader[file], works.WorkID) (bool, error) { return false, nil }
 
 type Grabs struct {
 	cfg       Config

@@ -46,7 +46,7 @@ func (s *Service) IssueResetLink(ctx context.Context, by Admin, id AccountID, re
 		return Issued{}, err
 	}
 	data := linkMailData{AdminName: orYourAdmin(name), ServerName: set.Address.Host(), Email: email, URL: out.url, Expires: s.when(out.expires)}
-	outcome, err := deliver(ctx, s, resetMail, mail.Address{Name: row.DisplayName, Email: email}, data)
+	outcome, err := deliver(ctx, s, resetMailOf(row), mail.Address{Name: row.DisplayName, Email: email}, data)
 	if err != nil {
 		return Issued{}, err
 	}
@@ -55,6 +55,15 @@ func (s *Service) IssueResetLink(ctx context.Context, by Admin, id AccountID, re
 		URL:  out.url,
 		Mail: outcome,
 	}, nil
+}
+
+// resetMailOf is the email a Reset link for row sends: Set your PIN while
+// the Account has no PIN.
+func resetMailOf(row db.IdentityAccount) mail.Template[linkMailData] {
+	if row.PinHash == nil {
+		return setPINMail
+	}
+	return resetMail
 }
 
 // RedeemReset does, in one Write: marks the link used, refuses a turned-off

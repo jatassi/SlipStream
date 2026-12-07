@@ -80,7 +80,8 @@ func DeleteAccount(t testing.TB, lib *storage.DB[storage.Library], id identity.A
 }
 
 // Session starts a fresh session for account and returns its token, the
-// session cookie's value.
+// session cookie's value. Each session stamps a sign-in, as a real one
+// does.
 func Session(t testing.TB, lib *storage.DB[storage.Library], account identity.AccountID) string {
 	t.Helper()
 	return session(t, lib, account, time.Now(), false)
@@ -106,7 +107,11 @@ func session(t testing.TB, lib *storage.DB[storage.Library], account identity.Ac
 	hash := sha256.Sum256([]byte(token))
 	err := lib.Write(t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
 		now := storage.Now()
-		return db.New(tx).InsertSession(ctx, db.InsertSessionParams{
+		q := db.New(tx)
+		if err := q.StampSignIn(ctx, db.StampSignInParams{LastSignInAt: now, ID: account}); err != nil {
+			return err
+		}
+		return q.InsertSession(ctx, db.InsertSessionParams{
 			ID:          identity.SessionID{UUID: storage.NewUUID()},
 			TokenHash:   hash[:],
 			AccountID:   account,

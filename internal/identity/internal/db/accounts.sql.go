@@ -132,6 +132,33 @@ func (q *Queries) ListAccounts(ctx context.Context) ([]ListAccountsRow, error) {
 	return items, nil
 }
 
+const listNeverSignedIn = `-- name: ListNeverSignedIn :many
+SELECT id FROM identity_account WHERE last_sign_in_at IS NULL ORDER BY created_at, id
+`
+
+func (q *Queries) ListNeverSignedIn(ctx context.Context) ([]AccountID, error) {
+	rows, err := q.db.QueryContext(ctx, listNeverSignedIn)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AccountID
+	for rows.Next() {
+		var id AccountID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listSessionIDs = `-- name: ListSessionIDs :many
 SELECT id FROM identity_session WHERE account_id = ?1 ORDER BY id
 `

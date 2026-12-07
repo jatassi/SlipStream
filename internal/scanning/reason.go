@@ -28,4 +28,7 @@ const (
 	Unreadable ReasonCode = "unreadable"   // "ffprobe can't read this file. Replace it, then scan again."
 	Left       ReasonCode = "left"         // "Its Work was deleted and its files were left on disk."
 	NoRule     ReasonCode = "no_rule"      // "SlipStream can't tell which Item this file holds."
+	// NotBroughtIn is a folder an Intake's carried-only comparison is sure
+	// of that holds no Work the Intake brought in.
+	NotBroughtIn ReasonCode = "not_brought_in" // "Heat (1995) wasn't in SlipStream v1."
 )

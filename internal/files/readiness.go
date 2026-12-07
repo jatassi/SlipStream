@@ -24,6 +24,9 @@ type ItemReadiness struct {
 	// the import holding folder, has no probe error and sits in a root
 	// that isn't lost. Kept files count.
 	Playable bool
+	// Scanned: Playable, and no file holding it came from a Grab or was
+	// derived by a Conversion, so Library scans alone brought them.
+	Scanned  bool
 	Timing   targets.Timing
 	Released bool
 	// Step is the furthest step of a Grab in flight for it, "" for none,
@@ -69,16 +72,8 @@ func readinessOf(w world, cs []Cell) map[works.ItemID]ItemReadiness {
 		items[it.ID] = ItemReadiness{Timing: timing, Released: timing.ReleasedBy(w.today)}
 	}
 	for _, file := range w.files {
-		if !playable(file, w.lost) {
-			continue
-		}
-		for _, it := range file.Items {
-			ready := items[it]
-			ready.Playable = true
-			if !slices.Contains(ready.Cuts, file.Cut) {
-				ready.Cuts = append(ready.Cuts, file.Cut)
-			}
-			items[it] = ready
+		if playable(file, w.lost) {
+			markFilled(items, file)
 		}
 	}
 	for _, c := range cs {
@@ -96,6 +91,19 @@ func readinessOf(w world, cs []Cell) map[works.ItemID]ItemReadiness {
 		items[c.Item.ID] = ready
 	}
 	return items
+}
+
+// markFilled marks each Item playable file holds as filled by it.
+func markFilled(items map[works.ItemID]ItemReadiness, file File) {
+	for _, it := range file.Items {
+		ready := items[it]
+		ready.Scanned = file.GrabID.IsZero() && file.Derived == nil && (ready.Scanned || !ready.Playable)
+		ready.Playable = true
+		if !slices.Contains(ready.Cuts, file.Cut) {
+			ready.Cuts = append(ready.Cuts, file.Cut)
+		}
+		items[it] = ready
+	}
 }
 
 // furthest orders the steps of a Grab in flight from the one furthest

@@ -49,29 +49,12 @@ func (s *Requests) MemberOf(ctx context.Context, _ identity.Admin, a identity.Ac
 // SetMember stores m as Member a's request settings, a type m leaves out
 // using the default: ErrLimitNotRequestable for a type Members can't request.
 func (s *Requests) SetMember(ctx context.Context, _ identity.Admin, a identity.AccountID, m Member) (MemberUse, error) {
-	stored := make(map[works.TypeID]*int, len(m.Limits))
-	for t, l := range m.Limits {
-		if !slices.Contains(s.cfg.Requestable, t) {
-			return MemberUse{}, ErrLimitNotRequestable
-		}
-		var weekly *int
-		if n, ok := l.Weekly(); ok {
-			weekly = &n
-		}
-		stored[t] = weekly
-	}
-	limits, err := json.Marshal(stored)
-	if err != nil {
-		return MemberUse{}, fmt.Errorf("encode the Member's limits: %w", err)
-	}
 	var out MemberUse
-	err = s.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
-		if err := memberAccountIn(ctx, tx, a); err != nil {
+	err := s.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+		if err := s.setMemberIn(ctx, tx, a, m); err != nil {
 			return err
 		}
-		if err := db.New(tx).UpsertMember(ctx, db.UpsertMemberParams{AccountID: a, AutoApprove: m.AutoApprove, Limits: string(limits)}); err != nil {
-			return err
-		}
+		var err error
 		out, err = s.useIn(ctx, tx, a)
 		return err
 	})
@@ -81,6 +64,28 @@ func (s *Requests) SetMember(ctx context.Context, _ identity.Admin, a identity.A
 	s.cfg.Changed.Publish(ctx, Changed{})
 	s.cfg.Mine.Publish(ctx, a.UUID, MyChanged{})
 	return out, nil
+}
+
+func (s *Requests) setMemberIn(ctx context.Context, tx *storage.Tx[storage.Library], a identity.AccountID, m Member) error {
+	stored := make(map[works.TypeID]*int, len(m.Limits))
+	for t, l := range m.Limits {
+		if !slices.Contains(s.cfg.Requestable, t) {
+			return ErrLimitNotRequestable
+		}
+		var weekly *int
+		if n, ok := l.Weekly(); ok {
+			weekly = &n
+		}
+		stored[t] = weekly
+	}
+	limits, err := json.Marshal(stored)
+	if err != nil {
+		return fmt.Errorf("encode the Member's limits: %w", err)
+	}
+	if err := memberAccountIn(ctx, tx, a); err != nil {
+		return err
+	}
+	return db.New(tx).UpsertMember(ctx, db.UpsertMemberParams{AccountID: a, AutoApprove: m.AutoApprove, Limits: string(limits)})
 }
 
 func (s *Requests) useIn(ctx context.Context, r storage.Reader[storage.Library], a identity.AccountID) (MemberUse, error) {

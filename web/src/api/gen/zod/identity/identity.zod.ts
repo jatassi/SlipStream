@@ -21,6 +21,7 @@ import {
   IdentityPinChange,
   IdentityReconfirmation,
   IdentityRegeneratedAPIKey,
+  IdentityResetLinks,
   IdentitySession,
   IdentitySessionRows,
   IdentitySettings,
@@ -61,6 +62,11 @@ export const ChangePINResponse = zod.void();
  * @summary List every Account
  */
 export const ListAccountsResponse = IdentityAccountRows;
+
+/**
+ * @summary Issue a Reset link to every Account that has never signed in, has an email and isn't turned off, ending its sessions, then email the links in the background. Only this response shows the links
+ */
+export const CreateResetLinksResponse = IdentityResetLinks;
 
 /**
  * @summary Delete an Account with its sessions, passkeys and links

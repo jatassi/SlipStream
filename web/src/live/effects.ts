@@ -26,6 +26,7 @@ import { portalEffects } from "./portal-effects";
 import { everyPath } from "./refresh";
 import { both } from "./types";
 import { remoteAccessEffects } from "./remote-access-effects";
+import { takeResetLinkSent } from "./reset-links";
 import { requestEffects } from "./requests-effects";
 import { searchEffects } from "./search-effects";
 import { subtitleEffects } from "../subtitles/live";
@@ -88,6 +89,9 @@ export const effects = withCalendar(
     "identity.links-changed": (_data, { refresh }) => {
       refresh({ queryKey: getListSignupLinksQueryKey() });
       refresh(everySignupLink);
+    },
+    "identity.reset-link-sent": (data, { queryClient }) => {
+      takeResetLinkSent(queryClient, data);
     },
     "metadata.changed": (_data, { refresh }) => {
       refresh({ queryKey: getListMetadataProvidersQueryKey() });

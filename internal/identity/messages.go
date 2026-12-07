@@ -22,6 +22,7 @@ var templates = func() fs.FS {
 var (
 	signupMail       = mail.MustTemplate[linkMailData](templates, "signup")
 	resetMail        = mail.MustTemplate[linkMailData](templates, "reset")
+	setPINMail       = mail.MustTemplate[linkMailData](templates, "set-pin")
 	confirmEmailMail = mail.MustTemplate[linkMailData](templates, "confirm-email")
 	pinOffMail       = mail.MustTemplate[pinOffData](templates, "pin-off")
 	emailChangedMail = mail.MustTemplate[emailChangedData](templates, "email-changed")

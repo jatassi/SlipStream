@@ -134,6 +134,21 @@ type issuedResetLink struct {
 	Email mailapi.Outcome `json:"email"`
 }
 
+type resetLinks struct {
+	Batch    string      `json:"batch" format:"uuid" doc:"The batch identity.reset-link-sent names as each email settles"`
+	Mail     bool        `json:"mail" doc:"Mail is set up, so the links are emailed one at a time; false: copy them only"`
+	Lifetime int64       `json:"lifetime" doc:"How long each link works, in seconds"`
+	Links    []resetLink `json:"links" nullable:"false" doc:"Shown only in this response"`
+}
+
+type resetLink struct {
+	Account   string    `json:"account" format:"uuid"`
+	Name      string    `json:"name"`
+	Email     string    `json:"email" format:"email"`
+	URL       string    `json:"url" format:"uri"`
+	ExpiresAt time.Time `json:"expiresAt"`
+}
+
 type signupLinkURL struct {
 	Link pendingLink `json:"link"`
 	URL  string      `json:"url" format:"uri"`
@@ -146,6 +161,7 @@ type liveLink struct {
 	ServerName   string           `json:"serverName"`
 	ExpiresAt    time.Time        `json:"expiresAt"`
 	Mail         bool             `json:"mail" doc:"Mail is set up, so Joining offers the email row"`
+	SetPIN       bool             `json:"setPin,omitempty" doc:"Reset links only: the Account has no PIN yet, so the page reads Set your PIN"`
 	MediaServers *[]offeredServer `json:"mediaServers,omitempty" doc:"Signup links only: the Media Servers the link offers that are still shown to Members. Absent on Reset and email links"`
 	Requests     *bool            `json:"requests,omitempty" doc:"Signup links only: whether Members can request anything now"`
 	Library      *[]libraryCount  `json:"library,omitempty" doc:"Signup links only: Works ready to watch by Content Type"`
@@ -234,6 +250,7 @@ type (
 	pendingLinksOutput  struct{ Body pendingLinks }
 	signupIssuedOutput  struct{ Body issuedSignupLink }
 	resetIssuedOutput   struct{ Body issuedResetLink }
+	resetLinksOutput    struct{ Body resetLinks }
 	signupLinkURLOutput struct{ Body signupLinkURL }
 	linkViewOutput      struct{ Body api.OneOf[linkView] }
 	emailChangeOutput   struct{ Body emailChangeStarted }
@@ -335,6 +352,22 @@ func issueResetLink(lib Library) func(context.Context, identity.Admin, *resetLin
 	}
 }
 
+func issueResetLinks(lib Library) func(context.Context, identity.Admin, *struct{}) (*resetLinksOutput, error) {
+	return func(ctx context.Context, a identity.Admin, _ *struct{}) (*resetLinksOutput, error) {
+		s := open(lib)
+		b, err := s.IssueResetLinksToNew(ctx, a)
+		if err != nil {
+			return nil, answer(err)
+		}
+		s.SendResetLinks(b, nil)
+		out := resetLinks{Batch: b.ID.String(), Mail: b.Mail, Lifetime: int64(b.Lifetime.Seconds()), Links: make([]resetLink, len(b.Links))}
+		for i, l := range b.Links {
+			out.Links[i] = resetLink{Account: l.Account.String(), Name: l.Name, Email: l.Email, URL: l.URL, ExpiresAt: l.ExpiresAt}
+		}
+		return &resetLinksOutput{Body: out}, nil
+	}
+}
+
 func startEmailChange(lib Library) func(context.Context, identity.Account, *emailChangeInput) (*emailChangeOutput, error) {
 	return func(ctx context.Context, a identity.Account, in *emailChangeInput) (*emailChangeOutput, error) {
 		out, err := open(lib).StartEmailChange(ctx, a, in.Body.Email)
@@ -365,7 +398,7 @@ func viewLink(lib Library, k identity.LinkKind) func(context.Context, identity.A
 			return nil, err
 		}
 		v := liveLink{
-			State: "live", AdminName: live.AdminName, Email: live.Email, ServerName: live.ServerName, ExpiresAt: live.ExpiresAt, Mail: live.Mail, MediaServers: offeredOf(live.Offers),
+			State: "live", AdminName: live.AdminName, Email: live.Email, ServerName: live.ServerName, ExpiresAt: live.ExpiresAt, Mail: live.Mail, SetPIN: live.SetPIN, MediaServers: offeredOf(live.Offers),
 		}
 		if p := live.Preview; p != nil {
 			library := make([]libraryCount, len(p.Library))

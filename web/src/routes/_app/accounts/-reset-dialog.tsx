@@ -24,7 +24,7 @@ function Issued({ email, issued }: { email: string; issued: IdentityIssuedResetL
   );
 }
 
-function Refusal({ message, addressUnset }: { message: string; addressUnset: boolean }) {
+export function Refusal({ message, addressUnset }: { message: string; addressUnset: boolean }) {
   return (
     <div className="flex flex-col items-start gap-2">
       <SignalLine tone="fail" announce>

@@ -8316,6 +8316,10 @@ export const IdentityLiveLink = zod.object({
     .exactOptional()
     .describe("Signup links only: whether Members can request anything now"),
   serverName: zod.string(),
+  setPin: zod
+    .boolean()
+    .exactOptional()
+    .describe("Reset links only: the Account has no PIN yet, so the page reads Set your PIN"),
   state: zod.enum(["live"]),
 });
 
@@ -8416,6 +8420,38 @@ export const IdentityRequestGrant = zod.object({
 
 export type IdentityRequestGrant = zod.input<typeof IdentityRequestGrant>;
 export type IdentityRequestGrantOutput = zod.output<typeof IdentityRequestGrant>;
+
+export const IdentityResetLink = zod.object({
+  account: zod.uuid(),
+  email: zod.email(),
+  expiresAt: zod.iso.datetime({ offset: true }),
+  name: zod.string(),
+  url: zod.url(),
+});
+
+export type IdentityResetLink = zod.input<typeof IdentityResetLink>;
+export type IdentityResetLinkOutput = zod.output<typeof IdentityResetLink>;
+
+export const IdentityResetLinkSent = zod.object({
+  account: zod.uuid(),
+  batch: zod.uuid(),
+  sent: zod.boolean().describe("False when the email didn't go out: copy the link instead"),
+});
+
+export type IdentityResetLinkSent = zod.input<typeof IdentityResetLinkSent>;
+export type IdentityResetLinkSentOutput = zod.output<typeof IdentityResetLinkSent>;
+
+export const IdentityResetLinks = zod.object({
+  batch: zod.uuid().describe("The batch identity.reset-link-sent names as each email settles"),
+  lifetime: zod.int().describe("How long each link works, in seconds"),
+  links: zod.array(IdentityResetLink).describe("Shown only in this response"),
+  mail: zod
+    .boolean()
+    .describe("Mail is set up, so the links are emailed one at a time; false: copy them only"),
+});
+
+export type IdentityResetLinks = zod.input<typeof IdentityResetLinks>;
+export type IdentityResetLinksOutput = zod.output<typeof IdentityResetLinks>;
 
 export const IdentityServerGrant = zod.object({
   plexHome: zod
@@ -8840,6 +8876,7 @@ export const ImportsReason = zod.object({
       "unreadable",
       "left",
       "no_rule",
+      "not_brought_in",
       "import_failed",
       "root_changed",
       "by_admin",
@@ -21666,6 +21703,16 @@ export type LiveEventIdentityPasskeysChangedOutput = zod.output<
   typeof LiveEventIdentityPasskeysChanged
 >;
 
+export const LiveEventIdentityResetLinkSent = zod.object({
+  event: zod.enum(["identity.reset-link-sent"]),
+  data: IdentityResetLinkSent,
+});
+
+export type LiveEventIdentityResetLinkSent = zod.input<typeof LiveEventIdentityResetLinkSent>;
+export type LiveEventIdentityResetLinkSentOutput = zod.output<
+  typeof LiveEventIdentityResetLinkSent
+>;
+
 export const LiveEventIdentitySessionsChanged = zod.object({
   event: zod.enum(["identity.sessions-changed"]),
   data: IdentitySessionsChanged,
@@ -22180,6 +22227,7 @@ export const LiveEvent = zod.discriminatedUnion("event", [
   LiveEventIdentityAddressChanged,
   LiveEventIdentityLinksChanged,
   LiveEventIdentityPasskeysChanged,
+  LiveEventIdentityResetLinkSent,
   LiveEventIdentitySessionsChanged,
   LiveEventImportsChanged,
   LiveEventIndexersCatalogChanged,

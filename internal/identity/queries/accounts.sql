@@ -43,3 +43,6 @@ DELETE FROM identity_session WHERE account_id = sqlc.arg(account_id) AND id = sq
 
 -- name: DeleteOtherSessions :exec
 DELETE FROM identity_session WHERE account_id = sqlc.arg(account_id) AND id != sqlc.arg(keep);
+
+-- name: ListNeverSignedIn :many
+SELECT id FROM identity_account WHERE last_sign_in_at IS NULL ORDER BY created_at, id;

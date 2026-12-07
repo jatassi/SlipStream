@@ -874,6 +874,7 @@ func (n *Node) startController(ctx context.Context) error {
 		BeforeStep:       n.env.Test.BeforeStep,
 		Tasks:            lateTasks{&scheduler},
 		GapCap:           requests.GapCap,
+		Waits:            grabs.NoneWait,
 		Requested:        func(w works.WorkID, items []works.ItemID) bool { return reqs.Requested(w, items) },
 		QueueChanged:     grabs.QueueChangedEvent.Bind(n.hub),
 		Clock:            time.Now,
@@ -1000,6 +1001,7 @@ func (n *Node) startController(ctx context.Context) error {
 		Zone:        n.zone,
 		Log:         n.rootLog.With("subsystem", "requests"),
 		ReadHook:    n.env.Test.BeforeRequestsPass,
+		BroughtIn:   n.env.Test.BroughtIn,
 		OpenIn: func(ctx context.Context, who identity.AccountID, w works.WorkID) ([]requests.OpenIn, error) {
 			links, err := openIn(ctx, who, w)
 			return requestOpenIns(links), err
@@ -1053,7 +1055,7 @@ func (n *Node) startController(ctx context.Context) error {
 		return err
 	}
 
-	started := Half{Link: n.link, Dispatch: dispatch, Local: local, Library: lib.db, Controls: controls, Cluster: cluster, Clients: clients, Imports: found, Transfers: copies, Moves: mover, Conversions: converts, Requests: reqs, Hub: n.hub, Updating: n.updating}
+	started := Half{Link: n.link, Dispatch: dispatch, Local: local, Library: lib.db, Controls: controls, Cluster: cluster, Clients: clients, Imports: found, Transfers: copies, Moves: mover, Conversions: converts, Requests: reqs, Notifications: n.notifications, Hub: n.hub, Updating: n.updating}
 	scheduler, err = tasks.Open(ctx, tasks.Config{
 		Library: lib.db,
 		Catalog: append(catalog(housekeeping.Config{

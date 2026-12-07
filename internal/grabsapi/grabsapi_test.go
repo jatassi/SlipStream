@@ -269,7 +269,7 @@ func searchable(t *testing.T, remote searching.Remote) *atticFixture {
 		Timings: grabs.DefaultTimings(), Today: time.Now, Rand: rand.New(rand.NewPCG(1, 2)), //nolint:gosec // seeded on purpose so tests replay
 		Changed: changed, SearchChanged: searched, FilesChanged: discard[files.Changed]{}, BlocklistChanged: blocklisted,
 		QueueChanged: discard[grabs.QueueChanged]{},
-		Tasks:        &grabstest.StoredCadences{}, GapCap: grabs.NoGapCap,
+		Tasks:        &grabstest.StoredCadences{}, GapCap: grabs.NoGapCap, Waits: grabs.NoneWait,
 		Reconciling: notReconciling,
 		Gate:        jobs.Gate{Reconciling: notReconciling, Updating: jobstest.Hold()},
 		Log:         slog.New(slog.DiscardHandler),

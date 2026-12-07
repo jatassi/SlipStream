@@ -114,6 +114,24 @@ func (q *Queries) SetDefaultLimit(ctx context.Context, arg SetDefaultLimitParams
 	return err
 }
 
+const setOpen = `-- name: SetOpen :exec
+UPDATE requests_settings SET open = ? WHERE id = 1
+`
+
+func (q *Queries) SetOpen(ctx context.Context, open *int64) error {
+	_, err := q.db.ExecContext(ctx, setOpen, open)
+	return err
+}
+
+const setSearchesAMinute = `-- name: SetSearchesAMinute :exec
+UPDATE requests_settings SET searches_a_minute = ? WHERE id = 1
+`
+
+func (q *Queries) SetSearchesAMinute(ctx context.Context, searchesAMinute *int64) error {
+	_, err := q.db.ExecContext(ctx, setSearchesAMinute, searchesAMinute)
+	return err
+}
+
 const setSettings = `-- name: SetSettings :exec
 UPDATE requests_settings
 SET open = ?, delayed_after_seconds = ?, longest_gap_seconds = ?, searches_a_minute = ?, ready_wait_seconds = ?

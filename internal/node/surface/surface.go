@@ -95,6 +95,7 @@ var Events = []live.Event{
 	identity.SessionsChangedEvent,
 	identity.AccountsChangedEvent,
 	identity.LinksChangedEvent,
+	identity.ResetLinkSentEvent,
 	identity.PasskeysChangedEvent,
 	identity.AddressChangedEvent,
 	nodes.ChangedEvent,

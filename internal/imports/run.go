@@ -6,6 +6,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/imports/internal/db"
+	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/storage"
@@ -13,17 +14,18 @@ import (
 )
 
 // Run reconciles the unfinished Imports and starts the first scan of each
-// root until ctx ends. At start and after each roots.changed or
-// nodes.changed, every root Ready at a place no comparison of it has been
-// at starts its unit, once per place while
-// this process runs. A new root's first Ready report and a finished
-// re-home are both a new place, and a crash before the comparison
-// finished leaves the place uncompared, so this one rule starts all three.
+// root until ctx ends. At start and after each roots.changed,
+// nodes.changed or Intake event, unless an Intake holds Library scans,
+// every root Ready at a place no comparison of it has been at starts its
+// unit, once per place while this process runs. A new root's first Ready
+// report and a finished re-home are both a new place, and a crash before
+// the comparison finished leaves the place uncompared, so this one rule
+// starts all three.
 func (im *Imports) Run(ctx context.Context) error {
 	var wg sync.WaitGroup
 	defer wg.Wait()
 	wg.Go(func() { im.reconcile(ctx) })
-	woken := im.cfg.Hub.Watch(ctx, roots.ChangedEvent, nodes.ChangedEvent)
+	woken := im.cfg.Hub.Watch(ctx, append([]live.Event{roots.ChangedEvent, nodes.ChangedEvent}, im.cfg.Intake.Events()...)...)
 	asked := map[roots.ID]int64{}
 	for {
 		if err := im.firstScans(ctx, asked); err != nil && ctx.Err() == nil {
@@ -38,6 +40,9 @@ func (im *Imports) Run(ctx context.Context) error {
 }
 
 func (im *Imports) firstScans(ctx context.Context, asked map[roots.ID]int64) error {
+	if held, err := im.held(ctx); err != nil || held {
+		return err
+	}
 	ready, err := im.cfg.Roots.Ready(ctx)
 	if err != nil {
 		return err
@@ -79,13 +84,6 @@ func (im *Imports) Scan(ctx context.Context, by identity.Admin, root roots.ID) (
 		return 0, err
 	}
 	return im.start(ctx, by, root)
-}
-
-// ScanAll starts a run with every root's unit, or adds them to the open
-// run: S54 (Import engine) calls it after carrying v1's Works.
-func (im *Imports) ScanAll(ctx context.Context) (tasks.RunID, error) {
-	st, err := im.cfg.Start(ctx, tasks.Start{Task: TaskID, Trigger: tasks.ByEvent})
-	return st.Run, err
 }
 
 // MarkGone confirms root's stopped comparison and starts its unit, which

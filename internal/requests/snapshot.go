@@ -24,6 +24,9 @@ type Row struct {
 	GonePicks     []Pick
 	// Items are the live Items its picks name.
 	Items []works.ItemID
+	// fetched is the top level, "" for a type with none, of each playable
+	// Item of Items a Grab or a Conversion filled, nil for none.
+	fetched map[works.Key]bool
 }
 
 type View uint8
