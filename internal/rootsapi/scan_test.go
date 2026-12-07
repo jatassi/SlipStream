@@ -12,7 +12,7 @@ import (
 	"github.com/jatassi/slipstream/internal/tasks"
 )
 
-const notScanned = `{"lastAt":null,"summary":"","stopped":null,"running":null}`
+const notScanned = `{"lastAt":null,"summary":"","stopped":null,"running":null,"held":false}`
 
 // compared records a finished comparison of root at its place: found new
 // files and gone ones, or a stop at gone of all.
@@ -49,7 +49,7 @@ func (s *server) scanOf(t *testing.T) string {
 	return scanMember.FindString(ownertest.Masked(reply))
 }
 
-var scanMember = regexp.MustCompile(`"scan":\{.*"running":(null|\{[^}]*\})\}`)
+var scanMember = regexp.MustCompile(`"scan":\{.*"held":(true|false)\}`)
 
 func TestScanNowQueuesTheRootsUnitOfLibraryScan(t *testing.T) {
 	s := serve(t)
@@ -72,16 +72,16 @@ func TestTheRootViewCarriesItsLastScanAndTheRunningStep(t *testing.T) {
 		t.Fatalf("a root never scanned reads %s, want no scan", got)
 	}
 	s.compared(t, id, 3, 1, nil)
-	if got, want := s.scanOf(t), `"scan":{"lastAt":"T","summary":"It found 3 new files and 1 gone file.","stopped":null,"running":null}`; got != want {
+	if got, want := s.scanOf(t), `"scan":{"lastAt":"T","summary":"It found 3 new files and 1 gone file.","stopped":null,"running":null,"held":false}`; got != want {
 		t.Fatalf("after a scan the root reads %s, want %s", got, want)
 	}
 	s.steps = map[tasks.UnitKey]tasks.Step{tasks.UnitKey("root:" + id): {Phase: "listing", Done: 1204}}
-	if got, want := s.scanOf(t), `"scan":{"lastAt":"T","summary":"It found 3 new files and 1 gone file.","stopped":null,"running":{"runId":7,"phase":"listing","done":1204,"total":null}}`; got != want {
+	if got, want := s.scanOf(t), `"scan":{"lastAt":"T","summary":"It found 3 new files and 1 gone file.","stopped":null,"running":{"runId":7,"phase":"listing","done":1204,"total":null},"held":false}`; got != want {
 		t.Fatalf("while its unit lists the root reads %s, want %s", got, want)
 	}
 	total := 40
 	s.steps = map[tasks.UnitKey]tasks.Step{tasks.UnitKey("root:" + id): {Phase: "probing", Done: 12, Total: &total}}
-	if got, want := s.scanOf(t), `"scan":{"lastAt":"T","summary":"It found 3 new files and 1 gone file.","stopped":null,"running":{"runId":7,"phase":"probing","done":12,"total":40}}`; got != want {
+	if got, want := s.scanOf(t), `"scan":{"lastAt":"T","summary":"It found 3 new files and 1 gone file.","stopped":null,"running":{"runId":7,"phase":"probing","done":12,"total":40},"held":false}`; got != want {
 		t.Fatalf("while its unit probes the root reads %s, want %s", got, want)
 	}
 }
@@ -100,7 +100,7 @@ func TestMarkThemGoneConfirmsOnlyAStoppedScan(t *testing.T) {
 	}
 
 	s.compared(t, id, 0, 0, &[2]int{1912, 2000})
-	want := `"scan":{"lastAt":"T","summary":"Library scan stopped because 1,912 of 2,000 files are gone. Check the disk or share it is on, then scan again.","stopped":{"gone":1912,"of":2000},"running":null}`
+	want := `"scan":{"lastAt":"T","summary":"Library scan stopped because 1,912 of 2,000 files are gone. Check the disk or share it is on, then scan again.","stopped":{"gone":1912,"of":2000},"running":null,"held":false}`
 	if got := s.scanOf(t); got != want {
 		t.Fatalf("a stopped scan reads %s, want %s", got, want)
 	}

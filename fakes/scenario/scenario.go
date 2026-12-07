@@ -92,6 +92,9 @@ type Scenario struct {
 	// its own, with 9.0.1 on fake-releasefeed signed by the harness key;
 	// nil runs the binary under test as it is.
 	Updates *Updates `yaml:"updates,omitempty"`
+	// V1 is a SlipStream v1 install on one Node, for first setup to bring
+	// in; nil writes none.
+	V1 *V1 `yaml:"v1,omitempty"`
 	// Trash is what fake-trash serves as TRaSH Guides' master; nil serves
 	// snapshot a.
 	Trash *Trash `yaml:"trash,omitempty"`
@@ -334,6 +337,7 @@ func (s Scenario) Validate() error {
 		s.checkLibrarySubtitles(add)
 	}
 	s.checkRequests(add)
+	s.checkV1(add)
 	s.checkMediaServers(add)
 	s.checkNetwork(add)
 	s.checkPlayers(add)

@@ -4749,6 +4749,356 @@
       "additionalProperties": false,
       "type": "object"
     },
+    "v1": {
+      "properties": {
+        "node": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "roots": {
+          "items": {
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "content_type": {
+                "type": "string",
+                "enum": [
+                  "movie",
+                  "series"
+                ]
+              },
+              "folder": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9._-]*$"
+              },
+              "files": {
+                "items": {
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "video": {
+                      "properties": {
+                        "width": {
+                          "type": "integer",
+                          "multipleOf": 2,
+                          "maximum": 7680,
+                          "minimum": 64
+                        },
+                        "height": {
+                          "type": "integer",
+                          "multipleOf": 2,
+                          "maximum": 4320,
+                          "minimum": 64
+                        },
+                        "seconds": {
+                          "type": "integer",
+                          "maximum": 10,
+                          "minimum": 1
+                        },
+                        "hdr": {
+                          "type": "string",
+                          "enum": [
+                            "sdr",
+                            "hdr10",
+                            "hdr10plus",
+                            "hlg",
+                            "dv5",
+                            "dv8"
+                          ]
+                        }
+                      },
+                      "additionalProperties": false,
+                      "type": "object",
+                      "required": [
+                        "width",
+                        "height",
+                        "seconds",
+                        "hdr"
+                      ]
+                    },
+                    "audio": {
+                      "items": {
+                        "properties": {
+                          "codec": {
+                            "type": "string",
+                            "enum": [
+                              "aac",
+                              "ac3",
+                              "eac3",
+                              "truehd",
+                              "dts",
+                              "flac",
+                              "pcm_s16le"
+                            ]
+                          },
+                          "channels": {
+                            "type": "integer",
+                            "enum": [
+                              1,
+                              2,
+                              6,
+                              8
+                            ]
+                          },
+                          "language": {
+                            "type": "string"
+                          },
+                          "default": {
+                            "type": "boolean"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "commentary": {
+                            "type": "boolean"
+                          },
+                          "speech": {
+                            "properties": {
+                              "seed": {
+                                "type": "integer"
+                              },
+                              "density": {
+                                "type": "number",
+                                "maximum": 0.9,
+                                "minimum": 0.05
+                              },
+                              "length": {
+                                "type": "string",
+                                "pattern": "^[-+]?(0|(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+)$"
+                              }
+                            },
+                            "additionalProperties": false,
+                            "type": "object",
+                            "required": [
+                              "seed",
+                              "density",
+                              "length"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false,
+                        "type": "object",
+                        "required": [
+                          "codec",
+                          "channels"
+                        ]
+                      },
+                      "type": "array"
+                    },
+                    "subtitles": {
+                      "items": {
+                        "properties": {
+                          "language": {
+                            "type": "string"
+                          },
+                          "forced": {
+                            "type": "boolean"
+                          },
+                          "default": {
+                            "type": "boolean"
+                          }
+                        },
+                        "additionalProperties": false,
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "path",
+                    "video"
+                  ]
+                },
+                "type": "array"
+              }
+            },
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+              "name",
+              "content_type",
+              "folder"
+            ]
+          },
+          "type": "array",
+          "minItems": 1
+        },
+        "movies": {
+          "items": {
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "root": {
+                "type": "string"
+              },
+              "folder": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+              "id",
+              "root",
+              "folder"
+            ]
+          },
+          "type": "array"
+        },
+        "series": {
+          "items": {
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "root": {
+                "type": "string"
+              },
+              "folder": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+              "id",
+              "root",
+              "folder"
+            ]
+          },
+          "type": "array"
+        },
+        "people": {
+          "items": {
+            "properties": {
+              "username": {
+                "type": "string"
+              },
+              "admin": {
+                "type": "boolean"
+              },
+              "disabled": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+              "username"
+            ]
+          },
+          "type": "array",
+          "minItems": 1
+        },
+        "requests": {
+          "items": {
+            "properties": {
+              "by": {
+                "type": "string"
+              },
+              "content_type": {
+                "type": "string",
+                "enum": [
+                  "movie",
+                  "series"
+                ]
+              },
+              "id": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "approved",
+                  "denied",
+                  "searching",
+                  "downloading",
+                  "failed",
+                  "available"
+                ]
+              }
+            },
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+              "by",
+              "content_type",
+              "id",
+              "status"
+            ]
+          },
+          "type": "array"
+        },
+        "mail": {
+          "type": "boolean"
+        },
+        "download_client": {
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "qbittorrent",
+                "transmission",
+                "deluge",
+                "rtorrent"
+              ]
+            },
+            "version": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "username": {
+              "type": "string"
+            },
+            "password": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "folder": {
+              "type": "string"
+            },
+            "pair": {
+              "type": "boolean"
+            },
+            "import_delay": {
+              "type": "string",
+              "pattern": "^[-+]?(0|(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+)$"
+            },
+            "grabs_to": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "kind",
+            "version"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "node",
+        "roots",
+        "people"
+      ]
+    },
     "trash": {
       "properties": {
         "snapshot": {

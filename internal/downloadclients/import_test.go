@@ -103,16 +103,39 @@ func TestImportSavesAClientWithNoTest(t *testing.T) {
 	}
 }
 
-func TestImportRefusesATakenNameOrAddress(t *testing.T) {
+func TestImportSuffixesATakenNameAndRefusesATakenAddress(t *testing.T) {
 	lib, sealer := open(t), secrettest.Sealer(t)
 	node := addNode(t, lib, "Media server")
 	first := mustImport(t, lib, sealer, transmission(t, node, "Transmission", "http://192.168.1.20:9091"))
-	if _, err := importClient(t, lib, sealer, transmission(t, node, "Transmission", "http://192.168.1.21:9091")); !errors.Is(err, dc.ErrNameTaken) {
-		t.Errorf("importing a second Transmission = %v, want ErrNameTaken", err)
+	second, err := externalOf(t, lib, mustImport(t, lib, sealer, transmission(t, node, "Transmission", "http://192.168.1.21:9091")))
+	if err != nil || second.Name != "Transmission (2)" {
+		t.Errorf("a second Transmission is named %q (%v), want Transmission (2)", second.Name, err)
 	}
-	_, err := importClient(t, lib, sealer, transmission(t, node, "Transmission 2", "HTTP://192.168.1.20:9091/transmission/rpc/"))
+	if _, err := importClient(t, lib, sealer, transmission(t, node, "Transmission", "http://192.168.1.22:9091")); !errors.Is(err, dc.ErrNameTaken) {
+		t.Errorf("importing a third Transmission = %v, want ErrNameTaken", err)
+	}
+	held := transmission(t, node, "Transmission 3", "HTTP://192.168.1.20:9091/transmission/rpc/")
+	_, err = importClient(t, lib, sealer, held)
 	if taken, ok := errors.AsType[*dc.AddressTakenError](err); !ok || taken.Name != "Transmission" || taken.Node != node {
 		t.Errorf("importing a client at Transmission's address = %v, want it taken by Transmission on Media server", err)
+	}
+	for _, c := range []struct {
+		address string
+		want    bool
+	}{{held.Address.String(), true}, {"http://192.168.1.30:9091", false}} {
+		a, err := tc.ParseAddress(c.address, tc.Transmission)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got bool
+		err = lib.Read(t.Context(), func(ctx context.Context, r storage.Reader[storage.Library]) error {
+			var err error
+			got, err = dc.AddressHeldIn(ctx, r, a)
+			return err
+		})
+		if err != nil || got != c.want {
+			t.Errorf("AddressHeldIn(%s) = %t, %v, want %t", c.address, got, err, c.want)
+		}
 	}
 
 	exec(t, lib, "UPDATE downloadclients_client SET deleted_at = ?, secrets_sealed = NULL WHERE id = ?", storage.Now(), first)
@@ -120,4 +143,32 @@ func TestImportRefusesATakenNameOrAddress(t *testing.T) {
 		t.Errorf("reading a deleted client = %v, want ErrNoClient", err)
 	}
 	mustImport(t, lib, sealer, transmission(t, node, "Transmission", "http://192.168.1.20:9091"))
+}
+
+func TestSetGrabsToTakesOnlyANodeWithNoneSet(t *testing.T) {
+	lib, sealer := open(t), secrettest.Sealer(t)
+	node := addNode(t, lib, "Media server")
+	chosen := mustImport(t, lib, sealer, transmission(t, node, "Transmission", "http://192.168.1.20:9091"))
+	brought := mustImport(t, lib, sealer, transmission(t, node, "Transmission v1", "http://192.168.1.21:9091"))
+	for _, c := range []struct {
+		name string
+		id   dc.ClientID
+		set  bool
+	}{{"unset", chosen, true}, {"set", brought, false}} {
+		var set bool
+		write(t, lib, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+			var err error
+			set, err = dc.SetGrabsToIn(ctx, tx, node, c.id)
+			return err
+		})
+		var to *dc.ClientID
+		err := lib.Read(t.Context(), func(ctx context.Context, r storage.Reader[storage.Library]) error {
+			var err error
+			to, err = dc.GrabsToOn(ctx, r, node)
+			return err
+		})
+		if err != nil || set != c.set || to == nil || *to != chosen {
+			t.Errorf("%s: SetGrabsToIn = %t leaving New Grabs go to %v (%v), want %t and %s", c.name, set, to, err, c.set, chosen)
+		}
+	}
 }

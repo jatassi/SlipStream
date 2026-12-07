@@ -2561,6 +2561,33 @@
         ],
         "type": "object"
       },
+      "CreateIntakeRunInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "node": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "path": {
+            "description": "The database file's absolute path in the Node's path style",
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "slipstream-v1"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "node",
+          "path"
+        ],
+        "type": "object"
+      },
       "DenyInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -5390,6 +5417,42 @@
         ],
         "type": "object"
       },
+      "EngineChanged": {
+        "additionalProperties": false,
+        "properties": {
+          "progress": {
+            "$ref": "#/components/schemas/EngineProgress"
+          },
+          "run": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "run"
+        ],
+        "type": "object"
+      },
+      "EngineProgress": {
+        "additionalProperties": false,
+        "properties": {
+          "done": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "done",
+          "total"
+        ],
+        "type": "object"
+      },
       "EventsOutputBody": {
         "additionalProperties": false,
         "properties": {
@@ -7818,7 +7881,8 @@
           "downloads",
           "trash",
           "targets",
-          "remote-access"
+          "remote-access",
+          "slipstream-v1"
         ],
         "type": "string"
       },
@@ -13810,6 +13874,7 @@
             "type": "string"
           },
           "email": {
+            "description": "Absent for an Account with no email",
             "format": "email",
             "maxLength": 254,
             "type": "string"
@@ -13833,7 +13898,6 @@
         },
         "required": [
           "id",
-          "email",
           "displayName",
           "admin",
           "disabled",
@@ -14237,6 +14301,10 @@
           "serverName": {
             "type": "string"
           },
+          "setPin": {
+            "description": "Reset links only: the Account has no PIN yet, so the page reads Set your PIN",
+            "type": "boolean"
+          },
           "state": {
             "enum": [
               "live"
@@ -14434,10 +14502,12 @@
         "additionalProperties": false,
         "properties": {
           "state": {
+            "description": "unset: no PIN yet, until a Reset link sets one",
             "enum": [
               "fine",
               "waiting",
-              "off"
+              "off",
+              "unset"
             ],
             "type": "string"
           },
@@ -14525,6 +14595,94 @@
         "required": [
           "contentType",
           "weekly"
+        ],
+        "type": "object"
+      },
+      "IdentityResetLink": {
+        "additionalProperties": false,
+        "properties": {
+          "account": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "email": {
+            "format": "email",
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account",
+          "name",
+          "email",
+          "url",
+          "expiresAt"
+        ],
+        "type": "object"
+      },
+      "IdentityResetLinkSent": {
+        "additionalProperties": false,
+        "properties": {
+          "account": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "batch": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sent": {
+            "description": "False when the email didn't go out: copy the link instead",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "batch",
+          "account",
+          "sent"
+        ],
+        "type": "object"
+      },
+      "IdentityResetLinks": {
+        "additionalProperties": false,
+        "properties": {
+          "batch": {
+            "description": "The batch identity.reset-link-sent names as each email settles",
+            "format": "uuid",
+            "type": "string"
+          },
+          "lifetime": {
+            "description": "How long each link works, in seconds",
+            "format": "int64",
+            "type": "integer"
+          },
+          "links": {
+            "description": "Shown only in this response",
+            "items": {
+              "$ref": "#/components/schemas/IdentityResetLink"
+            },
+            "type": "array"
+          },
+          "mail": {
+            "description": "Mail is set up, so the links are emailed one at a time; false: copy them only",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "batch",
+          "mail",
+          "lifetime",
+          "links"
         ],
         "type": "object"
       },
@@ -15976,6 +16134,7 @@
               "unreadable",
               "left",
               "no_rule",
+              "not_brought_in",
               "import_failed",
               "root_changed",
               "by_admin",
@@ -17881,6 +18040,645 @@
         },
         "required": [
           "version"
+        ],
+        "type": "object"
+      },
+      "IntakeCount": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "description": "setting, mail, client, connection, account, request, member, member-connection, email, indexer, or work:\u003cContent Type\u003e for Works",
+            "type": "string"
+          },
+          "n": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "outcome": {
+            "enum": [
+              "bring",
+              "stay",
+              "have"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "outcome",
+          "n"
+        ],
+        "type": "object"
+      },
+      "IntakeFolder": {
+        "additionalProperties": false,
+        "properties": {
+          "contentType": {
+            "type": "string"
+          },
+          "found": {
+            "description": "How many of its Works' folders are in the root",
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "path": {
+            "description": "As SlipStream v1 stored it",
+            "type": "string"
+          },
+          "root": {
+            "description": "The library root its Works go to; null leaves them behind",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "works": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "path",
+          "contentType",
+          "works",
+          "root",
+          "found"
+        ],
+        "type": "object"
+      },
+      "IntakeFolderChoice": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "root": {
+            "description": "A library root of the folder's kind; null leaves its Works behind",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "root"
+        ],
+        "type": "object"
+      },
+      "IntakeFoundNode": {
+        "additionalProperties": false,
+        "properties": {
+          "account": {
+            "description": "The account SlipStream runs as on the Node, whose default place was searched",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "node": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "paths": {
+            "description": "SlipStream v1 databases at v1's default place, in the Node's path style",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "node",
+          "name",
+          "account",
+          "paths"
+        ],
+        "type": "object"
+      },
+      "IntakeFoundOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "nodes": {
+            "description": "Each Ready Node that answered",
+            "items": {
+              "$ref": "#/components/schemas/IntakeFoundNode"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "nodes"
+        ],
+        "type": "object"
+      },
+      "IntakeKindProgress": {
+        "additionalProperties": false,
+        "properties": {
+          "done": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "done",
+          "total"
+        ],
+        "type": "object"
+      },
+      "IntakeLeaveChoice": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "leave": {
+            "description": "Leave the row behind; false brings it in",
+            "type": "boolean"
+          },
+          "sourceId": {
+            "maxLength": 512,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "sourceId",
+          "leave"
+        ],
+        "type": "object"
+      },
+      "IntakePerson": {
+        "additionalProperties": false,
+        "properties": {
+          "admin": {
+            "type": "boolean"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "email": {
+            "description": "Empty for none",
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "username": {
+            "type": "string"
+          },
+          "you": {
+            "description": "This is the Admin who chose the file",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "username",
+          "admin",
+          "disabled",
+          "email",
+          "you"
+        ],
+        "type": "object"
+      },
+      "IntakePersonChoice": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "description": "Empty for none",
+            "maxLength": 320,
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "you": {
+            "description": "This admin row is you",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "IntakePlex": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "IntakeProfile": {
+        "additionalProperties": false,
+        "properties": {
+          "contentType": {
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "profile": {
+            "description": "The Profile its Works want; null while its kind has no default Profile",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "works": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "contentType",
+          "works",
+          "profile"
+        ],
+        "type": "object"
+      },
+      "IntakeProfileChoice": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "profile": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "profile"
+        ],
+        "type": "object"
+      },
+      "IntakeReason": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "text"
+        ],
+        "type": "object"
+      },
+      "IntakeRefusal": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "enum": [
+              "not_v1",
+              "v1_too_old",
+              "v1_too_new",
+              "v1_developer",
+              "wal_without_shm",
+              "unreadable"
+            ],
+            "type": "string"
+          },
+          "text": {
+            "description": "What to do",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "text"
+        ],
+        "type": "object"
+      },
+      "IntakeResetLink": {
+        "additionalProperties": false,
+        "properties": {
+          "account": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "email": {
+            "format": "email",
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account",
+          "name",
+          "email",
+          "url",
+          "expiresAt"
+        ],
+        "type": "object"
+      },
+      "IntakeResetLinksOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "batch": {
+            "description": "The batch identity.reset-link-sent names as each email settles",
+            "format": "uuid",
+            "type": "string"
+          },
+          "lifetime": {
+            "description": "How long each link works, in seconds",
+            "format": "int64",
+            "type": "integer"
+          },
+          "links": {
+            "description": "Shown only in this response",
+            "items": {
+              "$ref": "#/components/schemas/IntakeResetLink"
+            },
+            "type": "array"
+          },
+          "mail": {
+            "description": "Mail is set up, so the links are emailed one at a time; false: copy them only",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "batch",
+          "mail",
+          "lifetime",
+          "links"
+        ],
+        "type": "object"
+      },
+      "IntakeRootMatching": {
+        "additionalProperties": false,
+        "properties": {
+          "compared": {
+            "description": "The root's first comparison after the run finished",
+            "type": "boolean"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "label": {
+            "description": "The root in words, such as Movies library root on den",
+            "type": "string"
+          },
+          "matched": {
+            "description": "Of them, those with files",
+            "format": "int64",
+            "type": "integer"
+          },
+          "path": {
+            "type": "string"
+          },
+          "root": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "waiting": {
+            "description": "The Node the comparison waits for while it isn't Ready",
+            "type": "string"
+          },
+          "works": {
+            "description": "Works brought in to the root",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "root",
+          "label",
+          "path",
+          "contentType",
+          "works",
+          "matched",
+          "compared"
+        ],
+        "type": "object"
+      },
+      "IntakeRow": {
+        "additionalProperties": false,
+        "properties": {
+          "folder": {
+            "description": "A Work's folder in its library root, once found there",
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "bring",
+              "stay",
+              "have"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/IntakeReason",
+            "description": "Why it stays behind, or how it comes over changed"
+          },
+          "sourceId": {
+            "description": "The row's id in the source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "sourceId",
+          "label",
+          "outcome"
+        ],
+        "type": "object"
+      },
+      "IntakeRowsOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "next": {
+            "description": "The cursor of the next page; absent on the last",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/IntakeRow"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows"
+        ],
+        "type": "object"
+      },
+      "IntakeRun": {
+        "additionalProperties": false,
+        "properties": {
+          "counts": {
+            "items": {
+              "$ref": "#/components/schemas/IntakeCount"
+            },
+            "type": "array"
+          },
+          "folders": {
+            "description": "SlipStream v1's library folders; empty until ready",
+            "items": {
+              "$ref": "#/components/schemas/IntakeFolder"
+            },
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kinds": {
+            "description": "Rows brought in so far per kind, once bringing in started",
+            "items": {
+              "$ref": "#/components/schemas/IntakeKindProgress"
+            },
+            "type": "array"
+          },
+          "node": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "notResponding": {
+            "description": "The metadata source that didn't answer the last read while fetching, such as TMDB; SlipStream retries automatically",
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "people": {
+            "description": "SlipStream v1's users; empty until ready",
+            "items": {
+              "$ref": "#/components/schemas/IntakePerson"
+            },
+            "type": "array"
+          },
+          "plex": {
+            "$ref": "#/components/schemas/IntakePlex",
+            "description": "SlipStream v1's Plex server, which Connect Plex chooses"
+          },
+          "profiles": {
+            "description": "SlipStream v1's quality profiles; empty until ready",
+            "items": {
+              "$ref": "#/components/schemas/IntakeProfile"
+            },
+            "type": "array"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/EngineProgress",
+            "description": "Records read so far; only while fetching"
+          },
+          "refusal": {
+            "$ref": "#/components/schemas/IntakeRefusal",
+            "description": "Why the file isn't read; only while refused"
+          },
+          "roots": {
+            "description": "How matching files goes on each library root, once brought in",
+            "items": {
+              "$ref": "#/components/schemas/IntakeRootMatching"
+            },
+            "type": "array"
+          },
+          "sent": {
+            "description": "People brought in whose Reset link email went out",
+            "format": "int64",
+            "type": "integer"
+          },
+          "snapshotAt": {
+            "description": "When the snapshot was taken; absent while reading",
+            "format": "date-time",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "slipstream-v1"
+            ],
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "reading",
+              "refused",
+              "fetching",
+              "ready",
+              "bringing-in",
+              "brought-in"
+            ],
+            "type": "string"
+          },
+          "unsent": {
+            "description": "People brought in a Reset link reaches who weren't sent one",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "node",
+          "path",
+          "state",
+          "counts",
+          "folders",
+          "profiles",
+          "people",
+          "kinds",
+          "roots",
+          "unsent",
+          "sent"
         ],
         "type": "object"
       },
@@ -24848,6 +25646,52 @@
         ],
         "type": "object"
       },
+      "PatchIntakeRunInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "folders": {
+            "items": {
+              "$ref": "#/components/schemas/IntakeFolderChoice"
+            },
+            "maxItems": 10000,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "leave": {
+            "items": {
+              "$ref": "#/components/schemas/IntakeLeaveChoice"
+            },
+            "maxItems": 10000,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/IntakePersonChoice"
+            },
+            "maxItems": 10000,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "profiles": {
+            "items": {
+              "$ref": "#/components/schemas/IntakeProfileChoice"
+            },
+            "maxItems": 10000,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "PlanInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -30112,6 +30956,22 @@
         ],
         "type": "object"
       },
+      "RootsFile": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "path"
+        ],
+        "type": "object"
+      },
       "RootsFolder": {
         "additionalProperties": false,
         "properties": {
@@ -30190,6 +31050,13 @@
       "RootsListing": {
         "additionalProperties": false,
         "properties": {
+          "files": {
+            "description": "For purpose database: its .db files, in natural order without case",
+            "items": {
+              "$ref": "#/components/schemas/RootsFile"
+            },
+            "type": "array"
+          },
           "folders": {
             "description": "Its subfolders, in natural order without case",
             "items": {
@@ -30238,6 +31105,7 @@
           "parent",
           "segments",
           "folders",
+          "files",
           "hidden",
           "places",
           "service"
@@ -30473,6 +31341,10 @@
             "format": "uuid",
             "type": "string"
           },
+          "label": {
+            "description": "The root in words, such as Movies library root on den",
+            "type": "string"
+          },
           "nodeId": {
             "description": "The Storage Node whose disk holds it",
             "format": "uuid",
@@ -30520,6 +31392,7 @@
           "contentType",
           "nodeId",
           "path",
+          "label",
           "default",
           "state",
           "works",
@@ -30656,6 +31529,10 @@
       "RootsScan": {
         "additionalProperties": false,
         "properties": {
+          "held": {
+            "description": "First setup's SlipStream v1 step holds its scans, and summary says until when",
+            "type": "boolean"
+          },
           "lastAt": {
             "description": "When the last library scan of its folder finished; null until one has",
             "format": "date-time",
@@ -30695,7 +31572,8 @@
           "lastAt",
           "summary",
           "stopped",
-          "running"
+          "running",
+          "held"
         ],
         "type": "object"
       },
@@ -40666,7 +41544,8 @@
               "transfer",
               "conversion",
               "subtitle-search",
-              "task"
+              "task",
+              "intake"
             ],
             "type": "string"
           },
@@ -51208,6 +52087,173 @@
         "x-slipstream-access": "admin"
       }
     },
+    "/accounts/reset-links": {
+      "post": {
+        "operationId": "createResetLinks",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentityResetLinks"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_admin",
+                            "needs_reconfirm",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "address_unset",
+                            "superseded",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "controller_moving"
+                          ],
+                          "type": "string"
+                        },
+                        "until": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "session": [
+              "admin",
+              "reconfirmed"
+            ]
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Issue a Reset link to every Account that has never signed in, has an email and isn't turned off, ending its sessions, then email the links in the background. Only this response shows the links",
+        "tags": [
+          "identity"
+        ],
+        "x-slipstream-access": "reconfirmed"
+      }
+    },
     "/accounts/{id}": {
       "delete": {
         "operationId": "deleteAccount",
@@ -52028,6 +53074,7 @@
                           "enum": [
                             "access_state",
                             "not_shown_to_members",
+                            "plex_needs_email",
                             "superseded",
                             "worker_node"
                           ],
@@ -52753,6 +53800,7 @@
                       "properties": {
                         "code": {
                           "enum": [
+                            "account_no_email",
                             "address_unset",
                             "superseded",
                             "worker_node"
@@ -68503,6 +69551,32 @@
                       {
                         "properties": {
                           "data": {
+                            "$ref": "#/components/schemas/IdentityResetLinkSent"
+                          },
+                          "event": {
+                            "const": "identity.reset-link-sent",
+                            "description": "The event name.",
+                            "type": "string"
+                          },
+                          "id": {
+                            "description": "The event ID.",
+                            "type": "integer"
+                          },
+                          "retry": {
+                            "description": "The retry time in milliseconds.",
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "data",
+                          "event"
+                        ],
+                        "title": "Event identity.reset-link-sent",
+                        "type": "object"
+                      },
+                      {
+                        "properties": {
+                          "data": {
                             "$ref": "#/components/schemas/IdentitySessionsChanged"
                           },
                           "event": {
@@ -68680,6 +69754,32 @@
                           "event"
                         ],
                         "title": "Event indexers.status-changed",
+                        "type": "object"
+                      },
+                      {
+                        "properties": {
+                          "data": {
+                            "$ref": "#/components/schemas/EngineChanged"
+                          },
+                          "event": {
+                            "const": "intake.changed",
+                            "description": "The event name.",
+                            "type": "string"
+                          },
+                          "id": {
+                            "description": "The event ID.",
+                            "type": "integer"
+                          },
+                          "retry": {
+                            "description": "The retry time in milliseconds.",
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "data",
+                          "event"
+                        ],
+                        "title": "Event intake.changed",
                         "type": "object"
                       },
                       {
@@ -74699,6 +75799,7 @@
                       "properties": {
                         "code": {
                           "enum": [
+                            "bringing_in",
                             "superseded",
                             "worker_node"
                           ],
@@ -74908,6 +76009,7 @@
                       "properties": {
                         "code": {
                           "enum": [
+                            "bringing_in",
                             "first_run_finished",
                             "superseded",
                             "worker_node"
@@ -86221,6 +87323,1837 @@
         "summary": "Test an Indexer from the Node it searches from. A pass clears its backoff and any stop.",
         "tags": [
           "indexers"
+        ],
+        "x-slipstream-access": "admin"
+      }
+    },
+    "/intake/found": {
+      "get": {
+        "operationId": "getIntakeFound",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "source",
+            "required": true,
+            "schema": {
+              "enum": [
+                "slipstream-v1"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeFoundOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_admin",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "library_not_empty",
+                            "not_first_setup",
+                            "superseded",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "invalid"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "controller_moving"
+                          ],
+                          "type": "string"
+                        },
+                        "until": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "session": [
+              "admin"
+            ]
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Find SlipStream v1's database at its default place on each Ready Node",
+        "tags": [
+          "intake"
+        ],
+        "x-slipstream-access": "admin"
+      }
+    },
+    "/intake/runs": {
+      "post": {
+        "operationId": "createIntakeRun",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateIntakeRunInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeRun"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_admin",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "library_not_empty",
+                            "node_not_ready",
+                            "not_first_setup",
+                            "run_started",
+                            "superseded",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "invalid"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "controller_moving"
+                          ],
+                          "type": "string"
+                        },
+                        "until": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "session": [
+              "admin"
+            ]
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Read a database file on a Node, replacing a run that hasn't started bringing in",
+        "tags": [
+          "intake"
+        ],
+        "x-slipstream-access": "admin"
+      }
+    },
+    "/intake/runs/current": {
+      "get": {
+        "operationId": "getCurrentIntakeRun",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeRun"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_admin",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "intake_run_not_found"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "superseded",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "controller_moving"
+                          ],
+                          "type": "string"
+                        },
+                        "until": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "session": [
+              "admin"
+            ]
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Get the open Intake run, or the one brought in, with its preview",
+        "tags": [
+          "intake"
+        ],
+        "x-slipstream-access": "admin"
+      }
+    },
+    "/intake/runs/{id}": {
+      "delete": {
+        "operationId": "discardIntakeRun",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_admin",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "intake_run_not_found"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "run_started",
+                            "superseded",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "invalid"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "controller_moving"
+                          ],
+                          "type": "string"
+                        },
+                        "until": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "session": [
+              "admin"
+            ]
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Discard a run that hasn't started bringing in, and its snapshot",
+        "tags": [
+          "intake"
+        ],
+        "x-slipstream-access": "admin"
+      },
+      "patch": {
+        "operationId": "patchIntakeRun",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchIntakeRunInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeRun"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_admin",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "intake_run_not_found"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "email_repeated",
+                            "email_taken",
+                            "run_not_ready",
+                            "run_started",
+                            "superseded",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string"
+                        },
+                        "person": {
+                          "description": "The v1 user's id",
+                          "format": "int64",
+                          "type": "integer"
+                        },
+                        "username": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "email_invalid",
+                            "invalid",
+                            "mapping_invalid"
+                          ],
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string"
+                        },
+                        "person": {
+                          "description": "The v1 user's id",
+                          "format": "int64",
+                          "type": "integer"
+                        },
+                        "username": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "controller_moving"
+                          ],
+                          "type": "string"
+                        },
+                        "until": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "session": [
+              "admin"
+            ]
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Change a ready run's mappings and which rows come over",
+        "tags": [
+          "intake"
+        ],
+        "x-slipstream-access": "admin"
+      }
+    },
+    "/intake/runs/{id}/reset-links": {
+      "post": {
+        "operationId": "sendIntakeResetLinks",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeResetLinksOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_admin",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "intake_run_not_found"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "address_unset",
+                            "run_not_brought_in",
+                            "superseded",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "invalid"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "controller_moving"
+                          ],
+                          "type": "string"
+                        },
+                        "until": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "session": [
+              "admin"
+            ]
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Issue a Reset link to each person the run brought in who wasn't sent one, and email them in the background",
+        "tags": [
+          "intake"
+        ],
+        "x-slipstream-access": "admin"
+      }
+    },
+    "/intake/runs/{id}/rows": {
+      "get": {
+        "operationId": "listIntakeRows",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows of this kind",
+            "explode": false,
+            "in": "query",
+            "name": "kind",
+            "schema": {
+              "description": "Only rows of this kind",
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only rows with this outcome",
+            "explode": false,
+            "in": "query",
+            "name": "outcome",
+            "schema": {
+              "description": "Only rows with this outcome",
+              "enum": [
+                "bring",
+                "stay",
+                "have"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "The next cursor of the page before",
+            "explode": false,
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "description": "The next cursor of the page before",
+              "maxLength": 512,
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 100,
+              "format": "int64",
+              "maximum": 500,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeRowsOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_admin",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "intake_run_not_found"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "superseded",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "invalid"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "controller_moving"
+                          ],
+                          "type": "string"
+                        },
+                        "until": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "session": [
+              "admin"
+            ]
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "List a run's rows in pages",
+        "tags": [
+          "intake"
+        ],
+        "x-slipstream-access": "admin"
+      }
+    },
+    "/intake/runs/{id}/start": {
+      "post": {
+        "operationId": "startIntakeRun",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeRun"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_admin",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "intake_run_not_found"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "email_repeated",
+                            "email_taken",
+                            "reconciling",
+                            "run_not_ready",
+                            "superseded",
+                            "updating",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string"
+                        },
+                        "person": {
+                          "description": "The v1 user's id",
+                          "format": "int64",
+                          "type": "integer"
+                        },
+                        "username": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "email_invalid",
+                            "invalid"
+                          ],
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string"
+                        },
+                        "person": {
+                          "description": "The v1 user's id",
+                          "format": "int64",
+                          "type": "integer"
+                        },
+                        "username": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "controller_moving"
+                          ],
+                          "type": "string"
+                        },
+                        "until": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "session": [
+              "admin"
+            ]
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Start bringing in a ready run; a run already bringing in changes nothing",
+        "tags": [
+          "intake"
         ],
         "x-slipstream-access": "admin"
       }
@@ -103832,14 +106765,15 @@
             }
           },
           {
-            "description": "import: browse only the Node's library roots and download folders, which are then its places",
+            "description": "import: browse only the Node's library roots and download folders, which are then its places; database: browse anywhere and list each folder's .db files too",
             "explode": false,
             "in": "query",
             "name": "purpose",
             "schema": {
-              "description": "import: browse only the Node's library roots and download folders, which are then its places",
+              "description": "import: browse only the Node's library roots and download folders, which are then its places; database: browse anywhere and list each folder's .db files too",
               "enum": [
-                "import"
+                "import",
+                "database"
               ],
               "type": "string"
             }

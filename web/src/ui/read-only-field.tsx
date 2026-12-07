@@ -1,5 +1,5 @@
 import { Field, Input } from "@jatassi/kit";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button } from "./button";
 import { dataFont } from "./data";
@@ -35,13 +35,21 @@ export function ReadOnlyField({
   label,
   value,
   description,
+  showEnd = false,
 }: {
   label: string;
   value: string;
   description?: string;
+  /** Scrolls a value too long for the field to its end, where a link's token is. */
+  showEnd?: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [copied, markCopied] = useCopied();
+  useEffect(() => {
+    if (showEnd && input.current) {
+      input.current.scrollLeft = input.current.scrollWidth;
+    }
+  }, [showEnd]);
   return (
     <Field label={label} help={description}>
       <div className="flex items-center gap-2">

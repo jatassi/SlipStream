@@ -8,7 +8,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jatassi/slipstream/internal/grabs"
 	"github.com/jatassi/slipstream/internal/indexers"
+	"github.com/jatassi/slipstream/internal/setting"
 	"github.com/jatassi/slipstream/internal/storage"
 )
 
@@ -142,5 +144,33 @@ func TestTheGapRefusalLandsOnTheFieldThatMoved(t *testing.T) {
 	}
 	if got := values(t, f); got["tasks.backlog-search.cadence"] != 86400.0 || got["search.longestGap"] != 86400.0 {
 		t.Fatalf("after the changes the settings read %v, want both at 1 day", got)
+	}
+}
+
+func TestSettingsSavedInACallersWriteReadAsTheSectionShowsThem(t *testing.T) {
+	f := searchable(t, site{})
+	save := func(p setting.Patch) error {
+		return f.lib.Write(f.ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+			return f.g.SaveSettingsIn(ctx, tx, p)
+		})
+	}
+	if err := save(setting.Patch{grabs.RSSEvery.Key: json.RawMessage(`300`), grabs.RSSOn.Key: json.RawMessage(`false`)}); err == nil {
+		t.Fatal("an RSS sync every 5 minutes was saved")
+	}
+	if got := values(t, f); !reflect.DeepEqual(got, defaults) {
+		t.Fatalf("after a refused save the settings read %v, want every default", got)
+	}
+	err := save(setting.Patch{
+		grabs.BacklogOn.Key: json.RawMessage(`false`), grabs.RSSOn.Key: json.RawMessage(`false`),
+		grabs.BacklogEvery.Key: json.RawMessage(`86400`), grabs.RSSEvery.Key: json.RawMessage(`1800`),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := values(t, f)
+	for key, v := range map[string]any{"search.backlogOn": false, "search.rssOn": false, "tasks.backlog-search.cadence": 86400.0, "tasks.rss-sync.cadence": 1800.0} {
+		if got[key] != v {
+			t.Errorf("after the save %s = %v, want %v", key, got[key], v)
+		}
 	}
 }

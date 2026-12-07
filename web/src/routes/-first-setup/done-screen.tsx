@@ -1,4 +1,4 @@
-import type { QueryClient } from "@tanstack/react-query";
+import { type QueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import type { FirstrunStepID, FirstrunStepState } from "../../api/gen/model";
@@ -11,13 +11,16 @@ import {
   useListContentTypesSuspense,
 } from "../../api/gen/query/works/works";
 import { freshQuery } from "../../api/query-client";
+import { intakeRunQuery } from "../../intake/run";
 import { refusalOf } from "../../targets/attempt";
 import { Button } from "../../ui/button";
 import { Chip } from "../../ui/chip";
+// oxlint-disable-next-line import/max-dependencies -- the done screen reads the email settings, the brought-in run's next steps and offers an Add per Content Type
+import { Section } from "../../ui/section";
 import { SignalLine } from "../../ui/signal-line";
-// oxlint-disable-next-line import/max-dependencies -- the done screen reads the email settings and offers an Add per Content Type
 import { addLabel, enabledTypes } from "../../works/fields";
 import { screens } from "./screens";
+import { V1NextSteps } from "./v1-next-steps";
 
 /** Reads what the place shows: its step's settings, or the done screen's email settings and Content Types. */
 export async function loadPlace(queryClient: QueryClient, at: FirstrunStepID | "done") {
@@ -25,6 +28,7 @@ export async function loadPlace(queryClient: QueryClient, at: FirstrunStepID | "
     ? Promise.all([
         freshQuery(queryClient, getGetMailSettingsSuspenseQueryOptions()),
         freshQuery(queryClient, getListContentTypesSuspenseQueryOptions()),
+        queryClient.query(intakeRunQuery),
       ])
     : screens[at].load(queryClient));
 }
@@ -145,11 +149,17 @@ export function DoneScreen({
   finish: (href: string) => Promise<void>;
 }) {
   const types = enabledTypes(useListContentTypesSuspense().data.contentTypes);
+  const run = useSuspenseQuery(intakeRunQuery).data;
   const { leaving, failure, leave } = useLeave(finish);
   return (
     <>
       <p>Each step you skipped can be set later in Settings.</p>
       <Summary shown={shown} onSettings={leave} />
+      {run?.state === "brought-in" && (
+        <Section title="Next steps">
+          <V1NextSteps run={run} leave={leave} />
+        </Section>
+      )}
       <EmailLine onSettings={leave} />
       {failure !== undefined && (
         <SignalLine tone="fail" announce>

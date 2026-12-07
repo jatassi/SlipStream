@@ -1,9 +1,12 @@
+import type { RootsFile } from "./rootsFile.ts";
 import type { RootsFolder } from "./rootsFolder.ts";
 import type { RootsPlace } from "./rootsPlace.ts";
 import type { RootsSegment } from "./rootsSegment.ts";
 import type { RootsVolume } from "./rootsVolume.ts";
 
 export interface RootsListing {
+  /** For purpose database: its .db files, in natural order without case */
+  files: RootsFile[];
   /** Its subfolders, in natural order without case */
   folders: RootsFolder[];
   /** The hidden subfolders left out */

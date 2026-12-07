@@ -77,13 +77,15 @@ func (c Cadences) EveryIn(ctx context.Context, _ storage.Reader[storage.Library]
 	return c.Every(ctx, id)
 }
 
-func (Cadences) SetCadence(context.Context, tasks.TaskID, setting.Stored[int64]) error {
+func (Cadences) SetCadenceIn(context.Context, *storage.Tx[storage.Library], tasks.TaskID, setting.Stored[int64]) error {
 	return errors.New("grabstest: the cadences don't change")
 }
 
+func (Cadences) CadenceSet(context.Context, tasks.TaskID) {}
+
 // StoredCadences is the Scheduled tasks' cadences as tasks stores them:
-// each at its default until SetCadence stores an override. None has a
-// schedule, so Next knows no task.
+// each at its default until SetCadenceIn stores an override, outside the
+// Write it is given. None has a schedule, so Next knows no task.
 type StoredCadences struct {
 	mu    sync.Mutex
 	every map[tasks.TaskID]*int64
@@ -103,7 +105,7 @@ func (c *StoredCadences) EveryIn(ctx context.Context, _ storage.Reader[storage.L
 	return c.Every(ctx, id)
 }
 
-func (c *StoredCadences) SetCadence(_ context.Context, id tasks.TaskID, v setting.Stored[int64]) error {
+func (c *StoredCadences) SetCadenceIn(_ context.Context, _ *storage.Tx[storage.Library], id tasks.TaskID, v setting.Stored[int64]) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.every == nil {
@@ -112,6 +114,8 @@ func (c *StoredCadences) SetCadence(_ context.Context, id tasks.TaskID, v settin
 	c.every[id] = v.Override()
 	return nil
 }
+
+func (*StoredCadences) CadenceSet(context.Context, tasks.TaskID) {}
 
 // History is a Recorder for a Grabs whose events a test doesn't read.
 func History() entry.Recorder { return entrytest.Ignored("grabs", grabs.Entries()) }

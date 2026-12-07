@@ -191,7 +191,8 @@ type matched struct {
 // Content Type the feed may match, the library title search's Works whose
 // title and year the Release's name matches under the type's clean-title
 // rule, and whose ids don't name another Work. A Release goes to the
-// first Work it matches. Expect is read once per Work.
+// first Work it matches, and is dropped when that Work waits for its first
+// comparison after an Intake. Expect is read once per Work.
 func (gr *Grabs) match(ctx context.Context, r storage.Reader[file], f indexers.RSSFetch) ([]matched, error) {
 	known, err := gr.cfg.Targets.CutsIn(ctx, r)
 	if err != nil {
@@ -199,6 +200,7 @@ func (gr *Grabs) match(ctx context.Context, r storage.Reader[file], f indexers.R
 	}
 	expects := map[works.WorkID]indexers.Expect{}
 	byWork := map[works.WorkID]int{}
+	waiting := map[works.WorkID]bool{}
 	var out []matched
 	for _, rel := range f.Releases {
 		work, ok, err := gr.matchOne(ctx, r, rel, f.Types, known, expects)
@@ -206,6 +208,13 @@ func (gr *Grabs) match(ctx context.Context, r storage.Reader[file], f indexers.R
 			return nil, err
 		}
 		if !ok {
+			continue
+		}
+		waits, err := gr.waitsOnce(ctx, r, work, waiting)
+		if err != nil {
+			return nil, err
+		}
+		if waits {
 			continue
 		}
 		i, seen := byWork[work]
@@ -224,6 +233,20 @@ func (gr *Grabs) match(ctx context.Context, r storage.Reader[file], f indexers.R
 		out[i].releases = append(out[i].releases, rel)
 	}
 	return out, nil
+}
+
+// waitsOnce is whether work waits for its first comparison, asked once
+// per Work and kept in waiting.
+func (gr *Grabs) waitsOnce(ctx context.Context, r storage.Reader[file], work works.WorkID, waiting map[works.WorkID]bool) (bool, error) {
+	if waits, read := waiting[work]; read {
+		return waits, nil
+	}
+	waits, err := gr.cfg.Waits(ctx, r, work)
+	if err != nil {
+		return false, err
+	}
+	waiting[work] = waits
+	return waits, nil
 }
 
 // matchOne is the first Work of types that rel's name matches.

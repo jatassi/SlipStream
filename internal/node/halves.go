@@ -35,6 +35,8 @@ import (
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/imports"
 	"github.com/jatassi/slipstream/internal/indexers"
+	"github.com/jatassi/slipstream/internal/intake"
+	"github.com/jatassi/slipstream/internal/intake/engine"
 	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/library"
 	"github.com/jatassi/slipstream/internal/lifecycle"
@@ -62,6 +64,7 @@ import (
 	"github.com/jatassi/slipstream/internal/pb/slipstream/downloading/v1/downloadingv1connect"
 	"github.com/jatassi/slipstream/internal/pb/slipstream/handover/v1/handoverv1connect"
 	"github.com/jatassi/slipstream/internal/pb/slipstream/housekeeping/v1/housekeepingv1connect"
+	"github.com/jatassi/slipstream/internal/pb/slipstream/intake/v1/intakev1connect"
 	linkv1 "github.com/jatassi/slipstream/internal/pb/slipstream/link/v1"
 	"github.com/jatassi/slipstream/internal/pb/slipstream/link/v1/linkv1connect"
 	"github.com/jatassi/slipstream/internal/pb/slipstream/media/v1/mediav1connect"
@@ -194,6 +197,7 @@ type half struct {
 	tasks    *tasks.Scheduler
 	health   *health.Health
 	firstRun *firstrun.FirstRun
+	intake   *engine.Intake
 	// transfers judges every Transfer, on a Controller, and copier sends
 	// and receives this Node's, on every Node.
 	transfers *transfers.Transfers
@@ -628,6 +632,7 @@ func (n *Node) startController(ctx context.Context) error {
 	}
 	storagev1connect.StorageService.Mount(dispatch, n.store)
 	storagev1connect.FolderService.Mount(dispatch, n.store)
+	intakev1connect.IntakeService.Mount(dispatch, n.taking)
 	downloadingv1connect.DownloadingService.Mount(dispatch, n.downloading)
 	mediaserverv1connect.MediaServerLinkService.Mount(dispatch, n.mediaLink.Service())
 	convertingv1connect.ConvertingService.Mount(dispatch, converting.Service(n.proofs))
@@ -869,6 +874,7 @@ func (n *Node) startController(ctx context.Context) error {
 		BeforeStep:       n.env.Test.BeforeStep,
 		Tasks:            lateTasks{&scheduler},
 		GapCap:           requests.GapCap,
+		Waits:            engine.Waits,
 		Requested:        func(w works.WorkID, items []works.ItemID) bool { return reqs.Requested(w, items) },
 		QueueChanged:     grabs.QueueChangedEvent.Bind(n.hub),
 		Clock:            time.Now,
@@ -914,6 +920,7 @@ func (n *Node) startController(ctx context.Context) error {
 		Subtitles:    subtitler,
 		Gate:         n.wide(),
 		Reconciling:  keeper,
+		Intake:       engine.Scans{},
 		Log:          n.rootLog.With("subsystem", "imports"),
 	})
 	pipeline.Register(found.Importer())
@@ -995,6 +1002,7 @@ func (n *Node) startController(ctx context.Context) error {
 		Zone:        n.zone,
 		Log:         n.rootLog.With("subsystem", "requests"),
 		ReadHook:    n.env.Test.BeforeRequestsPass,
+		BroughtIn:   n.broughtIn(),
 		OpenIn: func(ctx context.Context, who identity.AccountID, w works.WorkID) ([]requests.OpenIn, error) {
 			links, err := openIn(ctx, who, w)
 			return requestOpenIns(links), err
@@ -1048,7 +1056,7 @@ func (n *Node) startController(ctx context.Context) error {
 		return err
 	}
 
-	started := Half{Link: n.link, Dispatch: dispatch, Local: local, Library: lib.db, Controls: controls, Cluster: cluster, Clients: clients, Imports: found, Transfers: copies, Moves: mover, Conversions: converts, Requests: reqs, Hub: n.hub, Updating: n.updating}
+	started := Half{Link: n.link, Dispatch: dispatch, Local: local, Library: lib.db, Controls: controls, Cluster: cluster, Clients: clients, Imports: found, Transfers: copies, Moves: mover, Conversions: converts, Requests: reqs, Notifications: n.notifications, Hub: n.hub, Updating: n.updating}
 	scheduler, err = tasks.Open(ctx, tasks.Config{
 		Library: lib.db,
 		Catalog: append(catalog(housekeeping.Config{
@@ -1140,6 +1148,30 @@ func (n *Node) startController(ctx context.Context) error {
 	if h.health, err = n.openHealth(ctx, lib.db, h); err != nil {
 		return err
 	}
+	h.intake = engine.New(engine.Config{
+		Library: lib.db,
+		Dir:     n.env.DataDir.IntakeDir(),
+		Parts:   contenttype.Project(opened, func(t contenttype.Library) intake.V1Part { return t.IntakeV1() }),
+		Catalog: tree,
+		Nodes: func(id role.NodeID) intakev1connect.IntakeServiceHandler {
+			return intakev1connect.IntakeService.On(cluster, id)
+		},
+		Folders: func(id role.NodeID) storagev1connect.FolderServiceHandler {
+			return storagev1connect.FolderService.On(cluster, id)
+		},
+		Remote: stores,
+		Roster: side,
+		Owners: engine.Owners{
+			Library: composer, Requests: reqs, Notifications: n.notifications, Grabs: pipeline, Naming: names, Mail: lib.mail,
+			Clients: clients, Identity: lib.ids, Accounts: identity.AccountsChangedEvent.Bind(n.hub), Sealer: lib.sealer,
+		},
+		Gate:        n.wide(),
+		Changed:     engine.ChangedEvent.Bind(n.hub),
+		Parallel:    intakeParallel,
+		Retry:       intakeRetry,
+		Log:         n.rootLog.With("subsystem", "intake"),
+		BeforeBatch: n.env.Test.BeforeIntakeBatch,
+	})
 	h.firstRun = n.openFirstRun(lib, h)
 	n.setHalf(h)
 	n.claimed.Go("nodes", side.Run)
@@ -1175,12 +1207,30 @@ func (n *Node) startController(ctx context.Context) error {
 	n.claimed.Go("notifications", n.notifications.Run)
 	n.claimed.Go("history", n.history.Run)
 	n.claimed.Go("first setup", h.firstRun.Run)
+	n.claimed.Go("intake", h.intake.Run)
 	changing.run(moving)
 	n.claimed.Go("controller change announce", func(ctx context.Context) error { return n.announceHandover(ctx, h, changing.history) })
 	started.Handover = moving
 	n.env.Test.started(started)
 	return nil
 }
+
+// broughtIn is which Requests the Intake brought in, or the test's
+// stand-in for it.
+func (n *Node) broughtIn() requests.BroughtInFunc {
+	if n.env.Test.BroughtIn != nil {
+		return n.env.Test.BroughtIn
+	}
+	return engine.RequestsBroughtIn
+}
+
+// intakeParallel is how many records the SlipStream v1 preview reads at
+// once, and intakeRetry how long it waits for a Node or provider that
+// didn't answer.
+const (
+	intakeParallel = 8
+	intakeRetry    = 30 * time.Second
+)
 
 // liftWakes runs each wake once this Node's update hold begins or lifts,
 // so the start loops that read it read it again.
@@ -1402,6 +1452,12 @@ func (t lateTasks) SetCadence(ctx context.Context, id tasks.TaskID, v setting.St
 	return (*t.tasks).SetCadence(ctx, id, v)
 }
 
+func (t lateTasks) SetCadenceIn(ctx context.Context, tx *storage.Tx[storage.Library], id tasks.TaskID, v setting.Stored[int64]) error {
+	return (*t.tasks).SetCadenceIn(ctx, tx, id, v)
+}
+
+func (t lateTasks) CadenceSet(ctx context.Context, id tasks.TaskID) { (*t.tasks).CadenceSet(ctx, id) }
+
 func (t lateTasks) Soon(id tasks.TaskID) { (*t.tasks).Soon(id) }
 
 // lateSeeder is the Trackers' seeder once they are made: the download
@@ -1462,6 +1518,7 @@ func updateOwners(converts *conversions.Conversions, found *imports.Imports, cop
 		{Name: "conversions", Running: converts.Running, PutBack: converts.PutBackAll, Changed: conversions.ChangedEvent},
 		{Name: "grabs", Running: grabs.Running, Changed: grabs.QueueChangedEvent},
 		{Name: "imports", Running: found.Running, Changed: imports.ChangedEvent},
+		{Name: "intake", Running: engine.Running, Changed: engine.ChangedEvent},
 		{Name: "moves", Running: mover.Running, Changed: moves.ChangedEvent},
 		{Name: "transfers", Running: copies.Running, Changed: transfers.ChangedEvent},
 		{Name: "subtitles", Running: subtitles.Running, Changed: subtitles.ChangedEvent},
@@ -1665,6 +1722,7 @@ func (n *Node) startWorker(ctx context.Context) error {
 	}
 	storagev1connect.StorageService.Mount(dispatch, n.store)
 	storagev1connect.FolderService.Mount(dispatch, n.store)
+	intakev1connect.IntakeService.Mount(dispatch, n.taking)
 	downloadingv1connect.DownloadingService.Mount(dispatch, n.downloading)
 	mediaserverv1connect.MediaServerLinkService.Mount(dispatch, n.mediaLink.Service())
 	convertingv1connect.ConvertingService.Mount(dispatch, converting.Service(n.proofs))

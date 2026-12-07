@@ -15,6 +15,7 @@ var (
 	tooManyAttempts    = api.NewWaiting(http.StatusTooManyRequests, "too_many_attempts", "Too many failed sign-ins from this IP address")
 	addressIP          = api.NewCode(http.StatusUnprocessableEntity, "address_ip", "The address must be a name, not an IP address")
 	accountDisabled    = api.NewCode(http.StatusForbidden, "account_disabled", "This Account is turned off. Ask an Admin to turn it back on.")
+	accountNoEmail     = api.NewCode(http.StatusConflict, "account_no_email", "Add an email to send a Reset link")
 	addressUnset       = api.NewCode(http.StatusConflict, "address_unset", "Set SlipStream's address first, so links point somewhere people can reach")
 	accountExists      = api.NewCode(http.StatusConflict, "account_exists", "An Account already has that email")
 	emailTaken         = api.NewCode(http.StatusConflict, "email_taken", "Another Account has that email")
@@ -43,6 +44,7 @@ var errorCodes = []struct {
 	{identity.ErrPINOff, pinOff},
 	{identity.ErrAddressIP, addressIP},
 	{identity.ErrAccountDisabled, accountDisabled},
+	{identity.ErrNoEmail, accountNoEmail},
 	{identity.ErrAddressUnset, addressUnset},
 	{identity.ErrAccountExists, accountExists},
 	{identity.ErrEmailTaken, emailTaken},

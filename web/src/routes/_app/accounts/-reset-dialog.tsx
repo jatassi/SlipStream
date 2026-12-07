@@ -10,16 +10,10 @@ import { Checkbox } from "../../../ui/checkbox";
 import { Dialog, DialogClose } from "../../../ui/dialog";
 import { SignalLine } from "../../../ui/signal-line";
 
-function Issued({
-  account,
-  issued,
-}: {
-  account: IdentityAccountRow;
-  issued: IdentityIssuedResetLink;
-}) {
+function Issued({ email, issued }: { email: string; issued: IdentityIssuedResetLink }) {
   return (
     <div className="flex flex-col gap-6">
-      <IssuedLink label="Reset link" url={issued.url} to={account.email} mail={issued.email} />
+      <IssuedLink label="Reset link" url={issued.url} to={email} mail={issued.email} />
       <p className="text-muted">SlipStream shows this link only once.</p>
       <div className="flex justify-end">
         <DialogClose>
@@ -30,7 +24,7 @@ function Issued({
   );
 }
 
-function Refusal({ message, addressUnset }: { message: string; addressUnset: boolean }) {
+export function Refusal({ message, addressUnset }: { message: string; addressUnset: boolean }) {
   return (
     <div className="flex flex-col items-start gap-2">
       <SignalLine tone="fail" announce>
@@ -48,11 +42,11 @@ function Refusal({ message, addressUnset }: { message: string; addressUnset: boo
   );
 }
 
-function ResetBody({ account }: { account: IdentityAccountRow }) {
+function ResetBody({ account, email }: { account: IdentityAccountRow; email: string }) {
   const [removePasskeys, setRemovePasskeys] = useState(false);
   const reset = useCreateResetLink();
   if (reset.data !== undefined) {
-    return <Issued account={account} issued={reset.data} />;
+    return <Issued email={email} issued={reset.data} />;
   }
   return (
     <div className="flex flex-col gap-4">
@@ -93,10 +87,12 @@ function ResetBody({ account }: { account: IdentityAccountRow }) {
 
 export function ResetDialog({
   account,
+  email,
   open,
   onClose,
 }: {
   account: IdentityAccountRow;
+  email: string;
   open: boolean;
   onClose: () => void;
 }) {
@@ -110,7 +106,7 @@ export function ResetDialog({
         }
       }}
     >
-      <ResetBody account={account} />
+      <ResetBody account={account} email={email} />
     </Dialog>
   );
 }

@@ -1,5 +1,7 @@
 import type { RefObject } from "react";
 
+import type { BrowseFoldersPurpose } from "../api/gen/model";
+
 import type { Browser } from "./use-browser";
 
 export type Parts = {
@@ -12,5 +14,6 @@ export type Parts = {
   nodeName: string;
   confirmVerb: string;
   allowNewFolder: boolean;
+  purpose?: BrowseFoldersPurpose | undefined;
   close: () => void;
 };

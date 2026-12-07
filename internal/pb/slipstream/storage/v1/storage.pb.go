@@ -166,6 +166,9 @@ const (
 	// apart from every root the Node holds, its downloads folders and the
 	// Backups folder. It may sit in the data dir.
 	Purpose_PURPOSE_CONVERTING Purpose = 6
+	// DATABASE: a folder holding a database file to read, anywhere
+	// readable. Browse lists its .db files too. It is never written.
+	Purpose_PURPOSE_DATABASE Purpose = 7
 )
 
 // Enum value maps for Purpose.
@@ -178,6 +181,7 @@ var (
 		4: "PURPOSE_IMPORT",
 		5: "PURPOSE_BACKUPS",
 		6: "PURPOSE_CONVERTING",
+		7: "PURPOSE_DATABASE",
 	}
 	Purpose_value = map[string]int32{
 		"PURPOSE_UNSPECIFIED":   0,
@@ -187,6 +191,7 @@ var (
 		"PURPOSE_IMPORT":        4,
 		"PURPOSE_BACKUPS":       5,
 		"PURPOSE_CONVERTING":    6,
+		"PURPOSE_DATABASE":      7,
 	}
 )
 
@@ -1128,7 +1133,10 @@ type BrowseResponse struct {
 	// places are only for an empty path.
 	Places []*Place `protobuf:"bytes,7,rep,name=places,proto3" json:"places,omitempty"`
 	// service: SlipStream runs as a Windows service.
-	Service       bool `protobuf:"varint,8,opt,name=service,proto3" json:"service,omitempty"`
+	Service bool `protobuf:"varint,8,opt,name=service,proto3" json:"service,omitempty"`
+	// files are the folder's .db files for PURPOSE_DATABASE, in the
+	// folders' order.
+	Files         []*File `protobuf:"bytes,9,rep,name=files,proto3" json:"files,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1219,6 +1227,65 @@ func (x *BrowseResponse) GetService() bool {
 	return false
 }
 
+func (x *BrowseResponse) GetFiles() []*File {
+	if x != nil {
+		return x.Files
+	}
+	return nil
+}
+
+type File struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Path          string                 `protobuf:"bytes,2,opt,name=path,proto3" json:"path,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *File) Reset() {
+	*x = File{}
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *File) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*File) ProtoMessage() {}
+
+func (x *File) ProtoReflect() protoreflect.Message {
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use File.ProtoReflect.Descriptor instead.
+func (*File) Descriptor() ([]byte, []int) {
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *File) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *File) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
 type Segment struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
@@ -1229,7 +1296,7 @@ type Segment struct {
 
 func (x *Segment) Reset() {
 	*x = Segment{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[8]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1241,7 +1308,7 @@ func (x *Segment) String() string {
 func (*Segment) ProtoMessage() {}
 
 func (x *Segment) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[8]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1254,7 +1321,7 @@ func (x *Segment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Segment.ProtoReflect.Descriptor instead.
 func (*Segment) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{8}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *Segment) GetName() string {
@@ -1282,7 +1349,7 @@ type Folder struct {
 
 func (x *Folder) Reset() {
 	*x = Folder{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[9]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1294,7 +1361,7 @@ func (x *Folder) String() string {
 func (*Folder) ProtoMessage() {}
 
 func (x *Folder) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[9]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1307,7 +1374,7 @@ func (x *Folder) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Folder.ProtoReflect.Descriptor instead.
 func (*Folder) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{9}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *Folder) GetName() string {
@@ -1346,7 +1413,7 @@ type Place struct {
 
 func (x *Place) Reset() {
 	*x = Place{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[10]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1358,7 +1425,7 @@ func (x *Place) String() string {
 func (*Place) ProtoMessage() {}
 
 func (x *Place) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[10]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1371,7 +1438,7 @@ func (x *Place) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Place.ProtoReflect.Descriptor instead.
 func (*Place) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{10}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *Place) GetName() string {
@@ -1425,7 +1492,7 @@ type SuggestRequest struct {
 
 func (x *SuggestRequest) Reset() {
 	*x = SuggestRequest{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[11]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1437,7 +1504,7 @@ func (x *SuggestRequest) String() string {
 func (*SuggestRequest) ProtoMessage() {}
 
 func (x *SuggestRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[11]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1450,7 +1517,7 @@ func (x *SuggestRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SuggestRequest.ProtoReflect.Descriptor instead.
 func (*SuggestRequest) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{11}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *SuggestRequest) GetText() string {
@@ -1469,7 +1536,7 @@ type SuggestResponse struct {
 
 func (x *SuggestResponse) Reset() {
 	*x = SuggestResponse{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[12]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1481,7 +1548,7 @@ func (x *SuggestResponse) String() string {
 func (*SuggestResponse) ProtoMessage() {}
 
 func (x *SuggestResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[12]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1494,7 +1561,7 @@ func (x *SuggestResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SuggestResponse.ProtoReflect.Descriptor instead.
 func (*SuggestResponse) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{12}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *SuggestResponse) GetPaths() []string {
@@ -1514,7 +1581,7 @@ type MakeFolderRequest struct {
 
 func (x *MakeFolderRequest) Reset() {
 	*x = MakeFolderRequest{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[13]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1526,7 +1593,7 @@ func (x *MakeFolderRequest) String() string {
 func (*MakeFolderRequest) ProtoMessage() {}
 
 func (x *MakeFolderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[13]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1539,7 +1606,7 @@ func (x *MakeFolderRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MakeFolderRequest.ProtoReflect.Descriptor instead.
 func (*MakeFolderRequest) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{13}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *MakeFolderRequest) GetParent() string {
@@ -1565,7 +1632,7 @@ type MakeFolderResponse struct {
 
 func (x *MakeFolderResponse) Reset() {
 	*x = MakeFolderResponse{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[14]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1577,7 +1644,7 @@ func (x *MakeFolderResponse) String() string {
 func (*MakeFolderResponse) ProtoMessage() {}
 
 func (x *MakeFolderResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[14]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1590,7 +1657,7 @@ func (x *MakeFolderResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MakeFolderResponse.ProtoReflect.Descriptor instead.
 func (*MakeFolderResponse) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{14}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *MakeFolderResponse) GetPath() string {
@@ -1615,7 +1682,7 @@ type CheckRequest struct {
 
 func (x *CheckRequest) Reset() {
 	*x = CheckRequest{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[15]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1627,7 +1694,7 @@ func (x *CheckRequest) String() string {
 func (*CheckRequest) ProtoMessage() {}
 
 func (x *CheckRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[15]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1640,7 +1707,7 @@ func (x *CheckRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckRequest.ProtoReflect.Descriptor instead.
 func (*CheckRequest) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{15}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *CheckRequest) GetPath() string {
@@ -1674,7 +1741,7 @@ type Other struct {
 
 func (x *Other) Reset() {
 	*x = Other{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[16]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1686,7 +1753,7 @@ func (x *Other) String() string {
 func (*Other) ProtoMessage() {}
 
 func (x *Other) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[16]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1699,7 +1766,7 @@ func (x *Other) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Other.ProtoReflect.Descriptor instead.
 func (*Other) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{16}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *Other) GetId() []byte {
@@ -1732,7 +1799,7 @@ type CheckResponse struct {
 
 func (x *CheckResponse) Reset() {
 	*x = CheckResponse{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[17]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1744,7 +1811,7 @@ func (x *CheckResponse) String() string {
 func (*CheckResponse) ProtoMessage() {}
 
 func (x *CheckResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[17]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1757,7 +1824,7 @@ func (x *CheckResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckResponse.ProtoReflect.Descriptor instead.
 func (*CheckResponse) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{17}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *CheckResponse) GetPath() string {
@@ -1809,7 +1876,7 @@ type VerifyRequest struct {
 
 func (x *VerifyRequest) Reset() {
 	*x = VerifyRequest{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[18]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1821,7 +1888,7 @@ func (x *VerifyRequest) String() string {
 func (*VerifyRequest) ProtoMessage() {}
 
 func (x *VerifyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[18]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1834,7 +1901,7 @@ func (x *VerifyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerifyRequest.ProtoReflect.Descriptor instead.
 func (*VerifyRequest) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{18}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *VerifyRequest) GetAt() isVerifyRequest_At {
@@ -1901,7 +1968,7 @@ type Recorded struct {
 
 func (x *Recorded) Reset() {
 	*x = Recorded{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[19]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1913,7 +1980,7 @@ func (x *Recorded) String() string {
 func (*Recorded) ProtoMessage() {}
 
 func (x *Recorded) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[19]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1926,7 +1993,7 @@ func (x *Recorded) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Recorded.ProtoReflect.Descriptor instead.
 func (*Recorded) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{19}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *Recorded) GetPath() string {
@@ -1959,7 +2026,7 @@ type VerifyResponse struct {
 
 func (x *VerifyResponse) Reset() {
 	*x = VerifyResponse{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[20]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1971,7 +2038,7 @@ func (x *VerifyResponse) String() string {
 func (*VerifyResponse) ProtoMessage() {}
 
 func (x *VerifyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[20]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1984,7 +2051,7 @@ func (x *VerifyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerifyResponse.ProtoReflect.Descriptor instead.
 func (*VerifyResponse) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{20}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *VerifyResponse) GetMissing() []*Missing {
@@ -2005,7 +2072,7 @@ type Missing struct {
 
 func (x *Missing) Reset() {
 	*x = Missing{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[21]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2017,7 +2084,7 @@ func (x *Missing) String() string {
 func (*Missing) ProtoMessage() {}
 
 func (x *Missing) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[21]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2030,7 +2097,7 @@ func (x *Missing) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Missing.ProtoReflect.Descriptor instead.
 func (*Missing) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{21}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *Missing) GetIndex() int64 {
@@ -2071,7 +2138,7 @@ type PlaceRequest struct {
 
 func (x *PlaceRequest) Reset() {
 	*x = PlaceRequest{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[22]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2083,7 +2150,7 @@ func (x *PlaceRequest) String() string {
 func (*PlaceRequest) ProtoMessage() {}
 
 func (x *PlaceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[22]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2096,7 +2163,7 @@ func (x *PlaceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlaceRequest.ProtoReflect.Descriptor instead.
 func (*PlaceRequest) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{22}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *PlaceRequest) GetRootId() []byte {
@@ -2214,7 +2281,7 @@ type LibrarySource struct {
 
 func (x *LibrarySource) Reset() {
 	*x = LibrarySource{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[23]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2226,7 +2293,7 @@ func (x *LibrarySource) String() string {
 func (*LibrarySource) ProtoMessage() {}
 
 func (x *LibrarySource) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[23]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2239,7 +2306,7 @@ func (x *LibrarySource) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LibrarySource.ProtoReflect.Descriptor instead.
 func (*LibrarySource) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{23}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *LibrarySource) GetRootId() []byte {
@@ -2272,7 +2339,7 @@ type ArrivingSource struct {
 
 func (x *ArrivingSource) Reset() {
 	*x = ArrivingSource{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[24]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2284,7 +2351,7 @@ func (x *ArrivingSource) String() string {
 func (*ArrivingSource) ProtoMessage() {}
 
 func (x *ArrivingSource) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[24]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2297,7 +2364,7 @@ func (x *ArrivingSource) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArrivingSource.ProtoReflect.Descriptor instead.
 func (*ArrivingSource) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{24}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *ArrivingSource) GetClientId() []byte {
@@ -2339,7 +2406,7 @@ type PlaceResponse struct {
 
 func (x *PlaceResponse) Reset() {
 	*x = PlaceResponse{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[25]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2351,7 +2418,7 @@ func (x *PlaceResponse) String() string {
 func (*PlaceResponse) ProtoMessage() {}
 
 func (x *PlaceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[25]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2364,7 +2431,7 @@ func (x *PlaceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlaceResponse.ProtoReflect.Descriptor instead.
 func (*PlaceResponse) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{25}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *PlaceResponse) GetSize() int64 {
@@ -2399,7 +2466,7 @@ type NeedsCopy struct {
 
 func (x *NeedsCopy) Reset() {
 	*x = NeedsCopy{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[26]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2411,7 +2478,7 @@ func (x *NeedsCopy) String() string {
 func (*NeedsCopy) ProtoMessage() {}
 
 func (x *NeedsCopy) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[26]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2424,7 +2491,7 @@ func (x *NeedsCopy) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NeedsCopy.ProtoReflect.Descriptor instead.
 func (*NeedsCopy) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{26}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *NeedsCopy) GetSize() int64 {
@@ -2443,7 +2510,7 @@ type NeedsSpace struct {
 
 func (x *NeedsSpace) Reset() {
 	*x = NeedsSpace{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[27]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2455,7 +2522,7 @@ func (x *NeedsSpace) String() string {
 func (*NeedsSpace) ProtoMessage() {}
 
 func (x *NeedsSpace) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[27]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2468,7 +2535,7 @@ func (x *NeedsSpace) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NeedsSpace.ProtoReflect.Descriptor instead.
 func (*NeedsSpace) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{27}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{28}
 }
 
 // Payload is file file_index of a torrent this Node finished.
@@ -2482,7 +2549,7 @@ type Payload struct {
 
 func (x *Payload) Reset() {
 	*x = Payload{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[28]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2494,7 +2561,7 @@ func (x *Payload) String() string {
 func (*Payload) ProtoMessage() {}
 
 func (x *Payload) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[28]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2507,7 +2574,7 @@ func (x *Payload) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Payload.ProtoReflect.Descriptor instead.
 func (*Payload) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{28}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *Payload) GetInfoHash() []byte {
@@ -2535,7 +2602,7 @@ type Outside struct {
 
 func (x *Outside) Reset() {
 	*x = Outside{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[29]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2547,7 +2614,7 @@ func (x *Outside) String() string {
 func (*Outside) ProtoMessage() {}
 
 func (x *Outside) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[29]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2560,7 +2627,7 @@ func (x *Outside) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Outside.ProtoReflect.Descriptor instead.
 func (*Outside) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{29}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *Outside) GetPath() string {
@@ -2581,7 +2648,7 @@ type ListVideosRequest struct {
 
 func (x *ListVideosRequest) Reset() {
 	*x = ListVideosRequest{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[30]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2593,7 +2660,7 @@ func (x *ListVideosRequest) String() string {
 func (*ListVideosRequest) ProtoMessage() {}
 
 func (x *ListVideosRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[30]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2606,7 +2673,7 @@ func (x *ListVideosRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListVideosRequest.ProtoReflect.Descriptor instead.
 func (*ListVideosRequest) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{30}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *ListVideosRequest) GetPath() string {
@@ -2640,7 +2707,7 @@ type ListVideosResponse struct {
 
 func (x *ListVideosResponse) Reset() {
 	*x = ListVideosResponse{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[31]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2652,7 +2719,7 @@ func (x *ListVideosResponse) String() string {
 func (*ListVideosResponse) ProtoMessage() {}
 
 func (x *ListVideosResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[31]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2665,7 +2732,7 @@ func (x *ListVideosResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListVideosResponse.ProtoReflect.Descriptor instead.
 func (*ListVideosResponse) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{31}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *ListVideosResponse) GetPath() string {
@@ -2710,7 +2777,7 @@ type Listed struct {
 
 func (x *Listed) Reset() {
 	*x = Listed{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[32]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2722,7 +2789,7 @@ func (x *Listed) String() string {
 func (*Listed) ProtoMessage() {}
 
 func (x *Listed) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[32]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2735,7 +2802,7 @@ func (x *Listed) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Listed.ProtoReflect.Descriptor instead.
 func (*Listed) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{32}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *Listed) GetPath() string {
@@ -2775,7 +2842,7 @@ type RemoveSourceRequest struct {
 
 func (x *RemoveSourceRequest) Reset() {
 	*x = RemoveSourceRequest{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[33]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2787,7 +2854,7 @@ func (x *RemoveSourceRequest) String() string {
 func (*RemoveSourceRequest) ProtoMessage() {}
 
 func (x *RemoveSourceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[33]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2800,7 +2867,7 @@ func (x *RemoveSourceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveSourceRequest.ProtoReflect.Descriptor instead.
 func (*RemoveSourceRequest) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{33}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *RemoveSourceRequest) GetPath() string {
@@ -2818,7 +2885,7 @@ type RemoveSourceResponse struct {
 
 func (x *RemoveSourceResponse) Reset() {
 	*x = RemoveSourceResponse{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[34]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2830,7 +2897,7 @@ func (x *RemoveSourceResponse) String() string {
 func (*RemoveSourceResponse) ProtoMessage() {}
 
 func (x *RemoveSourceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[34]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2843,7 +2910,7 @@ func (x *RemoveSourceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveSourceResponse.ProtoReflect.Descriptor instead.
 func (*RemoveSourceResponse) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{34}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{35}
 }
 
 type MoveRequest struct {
@@ -2865,7 +2932,7 @@ type MoveRequest struct {
 
 func (x *MoveRequest) Reset() {
 	*x = MoveRequest{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[35]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2877,7 +2944,7 @@ func (x *MoveRequest) String() string {
 func (*MoveRequest) ProtoMessage() {}
 
 func (x *MoveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[35]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2890,7 +2957,7 @@ func (x *MoveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MoveRequest.ProtoReflect.Descriptor instead.
 func (*MoveRequest) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{35}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *MoveRequest) GetRootId() []byte {
@@ -2950,7 +3017,7 @@ type MoveResponse struct {
 
 func (x *MoveResponse) Reset() {
 	*x = MoveResponse{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[36]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2962,7 +3029,7 @@ func (x *MoveResponse) String() string {
 func (*MoveResponse) ProtoMessage() {}
 
 func (x *MoveResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[36]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2975,7 +3042,7 @@ func (x *MoveResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MoveResponse.ProtoReflect.Descriptor instead.
 func (*MoveResponse) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{36}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *MoveResponse) GetSize() int64 {
@@ -3013,7 +3080,7 @@ type SurveyRequest struct {
 
 func (x *SurveyRequest) Reset() {
 	*x = SurveyRequest{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[37]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3025,7 +3092,7 @@ func (x *SurveyRequest) String() string {
 func (*SurveyRequest) ProtoMessage() {}
 
 func (x *SurveyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[37]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3038,7 +3105,7 @@ func (x *SurveyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SurveyRequest.ProtoReflect.Descriptor instead.
 func (*SurveyRequest) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{37}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *SurveyRequest) GetRootId() []byte {
@@ -3079,7 +3146,7 @@ type Planned struct {
 
 func (x *Planned) Reset() {
 	*x = Planned{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[38]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3091,7 +3158,7 @@ func (x *Planned) String() string {
 func (*Planned) ProtoMessage() {}
 
 func (x *Planned) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[38]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3104,7 +3171,7 @@ func (x *Planned) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Planned.ProtoReflect.Descriptor instead.
 func (*Planned) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{38}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *Planned) GetFrom() string {
@@ -3131,7 +3198,7 @@ type SurveyResponse struct {
 
 func (x *SurveyResponse) Reset() {
 	*x = SurveyResponse{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[39]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3143,7 +3210,7 @@ func (x *SurveyResponse) String() string {
 func (*SurveyResponse) ProtoMessage() {}
 
 func (x *SurveyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[39]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3156,7 +3223,7 @@ func (x *SurveyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SurveyResponse.ProtoReflect.Descriptor instead.
 func (*SurveyResponse) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{39}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *SurveyResponse) GetSurveyed() []*Surveyed {
@@ -3179,7 +3246,7 @@ type Surveyed struct {
 
 func (x *Surveyed) Reset() {
 	*x = Surveyed{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[40]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3191,7 +3258,7 @@ func (x *Surveyed) String() string {
 func (*Surveyed) ProtoMessage() {}
 
 func (x *Surveyed) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[40]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3204,7 +3271,7 @@ func (x *Surveyed) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Surveyed.ProtoReflect.Descriptor instead.
 func (*Surveyed) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{40}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *Surveyed) GetOccupants() []*Occupant {
@@ -3231,7 +3298,7 @@ type Occupant struct {
 
 func (x *Occupant) Reset() {
 	*x = Occupant{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[41]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3243,7 +3310,7 @@ func (x *Occupant) String() string {
 func (*Occupant) ProtoMessage() {}
 
 func (x *Occupant) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[41]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3256,7 +3323,7 @@ func (x *Occupant) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Occupant.ProtoReflect.Descriptor instead.
 func (*Occupant) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{41}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *Occupant) GetPath() string {
@@ -3285,7 +3352,7 @@ type PruneRequest struct {
 
 func (x *PruneRequest) Reset() {
 	*x = PruneRequest{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[42]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3297,7 +3364,7 @@ func (x *PruneRequest) String() string {
 func (*PruneRequest) ProtoMessage() {}
 
 func (x *PruneRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[42]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3310,7 +3377,7 @@ func (x *PruneRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PruneRequest.ProtoReflect.Descriptor instead.
 func (*PruneRequest) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{42}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *PruneRequest) GetRootId() []byte {
@@ -3344,7 +3411,7 @@ type PruneResponse struct {
 
 func (x *PruneResponse) Reset() {
 	*x = PruneResponse{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[43]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3356,7 +3423,7 @@ func (x *PruneResponse) String() string {
 func (*PruneResponse) ProtoMessage() {}
 
 func (x *PruneResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[43]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3369,7 +3436,7 @@ func (x *PruneResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PruneResponse.ProtoReflect.Descriptor instead.
 func (*PruneResponse) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{43}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *PruneResponse) GetRemoved() []string {
@@ -3394,7 +3461,7 @@ type Identity struct {
 
 func (x *Identity) Reset() {
 	*x = Identity{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[44]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3406,7 +3473,7 @@ func (x *Identity) String() string {
 func (*Identity) ProtoMessage() {}
 
 func (x *Identity) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[44]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3419,7 +3486,7 @@ func (x *Identity) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Identity.ProtoReflect.Descriptor instead.
 func (*Identity) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{44}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *Identity) GetModifiedUnixMs() int64 {
@@ -3454,7 +3521,7 @@ type RemoveRequest struct {
 
 func (x *RemoveRequest) Reset() {
 	*x = RemoveRequest{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[45]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3466,7 +3533,7 @@ func (x *RemoveRequest) String() string {
 func (*RemoveRequest) ProtoMessage() {}
 
 func (x *RemoveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[45]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3479,7 +3546,7 @@ func (x *RemoveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveRequest.ProtoReflect.Descriptor instead.
 func (*RemoveRequest) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{45}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *RemoveRequest) GetRootId() []byte {
@@ -3511,7 +3578,7 @@ type RemoveResponse struct {
 
 func (x *RemoveResponse) Reset() {
 	*x = RemoveResponse{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[46]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3523,7 +3590,7 @@ func (x *RemoveResponse) String() string {
 func (*RemoveResponse) ProtoMessage() {}
 
 func (x *RemoveResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[46]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3536,7 +3603,7 @@ func (x *RemoveResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveResponse.ProtoReflect.Descriptor instead.
 func (*RemoveResponse) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{46}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{47}
 }
 
 type ListRequest struct {
@@ -3549,7 +3616,7 @@ type ListRequest struct {
 
 func (x *ListRequest) Reset() {
 	*x = ListRequest{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[47]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3561,7 +3628,7 @@ func (x *ListRequest) String() string {
 func (*ListRequest) ProtoMessage() {}
 
 func (x *ListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[47]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3574,7 +3641,7 @@ func (x *ListRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRequest.ProtoReflect.Descriptor instead.
 func (*ListRequest) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{47}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *ListRequest) GetRootId() []byte {
@@ -3600,7 +3667,7 @@ type ListResponse struct {
 
 func (x *ListResponse) Reset() {
 	*x = ListResponse{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[48]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3612,7 +3679,7 @@ func (x *ListResponse) String() string {
 func (*ListResponse) ProtoMessage() {}
 
 func (x *ListResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[48]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3625,7 +3692,7 @@ func (x *ListResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListResponse.ProtoReflect.Descriptor instead.
 func (*ListResponse) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{48}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *ListResponse) GetNames() []string {
@@ -3643,7 +3710,7 @@ type SampleRequest struct {
 
 func (x *SampleRequest) Reset() {
 	*x = SampleRequest{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[49]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3655,7 +3722,7 @@ func (x *SampleRequest) String() string {
 func (*SampleRequest) ProtoMessage() {}
 
 func (x *SampleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[49]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3668,7 +3735,7 @@ func (x *SampleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SampleRequest.ProtoReflect.Descriptor instead.
 func (*SampleRequest) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{49}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{50}
 }
 
 type SampleResponse struct {
@@ -3680,7 +3747,7 @@ type SampleResponse struct {
 
 func (x *SampleResponse) Reset() {
 	*x = SampleResponse{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[50]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3692,7 +3759,7 @@ func (x *SampleResponse) String() string {
 func (*SampleResponse) ProtoMessage() {}
 
 func (x *SampleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[50]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3705,7 +3772,7 @@ func (x *SampleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SampleResponse.ProtoReflect.Descriptor instead.
 func (*SampleResponse) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{50}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *SampleResponse) GetPassedAtUnixMs() int64 {
@@ -3731,7 +3798,7 @@ type WalkRequest struct {
 
 func (x *WalkRequest) Reset() {
 	*x = WalkRequest{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[51]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3743,7 +3810,7 @@ func (x *WalkRequest) String() string {
 func (*WalkRequest) ProtoMessage() {}
 
 func (x *WalkRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[51]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3756,7 +3823,7 @@ func (x *WalkRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WalkRequest.ProtoReflect.Descriptor instead.
 func (*WalkRequest) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{51}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *WalkRequest) GetRootId() []byte {
@@ -3803,7 +3870,7 @@ type WalkResponse struct {
 
 func (x *WalkResponse) Reset() {
 	*x = WalkResponse{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[52]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3815,7 +3882,7 @@ func (x *WalkResponse) String() string {
 func (*WalkResponse) ProtoMessage() {}
 
 func (x *WalkResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[52]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3828,7 +3895,7 @@ func (x *WalkResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WalkResponse.ProtoReflect.Descriptor instead.
 func (*WalkResponse) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{52}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *WalkResponse) GetEntries() []*Walked {
@@ -3871,7 +3938,7 @@ type Walked struct {
 
 func (x *Walked) Reset() {
 	*x = Walked{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[53]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3883,7 +3950,7 @@ func (x *Walked) String() string {
 func (*Walked) ProtoMessage() {}
 
 func (x *Walked) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[53]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3896,7 +3963,7 @@ func (x *Walked) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Walked.ProtoReflect.Descriptor instead.
 func (*Walked) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{53}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *Walked) GetPath() string {
@@ -3932,7 +3999,7 @@ type Unread struct {
 
 func (x *Unread) Reset() {
 	*x = Unread{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[54]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3944,7 +4011,7 @@ func (x *Unread) String() string {
 func (*Unread) ProtoMessage() {}
 
 func (x *Unread) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[54]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3957,7 +4024,7 @@ func (x *Unread) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Unread.ProtoReflect.Descriptor instead.
 func (*Unread) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{54}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *Unread) GetPath() string {
@@ -3984,7 +4051,7 @@ type ProbeRequest struct {
 
 func (x *ProbeRequest) Reset() {
 	*x = ProbeRequest{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[55]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3996,7 +4063,7 @@ func (x *ProbeRequest) String() string {
 func (*ProbeRequest) ProtoMessage() {}
 
 func (x *ProbeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[55]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4009,7 +4076,7 @@ func (x *ProbeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProbeRequest.ProtoReflect.Descriptor instead.
 func (*ProbeRequest) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{55}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *ProbeRequest) GetRootId() []byte {
@@ -4036,7 +4103,7 @@ type ProbeResponse struct {
 
 func (x *ProbeResponse) Reset() {
 	*x = ProbeResponse{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[56]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4048,7 +4115,7 @@ func (x *ProbeResponse) String() string {
 func (*ProbeResponse) ProtoMessage() {}
 
 func (x *ProbeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[56]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4061,7 +4128,7 @@ func (x *ProbeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProbeResponse.ProtoReflect.Descriptor instead.
 func (*ProbeResponse) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{56}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *ProbeResponse) GetRecord() []byte {
@@ -4085,7 +4152,7 @@ type ProbeMoveRequest struct {
 
 func (x *ProbeMoveRequest) Reset() {
 	*x = ProbeMoveRequest{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[57]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4097,7 +4164,7 @@ func (x *ProbeMoveRequest) String() string {
 func (*ProbeMoveRequest) ProtoMessage() {}
 
 func (x *ProbeMoveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[57]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4110,7 +4177,7 @@ func (x *ProbeMoveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProbeMoveRequest.ProtoReflect.Descriptor instead.
 func (*ProbeMoveRequest) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{57}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *ProbeMoveRequest) GetSources() []*ProbeRoot {
@@ -4152,7 +4219,7 @@ type ProbeRoot struct {
 
 func (x *ProbeRoot) Reset() {
 	*x = ProbeRoot{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[58]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4164,7 +4231,7 @@ func (x *ProbeRoot) String() string {
 func (*ProbeRoot) ProtoMessage() {}
 
 func (x *ProbeRoot) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[58]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4177,7 +4244,7 @@ func (x *ProbeRoot) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProbeRoot.ProtoReflect.Descriptor instead.
 func (*ProbeRoot) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{58}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *ProbeRoot) GetRootId() []byte {
@@ -4206,7 +4273,7 @@ type ProbeMoveResponse struct {
 
 func (x *ProbeMoveResponse) Reset() {
 	*x = ProbeMoveResponse{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[59]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4218,7 +4285,7 @@ func (x *ProbeMoveResponse) String() string {
 func (*ProbeMoveResponse) ProtoMessage() {}
 
 func (x *ProbeMoveResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[59]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4231,7 +4298,7 @@ func (x *ProbeMoveResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProbeMoveResponse.ProtoReflect.Descriptor instead.
 func (*ProbeMoveResponse) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{59}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *ProbeMoveResponse) GetSources() []*ProbedSource {
@@ -4264,7 +4331,7 @@ type ProbedSource struct {
 
 func (x *ProbedSource) Reset() {
 	*x = ProbedSource{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[60]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4276,7 +4343,7 @@ func (x *ProbedSource) String() string {
 func (*ProbedSource) ProtoMessage() {}
 
 func (x *ProbedSource) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[60]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4289,7 +4356,7 @@ func (x *ProbedSource) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProbedSource.ProtoReflect.Descriptor instead.
 func (*ProbedSource) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{60}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *ProbedSource) GetFiles() []*ProbedFile {
@@ -4313,7 +4380,7 @@ type ProbedFile struct {
 
 func (x *ProbedFile) Reset() {
 	*x = ProbedFile{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[61]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4325,7 +4392,7 @@ func (x *ProbedFile) String() string {
 func (*ProbedFile) ProtoMessage() {}
 
 func (x *ProbedFile) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[61]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4338,7 +4405,7 @@ func (x *ProbedFile) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProbedFile.ProtoReflect.Descriptor instead.
 func (*ProbedFile) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{61}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *ProbedFile) GetMissing() bool {
@@ -4384,7 +4451,7 @@ type ProbedCompanion struct {
 
 func (x *ProbedCompanion) Reset() {
 	*x = ProbedCompanion{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[62]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4396,7 +4463,7 @@ func (x *ProbedCompanion) String() string {
 func (*ProbedCompanion) ProtoMessage() {}
 
 func (x *ProbedCompanion) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[62]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4409,7 +4476,7 @@ func (x *ProbedCompanion) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProbedCompanion.ProtoReflect.Descriptor instead.
 func (*ProbedCompanion) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{62}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *ProbedCompanion) GetName() string {
@@ -4449,7 +4516,7 @@ type ProbedDestination struct {
 
 func (x *ProbedDestination) Reset() {
 	*x = ProbedDestination{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[63]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4461,7 +4528,7 @@ func (x *ProbedDestination) String() string {
 func (*ProbedDestination) ProtoMessage() {}
 
 func (x *ProbedDestination) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[63]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4474,7 +4541,7 @@ func (x *ProbedDestination) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProbedDestination.ProtoReflect.Descriptor instead.
 func (*ProbedDestination) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{63}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *ProbedDestination) GetPaths() []*ProbedPath {
@@ -4495,7 +4562,7 @@ type ProbedPath struct {
 
 func (x *ProbedPath) Reset() {
 	*x = ProbedPath{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[64]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4507,7 +4574,7 @@ func (x *ProbedPath) String() string {
 func (*ProbedPath) ProtoMessage() {}
 
 func (x *ProbedPath) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[64]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4520,7 +4587,7 @@ func (x *ProbedPath) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProbedPath.ProtoReflect.Descriptor instead.
 func (*ProbedPath) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{64}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *ProbedPath) GetOccupants() []*ProbedOccupant {
@@ -4541,7 +4608,7 @@ type ProbedOccupant struct {
 
 func (x *ProbedOccupant) Reset() {
 	*x = ProbedOccupant{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[65]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4553,7 +4620,7 @@ func (x *ProbedOccupant) String() string {
 func (*ProbedOccupant) ProtoMessage() {}
 
 func (x *ProbedOccupant) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[65]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4566,7 +4633,7 @@ func (x *ProbedOccupant) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProbedOccupant.ProtoReflect.Descriptor instead.
 func (*ProbedOccupant) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{65}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *ProbedOccupant) GetName() string {
@@ -4603,7 +4670,7 @@ type ProbedPayload struct {
 
 func (x *ProbedPayload) Reset() {
 	*x = ProbedPayload{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[66]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4615,7 +4682,7 @@ func (x *ProbedPayload) String() string {
 func (*ProbedPayload) ProtoMessage() {}
 
 func (x *ProbedPayload) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[66]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4628,7 +4695,7 @@ func (x *ProbedPayload) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProbedPayload.ProtoReflect.Descriptor instead.
 func (*ProbedPayload) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{66}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *ProbedPayload) GetMissing() bool {
@@ -4671,7 +4738,7 @@ type RemoveIfRequest struct {
 
 func (x *RemoveIfRequest) Reset() {
 	*x = RemoveIfRequest{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[67]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4683,7 +4750,7 @@ func (x *RemoveIfRequest) String() string {
 func (*RemoveIfRequest) ProtoMessage() {}
 
 func (x *RemoveIfRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[67]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4696,7 +4763,7 @@ func (x *RemoveIfRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveIfRequest.ProtoReflect.Descriptor instead.
 func (*RemoveIfRequest) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{67}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *RemoveIfRequest) GetRootId() []byte {
@@ -4736,7 +4803,7 @@ type RemoveIfResponse struct {
 
 func (x *RemoveIfResponse) Reset() {
 	*x = RemoveIfResponse{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[68]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4748,7 +4815,7 @@ func (x *RemoveIfResponse) String() string {
 func (*RemoveIfResponse) ProtoMessage() {}
 
 func (x *RemoveIfResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[68]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4761,7 +4828,7 @@ func (x *RemoveIfResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveIfResponse.ProtoReflect.Descriptor instead.
 func (*RemoveIfResponse) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{68}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *RemoveIfResponse) GetRemoval() Removal {
@@ -4782,7 +4849,7 @@ type Unprobed struct {
 
 func (x *Unprobed) Reset() {
 	*x = Unprobed{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[69]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4794,7 +4861,7 @@ func (x *Unprobed) String() string {
 func (*Unprobed) ProtoMessage() {}
 
 func (x *Unprobed) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[69]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4807,7 +4874,7 @@ func (x *Unprobed) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Unprobed.ProtoReflect.Descriptor instead.
 func (*Unprobed) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{69}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *Unprobed) GetLine() string {
@@ -4830,7 +4897,7 @@ type FolderError struct {
 
 func (x *FolderError) Reset() {
 	*x = FolderError{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[70]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4842,7 +4909,7 @@ func (x *FolderError) String() string {
 func (*FolderError) ProtoMessage() {}
 
 func (x *FolderError) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[70]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4855,7 +4922,7 @@ func (x *FolderError) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FolderError.ProtoReflect.Descriptor instead.
 func (*FolderError) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{70}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *FolderError) GetKind() FolderErrorKind {
@@ -4894,7 +4961,7 @@ type NotReady struct {
 
 func (x *NotReady) Reset() {
 	*x = NotReady{}
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[71]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4906,7 +4973,7 @@ func (x *NotReady) String() string {
 func (*NotReady) ProtoMessage() {}
 
 func (x *NotReady) ProtoReflect() protoreflect.Message {
-	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[71]
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4919,7 +4986,7 @@ func (x *NotReady) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NotReady.ProtoReflect.Descriptor instead.
 func (*NotReady) Descriptor() ([]byte, []int) {
-	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{71}
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *NotReady) GetState() RootState {
@@ -4941,6 +5008,105 @@ func (x *NotReady) GetUnknown() bool {
 		return x.Unknown
 	}
 	return false
+}
+
+type LocateRequest struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	RootId []byte                 `protobuf:"bytes,1,opt,name=root_id,json=rootId,proto3" json:"root_id,omitempty"`
+	// at most 2000 relative folders
+	Rels          []string `protobuf:"bytes,2,rep,name=rels,proto3" json:"rels,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LocateRequest) Reset() {
+	*x = LocateRequest{}
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[73]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LocateRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LocateRequest) ProtoMessage() {}
+
+func (x *LocateRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[73]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LocateRequest.ProtoReflect.Descriptor instead.
+func (*LocateRequest) Descriptor() ([]byte, []int) {
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{73}
+}
+
+func (x *LocateRequest) GetRootId() []byte {
+	if x != nil {
+		return x.RootId
+	}
+	return nil
+}
+
+func (x *LocateRequest) GetRels() []string {
+	if x != nil {
+		return x.Rels
+	}
+	return nil
+}
+
+type LocateResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// spelled[i] is rels[i] as the disk spells it, empty when it isn't a
+	// folder under the root.
+	Spelled       []string `protobuf:"bytes,1,rep,name=spelled,proto3" json:"spelled,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LocateResponse) Reset() {
+	*x = LocateResponse{}
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[74]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LocateResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LocateResponse) ProtoMessage() {}
+
+func (x *LocateResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_slipstream_storage_v1_storage_proto_msgTypes[74]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LocateResponse.ProtoReflect.Descriptor instead.
+func (*LocateResponse) Descriptor() ([]byte, []int) {
+	return file_slipstream_storage_v1_storage_proto_rawDescGZIP(), []int{74}
+}
+
+func (x *LocateResponse) GetSpelled() []string {
+	if x != nil {
+		return x.Spelled
+	}
+	return nil
 }
 
 var File_slipstream_storage_v1_storage_proto protoreflect.FileDescriptor
@@ -4982,7 +5148,7 @@ const file_slipstream_storage_v1_storage_proto_rawDesc = "" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x1f\n" +
 	"\vshow_hidden\x18\x02 \x01(\bR\n" +
 	"showHidden\x128\n" +
-	"\apurpose\x18\x03 \x01(\x0e2\x1e.slipstream.storage.v1.PurposeR\apurpose\"\xd0\x02\n" +
+	"\apurpose\x18\x03 \x01(\x0e2\x1e.slipstream.storage.v1.PurposeR\apurpose\"\x83\x03\n" +
 	"\x0eBrowseResponse\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x16\n" +
 	"\x06parent\x18\x02 \x01(\tR\x06parent\x12:\n" +
@@ -4991,7 +5157,11 @@ const file_slipstream_storage_v1_storage_proto_rawDesc = "" +
 	"\afolders\x18\x05 \x03(\v2\x1d.slipstream.storage.v1.FolderR\afolders\x12\x16\n" +
 	"\x06hidden\x18\x06 \x01(\x03R\x06hidden\x124\n" +
 	"\x06places\x18\a \x03(\v2\x1c.slipstream.storage.v1.PlaceR\x06places\x12\x18\n" +
-	"\aservice\x18\b \x01(\bR\aservice\"1\n" +
+	"\aservice\x18\b \x01(\bR\aservice\x121\n" +
+	"\x05files\x18\t \x03(\v2\x1b.slipstream.storage.v1.FileR\x05files\".\n" +
+	"\x04File\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
+	"\x04path\x18\x02 \x01(\tR\x04path\"1\n" +
 	"\aSegment\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
 	"\x04path\x18\x02 \x01(\tR\x04path\"L\n" +
@@ -5225,7 +5395,12 @@ const file_slipstream_storage_v1_storage_proto_rawDesc = "" +
 	"\bNotReady\x126\n" +
 	"\x05state\x18\x01 \x01(\x0e2 .slipstream.storage.v1.RootStateR\x05state\x12\x1a\n" +
 	"\bdraining\x18\x02 \x01(\bR\bdraining\x12\x18\n" +
-	"\aunknown\x18\x03 \x01(\bR\aunknown*\xbf\x01\n" +
+	"\aunknown\x18\x03 \x01(\bR\aunknown\"<\n" +
+	"\rLocateRequest\x12\x17\n" +
+	"\aroot_id\x18\x01 \x01(\fR\x06rootId\x12\x12\n" +
+	"\x04rels\x18\x02 \x03(\tR\x04rels\"*\n" +
+	"\x0eLocateResponse\x12\x18\n" +
+	"\aspelled\x18\x01 \x03(\tR\aspelled*\xbf\x01\n" +
 	"\tRootState\x12\x1a\n" +
 	"\x16ROOT_STATE_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10ROOT_STATE_READY\x10\x01\x12\x16\n" +
@@ -5239,7 +5414,7 @@ const file_slipstream_storage_v1_storage_proto_rawDesc = "" +
 	"\x17VOLUME_KIND_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11VOLUME_KIND_LOCAL\x10\x01\x12\x19\n" +
 	"\x15VOLUME_KIND_REMOVABLE\x10\x02\x12\x17\n" +
-	"\x13VOLUME_KIND_NETWORK\x10\x03*\xa7\x01\n" +
+	"\x13VOLUME_KIND_NETWORK\x10\x03*\xbd\x01\n" +
 	"\aPurpose\x12\x17\n" +
 	"\x13PURPOSE_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fPURPOSE_ROOT\x10\x01\x12\x15\n" +
@@ -5247,7 +5422,8 @@ const file_slipstream_storage_v1_storage_proto_rawDesc = "" +
 	"\x15PURPOSE_CLIENT_FOLDER\x10\x03\x12\x12\n" +
 	"\x0ePURPOSE_IMPORT\x10\x04\x12\x13\n" +
 	"\x0fPURPOSE_BACKUPS\x10\x05\x12\x16\n" +
-	"\x12PURPOSE_CONVERTING\x10\x06*\x9e\x03\n" +
+	"\x12PURPOSE_CONVERTING\x10\x06\x12\x14\n" +
+	"\x10PURPOSE_DATABASE\x10\a*\x9e\x03\n" +
 	"\x06Reason\x12\x16\n" +
 	"\x12REASON_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13REASON_NOT_ABSOLUTE\x10\x01\x12\x14\n" +
@@ -5298,7 +5474,7 @@ const file_slipstream_storage_v1_storage_proto_rawDesc = "" +
 	"\x1eFOLDER_ERROR_KIND_NOT_A_FOLDER\x10\x02\x12\x1c\n" +
 	"\x18FOLDER_ERROR_KIND_DENIED\x10\x03\x12\"\n" +
 	"\x1eFOLDER_ERROR_KIND_UNRESPONSIVE\x10\x04\x12\x18\n" +
-	"\x14FOLDER_ERROR_KIND_IO\x10\x052\xa7\b\n" +
+	"\x14FOLDER_ERROR_KIND_IO\x10\x052\xfe\b\n" +
 	"\x0eStorageService\x12U\n" +
 	"\x06Verify\x12$.slipstream.storage.v1.VerifyRequest\x1a%.slipstream.storage.v1.VerifyResponse\x12R\n" +
 	"\x05Place\x12#.slipstream.storage.v1.PlaceRequest\x1a$.slipstream.storage.v1.PlaceResponse\x12O\n" +
@@ -5308,7 +5484,8 @@ const file_slipstream_storage_v1_storage_proto_rawDesc = "" +
 	"\x06Remove\x12$.slipstream.storage.v1.RemoveRequest\x1a%.slipstream.storage.v1.RemoveResponse\x12O\n" +
 	"\x04List\x12\".slipstream.storage.v1.ListRequest\x1a#.slipstream.storage.v1.ListResponse\x12U\n" +
 	"\x06Sample\x12$.slipstream.storage.v1.SampleRequest\x1a%.slipstream.storage.v1.SampleResponse\x12O\n" +
-	"\x04Walk\x12\".slipstream.storage.v1.WalkRequest\x1a#.slipstream.storage.v1.WalkResponse\x12R\n" +
+	"\x04Walk\x12\".slipstream.storage.v1.WalkRequest\x1a#.slipstream.storage.v1.WalkResponse\x12U\n" +
+	"\x06Locate\x12$.slipstream.storage.v1.LocateRequest\x1a%.slipstream.storage.v1.LocateResponse\x12R\n" +
 	"\x05Probe\x12#.slipstream.storage.v1.ProbeRequest\x1a$.slipstream.storage.v1.ProbeResponse\x12^\n" +
 	"\tProbeMove\x12'.slipstream.storage.v1.ProbeMoveRequest\x1a(.slipstream.storage.v1.ProbeMoveResponse\x12[\n" +
 	"\bRemoveIf\x12&.slipstream.storage.v1.RemoveIfRequest\x1a'.slipstream.storage.v1.RemoveIfResponse\x1a\r\xc2\xf3\x18\t\x1a\astorage2\xcb\x04\n" +
@@ -5336,7 +5513,7 @@ func file_slipstream_storage_v1_storage_proto_rawDescGZIP() []byte {
 }
 
 var file_slipstream_storage_v1_storage_proto_enumTypes = make([]protoimpl.EnumInfo, 10)
-var file_slipstream_storage_v1_storage_proto_msgTypes = make([]protoimpl.MessageInfo, 72)
+var file_slipstream_storage_v1_storage_proto_msgTypes = make([]protoimpl.MessageInfo, 75)
 var file_slipstream_storage_v1_storage_proto_goTypes = []any{
 	(RootState)(0),               // 0: slipstream.storage.v1.RootState
 	(VolumeKind)(0),              // 1: slipstream.storage.v1.VolumeKind
@@ -5356,70 +5533,73 @@ var file_slipstream_storage_v1_storage_proto_goTypes = []any{
 	(*Result)(nil),               // 15: slipstream.storage.v1.Result
 	(*BrowseRequest)(nil),        // 16: slipstream.storage.v1.BrowseRequest
 	(*BrowseResponse)(nil),       // 17: slipstream.storage.v1.BrowseResponse
-	(*Segment)(nil),              // 18: slipstream.storage.v1.Segment
-	(*Folder)(nil),               // 19: slipstream.storage.v1.Folder
-	(*Place)(nil),                // 20: slipstream.storage.v1.Place
-	(*SuggestRequest)(nil),       // 21: slipstream.storage.v1.SuggestRequest
-	(*SuggestResponse)(nil),      // 22: slipstream.storage.v1.SuggestResponse
-	(*MakeFolderRequest)(nil),    // 23: slipstream.storage.v1.MakeFolderRequest
-	(*MakeFolderResponse)(nil),   // 24: slipstream.storage.v1.MakeFolderResponse
-	(*CheckRequest)(nil),         // 25: slipstream.storage.v1.CheckRequest
-	(*Other)(nil),                // 26: slipstream.storage.v1.Other
-	(*CheckResponse)(nil),        // 27: slipstream.storage.v1.CheckResponse
-	(*VerifyRequest)(nil),        // 28: slipstream.storage.v1.VerifyRequest
-	(*Recorded)(nil),             // 29: slipstream.storage.v1.Recorded
-	(*VerifyResponse)(nil),       // 30: slipstream.storage.v1.VerifyResponse
-	(*Missing)(nil),              // 31: slipstream.storage.v1.Missing
-	(*PlaceRequest)(nil),         // 32: slipstream.storage.v1.PlaceRequest
-	(*LibrarySource)(nil),        // 33: slipstream.storage.v1.LibrarySource
-	(*ArrivingSource)(nil),       // 34: slipstream.storage.v1.ArrivingSource
-	(*PlaceResponse)(nil),        // 35: slipstream.storage.v1.PlaceResponse
-	(*NeedsCopy)(nil),            // 36: slipstream.storage.v1.NeedsCopy
-	(*NeedsSpace)(nil),           // 37: slipstream.storage.v1.NeedsSpace
-	(*Payload)(nil),              // 38: slipstream.storage.v1.Payload
-	(*Outside)(nil),              // 39: slipstream.storage.v1.Outside
-	(*ListVideosRequest)(nil),    // 40: slipstream.storage.v1.ListVideosRequest
-	(*ListVideosResponse)(nil),   // 41: slipstream.storage.v1.ListVideosResponse
-	(*Listed)(nil),               // 42: slipstream.storage.v1.Listed
-	(*RemoveSourceRequest)(nil),  // 43: slipstream.storage.v1.RemoveSourceRequest
-	(*RemoveSourceResponse)(nil), // 44: slipstream.storage.v1.RemoveSourceResponse
-	(*MoveRequest)(nil),          // 45: slipstream.storage.v1.MoveRequest
-	(*MoveResponse)(nil),         // 46: slipstream.storage.v1.MoveResponse
-	(*SurveyRequest)(nil),        // 47: slipstream.storage.v1.SurveyRequest
-	(*Planned)(nil),              // 48: slipstream.storage.v1.Planned
-	(*SurveyResponse)(nil),       // 49: slipstream.storage.v1.SurveyResponse
-	(*Surveyed)(nil),             // 50: slipstream.storage.v1.Surveyed
-	(*Occupant)(nil),             // 51: slipstream.storage.v1.Occupant
-	(*PruneRequest)(nil),         // 52: slipstream.storage.v1.PruneRequest
-	(*PruneResponse)(nil),        // 53: slipstream.storage.v1.PruneResponse
-	(*Identity)(nil),             // 54: slipstream.storage.v1.Identity
-	(*RemoveRequest)(nil),        // 55: slipstream.storage.v1.RemoveRequest
-	(*RemoveResponse)(nil),       // 56: slipstream.storage.v1.RemoveResponse
-	(*ListRequest)(nil),          // 57: slipstream.storage.v1.ListRequest
-	(*ListResponse)(nil),         // 58: slipstream.storage.v1.ListResponse
-	(*SampleRequest)(nil),        // 59: slipstream.storage.v1.SampleRequest
-	(*SampleResponse)(nil),       // 60: slipstream.storage.v1.SampleResponse
-	(*WalkRequest)(nil),          // 61: slipstream.storage.v1.WalkRequest
-	(*WalkResponse)(nil),         // 62: slipstream.storage.v1.WalkResponse
-	(*Walked)(nil),               // 63: slipstream.storage.v1.Walked
-	(*Unread)(nil),               // 64: slipstream.storage.v1.Unread
-	(*ProbeRequest)(nil),         // 65: slipstream.storage.v1.ProbeRequest
-	(*ProbeResponse)(nil),        // 66: slipstream.storage.v1.ProbeResponse
-	(*ProbeMoveRequest)(nil),     // 67: slipstream.storage.v1.ProbeMoveRequest
-	(*ProbeRoot)(nil),            // 68: slipstream.storage.v1.ProbeRoot
-	(*ProbeMoveResponse)(nil),    // 69: slipstream.storage.v1.ProbeMoveResponse
-	(*ProbedSource)(nil),         // 70: slipstream.storage.v1.ProbedSource
-	(*ProbedFile)(nil),           // 71: slipstream.storage.v1.ProbedFile
-	(*ProbedCompanion)(nil),      // 72: slipstream.storage.v1.ProbedCompanion
-	(*ProbedDestination)(nil),    // 73: slipstream.storage.v1.ProbedDestination
-	(*ProbedPath)(nil),           // 74: slipstream.storage.v1.ProbedPath
-	(*ProbedOccupant)(nil),       // 75: slipstream.storage.v1.ProbedOccupant
-	(*ProbedPayload)(nil),        // 76: slipstream.storage.v1.ProbedPayload
-	(*RemoveIfRequest)(nil),      // 77: slipstream.storage.v1.RemoveIfRequest
-	(*RemoveIfResponse)(nil),     // 78: slipstream.storage.v1.RemoveIfResponse
-	(*Unprobed)(nil),             // 79: slipstream.storage.v1.Unprobed
-	(*FolderError)(nil),          // 80: slipstream.storage.v1.FolderError
-	(*NotReady)(nil),             // 81: slipstream.storage.v1.NotReady
+	(*File)(nil),                 // 18: slipstream.storage.v1.File
+	(*Segment)(nil),              // 19: slipstream.storage.v1.Segment
+	(*Folder)(nil),               // 20: slipstream.storage.v1.Folder
+	(*Place)(nil),                // 21: slipstream.storage.v1.Place
+	(*SuggestRequest)(nil),       // 22: slipstream.storage.v1.SuggestRequest
+	(*SuggestResponse)(nil),      // 23: slipstream.storage.v1.SuggestResponse
+	(*MakeFolderRequest)(nil),    // 24: slipstream.storage.v1.MakeFolderRequest
+	(*MakeFolderResponse)(nil),   // 25: slipstream.storage.v1.MakeFolderResponse
+	(*CheckRequest)(nil),         // 26: slipstream.storage.v1.CheckRequest
+	(*Other)(nil),                // 27: slipstream.storage.v1.Other
+	(*CheckResponse)(nil),        // 28: slipstream.storage.v1.CheckResponse
+	(*VerifyRequest)(nil),        // 29: slipstream.storage.v1.VerifyRequest
+	(*Recorded)(nil),             // 30: slipstream.storage.v1.Recorded
+	(*VerifyResponse)(nil),       // 31: slipstream.storage.v1.VerifyResponse
+	(*Missing)(nil),              // 32: slipstream.storage.v1.Missing
+	(*PlaceRequest)(nil),         // 33: slipstream.storage.v1.PlaceRequest
+	(*LibrarySource)(nil),        // 34: slipstream.storage.v1.LibrarySource
+	(*ArrivingSource)(nil),       // 35: slipstream.storage.v1.ArrivingSource
+	(*PlaceResponse)(nil),        // 36: slipstream.storage.v1.PlaceResponse
+	(*NeedsCopy)(nil),            // 37: slipstream.storage.v1.NeedsCopy
+	(*NeedsSpace)(nil),           // 38: slipstream.storage.v1.NeedsSpace
+	(*Payload)(nil),              // 39: slipstream.storage.v1.Payload
+	(*Outside)(nil),              // 40: slipstream.storage.v1.Outside
+	(*ListVideosRequest)(nil),    // 41: slipstream.storage.v1.ListVideosRequest
+	(*ListVideosResponse)(nil),   // 42: slipstream.storage.v1.ListVideosResponse
+	(*Listed)(nil),               // 43: slipstream.storage.v1.Listed
+	(*RemoveSourceRequest)(nil),  // 44: slipstream.storage.v1.RemoveSourceRequest
+	(*RemoveSourceResponse)(nil), // 45: slipstream.storage.v1.RemoveSourceResponse
+	(*MoveRequest)(nil),          // 46: slipstream.storage.v1.MoveRequest
+	(*MoveResponse)(nil),         // 47: slipstream.storage.v1.MoveResponse
+	(*SurveyRequest)(nil),        // 48: slipstream.storage.v1.SurveyRequest
+	(*Planned)(nil),              // 49: slipstream.storage.v1.Planned
+	(*SurveyResponse)(nil),       // 50: slipstream.storage.v1.SurveyResponse
+	(*Surveyed)(nil),             // 51: slipstream.storage.v1.Surveyed
+	(*Occupant)(nil),             // 52: slipstream.storage.v1.Occupant
+	(*PruneRequest)(nil),         // 53: slipstream.storage.v1.PruneRequest
+	(*PruneResponse)(nil),        // 54: slipstream.storage.v1.PruneResponse
+	(*Identity)(nil),             // 55: slipstream.storage.v1.Identity
+	(*RemoveRequest)(nil),        // 56: slipstream.storage.v1.RemoveRequest
+	(*RemoveResponse)(nil),       // 57: slipstream.storage.v1.RemoveResponse
+	(*ListRequest)(nil),          // 58: slipstream.storage.v1.ListRequest
+	(*ListResponse)(nil),         // 59: slipstream.storage.v1.ListResponse
+	(*SampleRequest)(nil),        // 60: slipstream.storage.v1.SampleRequest
+	(*SampleResponse)(nil),       // 61: slipstream.storage.v1.SampleResponse
+	(*WalkRequest)(nil),          // 62: slipstream.storage.v1.WalkRequest
+	(*WalkResponse)(nil),         // 63: slipstream.storage.v1.WalkResponse
+	(*Walked)(nil),               // 64: slipstream.storage.v1.Walked
+	(*Unread)(nil),               // 65: slipstream.storage.v1.Unread
+	(*ProbeRequest)(nil),         // 66: slipstream.storage.v1.ProbeRequest
+	(*ProbeResponse)(nil),        // 67: slipstream.storage.v1.ProbeResponse
+	(*ProbeMoveRequest)(nil),     // 68: slipstream.storage.v1.ProbeMoveRequest
+	(*ProbeRoot)(nil),            // 69: slipstream.storage.v1.ProbeRoot
+	(*ProbeMoveResponse)(nil),    // 70: slipstream.storage.v1.ProbeMoveResponse
+	(*ProbedSource)(nil),         // 71: slipstream.storage.v1.ProbedSource
+	(*ProbedFile)(nil),           // 72: slipstream.storage.v1.ProbedFile
+	(*ProbedCompanion)(nil),      // 73: slipstream.storage.v1.ProbedCompanion
+	(*ProbedDestination)(nil),    // 74: slipstream.storage.v1.ProbedDestination
+	(*ProbedPath)(nil),           // 75: slipstream.storage.v1.ProbedPath
+	(*ProbedOccupant)(nil),       // 76: slipstream.storage.v1.ProbedOccupant
+	(*ProbedPayload)(nil),        // 77: slipstream.storage.v1.ProbedPayload
+	(*RemoveIfRequest)(nil),      // 78: slipstream.storage.v1.RemoveIfRequest
+	(*RemoveIfResponse)(nil),     // 79: slipstream.storage.v1.RemoveIfResponse
+	(*Unprobed)(nil),             // 80: slipstream.storage.v1.Unprobed
+	(*FolderError)(nil),          // 81: slipstream.storage.v1.FolderError
+	(*NotReady)(nil),             // 82: slipstream.storage.v1.NotReady
+	(*LocateRequest)(nil),        // 83: slipstream.storage.v1.LocateRequest
+	(*LocateResponse)(nil),       // 84: slipstream.storage.v1.LocateResponse
 }
 var file_slipstream_storage_v1_storage_proto_depIdxs = []int32{
 	11, // 0: slipstream.storage.v1.Intent.roots:type_name -> slipstream.storage.v1.Root
@@ -5428,93 +5608,96 @@ var file_slipstream_storage_v1_storage_proto_depIdxs = []int32{
 	0,  // 3: slipstream.storage.v1.RootFacts.state:type_name -> slipstream.storage.v1.RootState
 	1,  // 4: slipstream.storage.v1.Volume.kind:type_name -> slipstream.storage.v1.VolumeKind
 	2,  // 5: slipstream.storage.v1.BrowseRequest.purpose:type_name -> slipstream.storage.v1.Purpose
-	18, // 6: slipstream.storage.v1.BrowseResponse.segments:type_name -> slipstream.storage.v1.Segment
+	19, // 6: slipstream.storage.v1.BrowseResponse.segments:type_name -> slipstream.storage.v1.Segment
 	14, // 7: slipstream.storage.v1.BrowseResponse.volume:type_name -> slipstream.storage.v1.Volume
-	19, // 8: slipstream.storage.v1.BrowseResponse.folders:type_name -> slipstream.storage.v1.Folder
-	20, // 9: slipstream.storage.v1.BrowseResponse.places:type_name -> slipstream.storage.v1.Place
-	1,  // 10: slipstream.storage.v1.Place.kind:type_name -> slipstream.storage.v1.VolumeKind
-	26, // 11: slipstream.storage.v1.CheckRequest.others:type_name -> slipstream.storage.v1.Other
-	2,  // 12: slipstream.storage.v1.CheckRequest.purpose:type_name -> slipstream.storage.v1.Purpose
-	14, // 13: slipstream.storage.v1.CheckResponse.volume:type_name -> slipstream.storage.v1.Volume
-	3,  // 14: slipstream.storage.v1.CheckResponse.refusal:type_name -> slipstream.storage.v1.Reason
-	29, // 15: slipstream.storage.v1.VerifyRequest.files:type_name -> slipstream.storage.v1.Recorded
-	31, // 16: slipstream.storage.v1.VerifyResponse.missing:type_name -> slipstream.storage.v1.Missing
-	4,  // 17: slipstream.storage.v1.Missing.reason:type_name -> slipstream.storage.v1.MissingReason
-	38, // 18: slipstream.storage.v1.PlaceRequest.payload:type_name -> slipstream.storage.v1.Payload
-	33, // 19: slipstream.storage.v1.PlaceRequest.library:type_name -> slipstream.storage.v1.LibrarySource
-	34, // 20: slipstream.storage.v1.PlaceRequest.arriving:type_name -> slipstream.storage.v1.ArrivingSource
-	5,  // 21: slipstream.storage.v1.PlaceResponse.step:type_name -> slipstream.storage.v1.PlaceStep
-	54, // 22: slipstream.storage.v1.PlaceResponse.identity:type_name -> slipstream.storage.v1.Identity
-	42, // 23: slipstream.storage.v1.ListVideosResponse.files:type_name -> slipstream.storage.v1.Listed
-	54, // 24: slipstream.storage.v1.Listed.identity:type_name -> slipstream.storage.v1.Identity
-	54, // 25: slipstream.storage.v1.MoveResponse.identity:type_name -> slipstream.storage.v1.Identity
-	48, // 26: slipstream.storage.v1.SurveyRequest.planned:type_name -> slipstream.storage.v1.Planned
-	50, // 27: slipstream.storage.v1.SurveyResponse.surveyed:type_name -> slipstream.storage.v1.Surveyed
-	51, // 28: slipstream.storage.v1.Surveyed.occupants:type_name -> slipstream.storage.v1.Occupant
-	54, // 29: slipstream.storage.v1.Occupant.identity:type_name -> slipstream.storage.v1.Identity
-	6,  // 30: slipstream.storage.v1.ListRequest.folder:type_name -> slipstream.storage.v1.HeldFolder
-	63, // 31: slipstream.storage.v1.WalkResponse.entries:type_name -> slipstream.storage.v1.Walked
-	64, // 32: slipstream.storage.v1.WalkResponse.unread:type_name -> slipstream.storage.v1.Unread
-	54, // 33: slipstream.storage.v1.Walked.identity:type_name -> slipstream.storage.v1.Identity
-	7,  // 34: slipstream.storage.v1.Unread.reason:type_name -> slipstream.storage.v1.UnreadReason
-	68, // 35: slipstream.storage.v1.ProbeMoveRequest.sources:type_name -> slipstream.storage.v1.ProbeRoot
-	68, // 36: slipstream.storage.v1.ProbeMoveRequest.destinations:type_name -> slipstream.storage.v1.ProbeRoot
-	38, // 37: slipstream.storage.v1.ProbeMoveRequest.payloads:type_name -> slipstream.storage.v1.Payload
-	70, // 38: slipstream.storage.v1.ProbeMoveResponse.sources:type_name -> slipstream.storage.v1.ProbedSource
-	73, // 39: slipstream.storage.v1.ProbeMoveResponse.destinations:type_name -> slipstream.storage.v1.ProbedDestination
-	76, // 40: slipstream.storage.v1.ProbeMoveResponse.payloads:type_name -> slipstream.storage.v1.ProbedPayload
-	71, // 41: slipstream.storage.v1.ProbedSource.files:type_name -> slipstream.storage.v1.ProbedFile
-	54, // 42: slipstream.storage.v1.ProbedFile.identity:type_name -> slipstream.storage.v1.Identity
-	72, // 43: slipstream.storage.v1.ProbedFile.companions:type_name -> slipstream.storage.v1.ProbedCompanion
-	54, // 44: slipstream.storage.v1.ProbedCompanion.identity:type_name -> slipstream.storage.v1.Identity
-	74, // 45: slipstream.storage.v1.ProbedDestination.paths:type_name -> slipstream.storage.v1.ProbedPath
-	75, // 46: slipstream.storage.v1.ProbedPath.occupants:type_name -> slipstream.storage.v1.ProbedOccupant
-	54, // 47: slipstream.storage.v1.ProbedOccupant.identity:type_name -> slipstream.storage.v1.Identity
-	54, // 48: slipstream.storage.v1.ProbedPayload.identity:type_name -> slipstream.storage.v1.Identity
-	8,  // 49: slipstream.storage.v1.RemoveIfResponse.removal:type_name -> slipstream.storage.v1.Removal
-	9,  // 50: slipstream.storage.v1.FolderError.kind:type_name -> slipstream.storage.v1.FolderErrorKind
-	0,  // 51: slipstream.storage.v1.NotReady.state:type_name -> slipstream.storage.v1.RootState
-	28, // 52: slipstream.storage.v1.StorageService.Verify:input_type -> slipstream.storage.v1.VerifyRequest
-	32, // 53: slipstream.storage.v1.StorageService.Place:input_type -> slipstream.storage.v1.PlaceRequest
-	45, // 54: slipstream.storage.v1.StorageService.Move:input_type -> slipstream.storage.v1.MoveRequest
-	47, // 55: slipstream.storage.v1.StorageService.Survey:input_type -> slipstream.storage.v1.SurveyRequest
-	52, // 56: slipstream.storage.v1.StorageService.Prune:input_type -> slipstream.storage.v1.PruneRequest
-	55, // 57: slipstream.storage.v1.StorageService.Remove:input_type -> slipstream.storage.v1.RemoveRequest
-	57, // 58: slipstream.storage.v1.StorageService.List:input_type -> slipstream.storage.v1.ListRequest
-	59, // 59: slipstream.storage.v1.StorageService.Sample:input_type -> slipstream.storage.v1.SampleRequest
-	61, // 60: slipstream.storage.v1.StorageService.Walk:input_type -> slipstream.storage.v1.WalkRequest
-	65, // 61: slipstream.storage.v1.StorageService.Probe:input_type -> slipstream.storage.v1.ProbeRequest
-	67, // 62: slipstream.storage.v1.StorageService.ProbeMove:input_type -> slipstream.storage.v1.ProbeMoveRequest
-	77, // 63: slipstream.storage.v1.StorageService.RemoveIf:input_type -> slipstream.storage.v1.RemoveIfRequest
-	16, // 64: slipstream.storage.v1.FolderService.Browse:input_type -> slipstream.storage.v1.BrowseRequest
-	21, // 65: slipstream.storage.v1.FolderService.Suggest:input_type -> slipstream.storage.v1.SuggestRequest
-	23, // 66: slipstream.storage.v1.FolderService.MakeFolder:input_type -> slipstream.storage.v1.MakeFolderRequest
-	25, // 67: slipstream.storage.v1.FolderService.Check:input_type -> slipstream.storage.v1.CheckRequest
-	40, // 68: slipstream.storage.v1.FolderService.ListVideos:input_type -> slipstream.storage.v1.ListVideosRequest
-	43, // 69: slipstream.storage.v1.FolderService.RemoveSource:input_type -> slipstream.storage.v1.RemoveSourceRequest
-	30, // 70: slipstream.storage.v1.StorageService.Verify:output_type -> slipstream.storage.v1.VerifyResponse
-	35, // 71: slipstream.storage.v1.StorageService.Place:output_type -> slipstream.storage.v1.PlaceResponse
-	46, // 72: slipstream.storage.v1.StorageService.Move:output_type -> slipstream.storage.v1.MoveResponse
-	49, // 73: slipstream.storage.v1.StorageService.Survey:output_type -> slipstream.storage.v1.SurveyResponse
-	53, // 74: slipstream.storage.v1.StorageService.Prune:output_type -> slipstream.storage.v1.PruneResponse
-	56, // 75: slipstream.storage.v1.StorageService.Remove:output_type -> slipstream.storage.v1.RemoveResponse
-	58, // 76: slipstream.storage.v1.StorageService.List:output_type -> slipstream.storage.v1.ListResponse
-	60, // 77: slipstream.storage.v1.StorageService.Sample:output_type -> slipstream.storage.v1.SampleResponse
-	62, // 78: slipstream.storage.v1.StorageService.Walk:output_type -> slipstream.storage.v1.WalkResponse
-	66, // 79: slipstream.storage.v1.StorageService.Probe:output_type -> slipstream.storage.v1.ProbeResponse
-	69, // 80: slipstream.storage.v1.StorageService.ProbeMove:output_type -> slipstream.storage.v1.ProbeMoveResponse
-	78, // 81: slipstream.storage.v1.StorageService.RemoveIf:output_type -> slipstream.storage.v1.RemoveIfResponse
-	17, // 82: slipstream.storage.v1.FolderService.Browse:output_type -> slipstream.storage.v1.BrowseResponse
-	22, // 83: slipstream.storage.v1.FolderService.Suggest:output_type -> slipstream.storage.v1.SuggestResponse
-	24, // 84: slipstream.storage.v1.FolderService.MakeFolder:output_type -> slipstream.storage.v1.MakeFolderResponse
-	27, // 85: slipstream.storage.v1.FolderService.Check:output_type -> slipstream.storage.v1.CheckResponse
-	41, // 86: slipstream.storage.v1.FolderService.ListVideos:output_type -> slipstream.storage.v1.ListVideosResponse
-	44, // 87: slipstream.storage.v1.FolderService.RemoveSource:output_type -> slipstream.storage.v1.RemoveSourceResponse
-	70, // [70:88] is the sub-list for method output_type
-	52, // [52:70] is the sub-list for method input_type
-	52, // [52:52] is the sub-list for extension type_name
-	52, // [52:52] is the sub-list for extension extendee
-	0,  // [0:52] is the sub-list for field type_name
+	20, // 8: slipstream.storage.v1.BrowseResponse.folders:type_name -> slipstream.storage.v1.Folder
+	21, // 9: slipstream.storage.v1.BrowseResponse.places:type_name -> slipstream.storage.v1.Place
+	18, // 10: slipstream.storage.v1.BrowseResponse.files:type_name -> slipstream.storage.v1.File
+	1,  // 11: slipstream.storage.v1.Place.kind:type_name -> slipstream.storage.v1.VolumeKind
+	27, // 12: slipstream.storage.v1.CheckRequest.others:type_name -> slipstream.storage.v1.Other
+	2,  // 13: slipstream.storage.v1.CheckRequest.purpose:type_name -> slipstream.storage.v1.Purpose
+	14, // 14: slipstream.storage.v1.CheckResponse.volume:type_name -> slipstream.storage.v1.Volume
+	3,  // 15: slipstream.storage.v1.CheckResponse.refusal:type_name -> slipstream.storage.v1.Reason
+	30, // 16: slipstream.storage.v1.VerifyRequest.files:type_name -> slipstream.storage.v1.Recorded
+	32, // 17: slipstream.storage.v1.VerifyResponse.missing:type_name -> slipstream.storage.v1.Missing
+	4,  // 18: slipstream.storage.v1.Missing.reason:type_name -> slipstream.storage.v1.MissingReason
+	39, // 19: slipstream.storage.v1.PlaceRequest.payload:type_name -> slipstream.storage.v1.Payload
+	34, // 20: slipstream.storage.v1.PlaceRequest.library:type_name -> slipstream.storage.v1.LibrarySource
+	35, // 21: slipstream.storage.v1.PlaceRequest.arriving:type_name -> slipstream.storage.v1.ArrivingSource
+	5,  // 22: slipstream.storage.v1.PlaceResponse.step:type_name -> slipstream.storage.v1.PlaceStep
+	55, // 23: slipstream.storage.v1.PlaceResponse.identity:type_name -> slipstream.storage.v1.Identity
+	43, // 24: slipstream.storage.v1.ListVideosResponse.files:type_name -> slipstream.storage.v1.Listed
+	55, // 25: slipstream.storage.v1.Listed.identity:type_name -> slipstream.storage.v1.Identity
+	55, // 26: slipstream.storage.v1.MoveResponse.identity:type_name -> slipstream.storage.v1.Identity
+	49, // 27: slipstream.storage.v1.SurveyRequest.planned:type_name -> slipstream.storage.v1.Planned
+	51, // 28: slipstream.storage.v1.SurveyResponse.surveyed:type_name -> slipstream.storage.v1.Surveyed
+	52, // 29: slipstream.storage.v1.Surveyed.occupants:type_name -> slipstream.storage.v1.Occupant
+	55, // 30: slipstream.storage.v1.Occupant.identity:type_name -> slipstream.storage.v1.Identity
+	6,  // 31: slipstream.storage.v1.ListRequest.folder:type_name -> slipstream.storage.v1.HeldFolder
+	64, // 32: slipstream.storage.v1.WalkResponse.entries:type_name -> slipstream.storage.v1.Walked
+	65, // 33: slipstream.storage.v1.WalkResponse.unread:type_name -> slipstream.storage.v1.Unread
+	55, // 34: slipstream.storage.v1.Walked.identity:type_name -> slipstream.storage.v1.Identity
+	7,  // 35: slipstream.storage.v1.Unread.reason:type_name -> slipstream.storage.v1.UnreadReason
+	69, // 36: slipstream.storage.v1.ProbeMoveRequest.sources:type_name -> slipstream.storage.v1.ProbeRoot
+	69, // 37: slipstream.storage.v1.ProbeMoveRequest.destinations:type_name -> slipstream.storage.v1.ProbeRoot
+	39, // 38: slipstream.storage.v1.ProbeMoveRequest.payloads:type_name -> slipstream.storage.v1.Payload
+	71, // 39: slipstream.storage.v1.ProbeMoveResponse.sources:type_name -> slipstream.storage.v1.ProbedSource
+	74, // 40: slipstream.storage.v1.ProbeMoveResponse.destinations:type_name -> slipstream.storage.v1.ProbedDestination
+	77, // 41: slipstream.storage.v1.ProbeMoveResponse.payloads:type_name -> slipstream.storage.v1.ProbedPayload
+	72, // 42: slipstream.storage.v1.ProbedSource.files:type_name -> slipstream.storage.v1.ProbedFile
+	55, // 43: slipstream.storage.v1.ProbedFile.identity:type_name -> slipstream.storage.v1.Identity
+	73, // 44: slipstream.storage.v1.ProbedFile.companions:type_name -> slipstream.storage.v1.ProbedCompanion
+	55, // 45: slipstream.storage.v1.ProbedCompanion.identity:type_name -> slipstream.storage.v1.Identity
+	75, // 46: slipstream.storage.v1.ProbedDestination.paths:type_name -> slipstream.storage.v1.ProbedPath
+	76, // 47: slipstream.storage.v1.ProbedPath.occupants:type_name -> slipstream.storage.v1.ProbedOccupant
+	55, // 48: slipstream.storage.v1.ProbedOccupant.identity:type_name -> slipstream.storage.v1.Identity
+	55, // 49: slipstream.storage.v1.ProbedPayload.identity:type_name -> slipstream.storage.v1.Identity
+	8,  // 50: slipstream.storage.v1.RemoveIfResponse.removal:type_name -> slipstream.storage.v1.Removal
+	9,  // 51: slipstream.storage.v1.FolderError.kind:type_name -> slipstream.storage.v1.FolderErrorKind
+	0,  // 52: slipstream.storage.v1.NotReady.state:type_name -> slipstream.storage.v1.RootState
+	29, // 53: slipstream.storage.v1.StorageService.Verify:input_type -> slipstream.storage.v1.VerifyRequest
+	33, // 54: slipstream.storage.v1.StorageService.Place:input_type -> slipstream.storage.v1.PlaceRequest
+	46, // 55: slipstream.storage.v1.StorageService.Move:input_type -> slipstream.storage.v1.MoveRequest
+	48, // 56: slipstream.storage.v1.StorageService.Survey:input_type -> slipstream.storage.v1.SurveyRequest
+	53, // 57: slipstream.storage.v1.StorageService.Prune:input_type -> slipstream.storage.v1.PruneRequest
+	56, // 58: slipstream.storage.v1.StorageService.Remove:input_type -> slipstream.storage.v1.RemoveRequest
+	58, // 59: slipstream.storage.v1.StorageService.List:input_type -> slipstream.storage.v1.ListRequest
+	60, // 60: slipstream.storage.v1.StorageService.Sample:input_type -> slipstream.storage.v1.SampleRequest
+	62, // 61: slipstream.storage.v1.StorageService.Walk:input_type -> slipstream.storage.v1.WalkRequest
+	83, // 62: slipstream.storage.v1.StorageService.Locate:input_type -> slipstream.storage.v1.LocateRequest
+	66, // 63: slipstream.storage.v1.StorageService.Probe:input_type -> slipstream.storage.v1.ProbeRequest
+	68, // 64: slipstream.storage.v1.StorageService.ProbeMove:input_type -> slipstream.storage.v1.ProbeMoveRequest
+	78, // 65: slipstream.storage.v1.StorageService.RemoveIf:input_type -> slipstream.storage.v1.RemoveIfRequest
+	16, // 66: slipstream.storage.v1.FolderService.Browse:input_type -> slipstream.storage.v1.BrowseRequest
+	22, // 67: slipstream.storage.v1.FolderService.Suggest:input_type -> slipstream.storage.v1.SuggestRequest
+	24, // 68: slipstream.storage.v1.FolderService.MakeFolder:input_type -> slipstream.storage.v1.MakeFolderRequest
+	26, // 69: slipstream.storage.v1.FolderService.Check:input_type -> slipstream.storage.v1.CheckRequest
+	41, // 70: slipstream.storage.v1.FolderService.ListVideos:input_type -> slipstream.storage.v1.ListVideosRequest
+	44, // 71: slipstream.storage.v1.FolderService.RemoveSource:input_type -> slipstream.storage.v1.RemoveSourceRequest
+	31, // 72: slipstream.storage.v1.StorageService.Verify:output_type -> slipstream.storage.v1.VerifyResponse
+	36, // 73: slipstream.storage.v1.StorageService.Place:output_type -> slipstream.storage.v1.PlaceResponse
+	47, // 74: slipstream.storage.v1.StorageService.Move:output_type -> slipstream.storage.v1.MoveResponse
+	50, // 75: slipstream.storage.v1.StorageService.Survey:output_type -> slipstream.storage.v1.SurveyResponse
+	54, // 76: slipstream.storage.v1.StorageService.Prune:output_type -> slipstream.storage.v1.PruneResponse
+	57, // 77: slipstream.storage.v1.StorageService.Remove:output_type -> slipstream.storage.v1.RemoveResponse
+	59, // 78: slipstream.storage.v1.StorageService.List:output_type -> slipstream.storage.v1.ListResponse
+	61, // 79: slipstream.storage.v1.StorageService.Sample:output_type -> slipstream.storage.v1.SampleResponse
+	63, // 80: slipstream.storage.v1.StorageService.Walk:output_type -> slipstream.storage.v1.WalkResponse
+	84, // 81: slipstream.storage.v1.StorageService.Locate:output_type -> slipstream.storage.v1.LocateResponse
+	67, // 82: slipstream.storage.v1.StorageService.Probe:output_type -> slipstream.storage.v1.ProbeResponse
+	70, // 83: slipstream.storage.v1.StorageService.ProbeMove:output_type -> slipstream.storage.v1.ProbeMoveResponse
+	79, // 84: slipstream.storage.v1.StorageService.RemoveIf:output_type -> slipstream.storage.v1.RemoveIfResponse
+	17, // 85: slipstream.storage.v1.FolderService.Browse:output_type -> slipstream.storage.v1.BrowseResponse
+	23, // 86: slipstream.storage.v1.FolderService.Suggest:output_type -> slipstream.storage.v1.SuggestResponse
+	25, // 87: slipstream.storage.v1.FolderService.MakeFolder:output_type -> slipstream.storage.v1.MakeFolderResponse
+	28, // 88: slipstream.storage.v1.FolderService.Check:output_type -> slipstream.storage.v1.CheckResponse
+	42, // 89: slipstream.storage.v1.FolderService.ListVideos:output_type -> slipstream.storage.v1.ListVideosResponse
+	45, // 90: slipstream.storage.v1.FolderService.RemoveSource:output_type -> slipstream.storage.v1.RemoveSourceResponse
+	72, // [72:91] is the sub-list for method output_type
+	53, // [53:72] is the sub-list for method input_type
+	53, // [53:53] is the sub-list for extension type_name
+	53, // [53:53] is the sub-list for extension extendee
+	0,  // [0:53] is the sub-list for field type_name
 }
 
 func init() { file_slipstream_storage_v1_storage_proto_init() }
@@ -5522,11 +5705,11 @@ func file_slipstream_storage_v1_storage_proto_init() {
 	if File_slipstream_storage_v1_storage_proto != nil {
 		return
 	}
-	file_slipstream_storage_v1_storage_proto_msgTypes[18].OneofWrappers = []any{
+	file_slipstream_storage_v1_storage_proto_msgTypes[19].OneofWrappers = []any{
 		(*VerifyRequest_Path)(nil),
 		(*VerifyRequest_RootId)(nil),
 	}
-	file_slipstream_storage_v1_storage_proto_msgTypes[22].OneofWrappers = []any{
+	file_slipstream_storage_v1_storage_proto_msgTypes[23].OneofWrappers = []any{
 		(*PlaceRequest_Payload)(nil),
 		(*PlaceRequest_Path)(nil),
 		(*PlaceRequest_Library)(nil),
@@ -5538,7 +5721,7 @@ func file_slipstream_storage_v1_storage_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_slipstream_storage_v1_storage_proto_rawDesc), len(file_slipstream_storage_v1_storage_proto_rawDesc)),
 			NumEnums:      10,
-			NumMessages:   72,
+			NumMessages:   75,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

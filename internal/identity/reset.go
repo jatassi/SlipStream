@@ -2,12 +2,16 @@ package identity
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/identity/internal/db"
 	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/mail"
 )
+
+// ErrNoEmail is a Reset link for an Account with no email.
+var ErrNoEmail = errors.New("identity: the Account has no email")
 
 // IssueResetLink issues a Reset link for id and ends every session it
 // holds, in one Write, then emails the link and waits for the outcome. The
@@ -16,6 +20,7 @@ func (s *Service) IssueResetLink(ctx context.Context, by Admin, id AccountID, re
 	issuerID, name := issuer(by)
 	var out issued
 	var row db.IdentityAccount
+	var email string
 	err := s.write(ctx, func(ctx context.Context, q *db.Queries, fx *effects) error {
 		var err error
 		if row, err = getAccount(ctx, q, id); err != nil {
@@ -24,7 +29,11 @@ func (s *Service) IssueResetLink(ctx context.Context, by Admin, id AccountID, re
 		if !row.DisabledAt.IsZero() {
 			return ErrAccountDisabled
 		}
-		if out, err = s.issue(ctx, q, fx, resetKind, linkTarget{email: row.Email, account: id, removePasskeys: removePasskeys}, issuerID); err != nil {
+		if row.Email == nil {
+			return ErrNoEmail
+		}
+		email = *row.Email
+		if out, err = s.issue(ctx, q, fx, resetKind, linkTarget{email: email, account: id, removePasskeys: removePasskeys}, issuerID); err != nil {
 			return err
 		}
 		return endAllSessions(ctx, q, fx, id)
@@ -36,16 +45,25 @@ func (s *Service) IssueResetLink(ctx context.Context, by Admin, id AccountID, re
 	if err != nil {
 		return Issued{}, err
 	}
-	data := linkMailData{AdminName: orYourAdmin(name), ServerName: set.Address.Host(), Email: row.Email, URL: out.url, Expires: s.when(out.expires)}
-	outcome, err := deliver(ctx, s, resetMail, mail.Address{Name: row.DisplayName, Email: row.Email}, data)
+	data := linkMailData{AdminName: orYourAdmin(name), ServerName: set.Address.Host(), Email: email, URL: out.url, Expires: s.when(out.expires)}
+	outcome, err := deliver(ctx, s, resetMailOf(row), mail.Address{Name: row.DisplayName, Email: email}, data)
 	if err != nil {
 		return Issued{}, err
 	}
 	return Issued{
-		Link: PendingLink{ID: out.id, Email: row.Email, IssuedBy: name, IssuedAt: out.issuedAt, ExpiresAt: out.expires},
+		Link: PendingLink{ID: out.id, Email: email, IssuedBy: name, IssuedAt: out.issuedAt, ExpiresAt: out.expires},
 		URL:  out.url,
 		Mail: outcome,
 	}, nil
+}
+
+// resetMailOf is the email a Reset link for row sends: Set your PIN while
+// the Account has no PIN.
+func resetMailOf(row db.IdentityAccount) mail.Template[linkMailData] {
+	if row.PinHash == nil {
+		return setPINMail
+	}
+	return resetMail
 }
 
 // RedeemReset does, in one Write: marks the link used, refuses a turned-off

@@ -103,6 +103,12 @@ func (s *Requests) noticeIn(ctx context.Context, tx *storage.Tx[storage.Library]
 	return notice{row: row, facts: f, address: a}, nil
 }
 
+// quiet is n with no readers and no window, so it folds nothing.
+func (n notice) quiet() notice {
+	n.facts.Quiet, n.address = true, entry.Address{}
+	return n
+}
+
 // removing is n naming p as what approval left out.
 func (n notice) removing(p []Pick) notice {
 	n.facts.Removed = p

@@ -25,6 +25,7 @@ import (
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/imports"
 	"github.com/jatassi/slipstream/internal/indexers"
+	"github.com/jatassi/slipstream/internal/intake/engine"
 	"github.com/jatassi/slipstream/internal/joincode"
 	"github.com/jatassi/slipstream/internal/library"
 	"github.com/jatassi/slipstream/internal/live"
@@ -131,6 +132,8 @@ func (worker) Updates() (*updates.Updates, bool)                 { return nil, f
 func (worker) Health() (*health.Health, bool) { return nil, false }
 
 func (worker) FirstRun() (*firstrun.FirstRun, bool) { return nil, false }
+
+func (worker) Intake() (*engine.Intake, bool) { return nil, false }
 
 func (worker) FirstRunOpen(context.Context) (bool, error) {
 	panic("a Worker read first setup")

@@ -145,6 +145,17 @@ func (q *Queries) HeldTypes(ctx context.Context) ([]TypeID, error) {
 	return items, nil
 }
 
+const holdsAny = `-- name: HoldsAny :one
+SELECT EXISTS (SELECT 1 FROM works_work)
+`
+
+func (q *Queries) HoldsAny(ctx context.Context) (bool, error) {
+	row := q.db.QueryRowContext(ctx, holdsAny)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const holdsType = `-- name: HoldsType :one
 SELECT EXISTS (SELECT 1 FROM works_work WHERE content_type = ?1)
 `

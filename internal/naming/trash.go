@@ -14,7 +14,8 @@ import (
 // a missing year prints nothing. A movie file's edition token, Radarr's
 // {Edition Tags} read as {Edition}, moves to right after the " - " that
 // follows the folder name, and {Target} follows it. An episode file gets
-// " - {Edition} {Target}" before its first release or media token. Every
+// " - {Edition} {Target}" before its first release or media token,
+// and before a " - " that leads to that token. Every
 // other token stays as TRaSH Guides writes it.
 func FromTRaSH(app formats.Dialect, folder, file string) (mappedFolder, mappedFile string, err error) {
 	mappedFolder = FolderFromTRaSH(folder)
@@ -89,7 +90,7 @@ func episodeFromTRaSH(t Template) string {
 	for _, p := range t.parts {
 		if r, ok := p.(*ref); ok && isFact(r) {
 			before := t.text[:r.at]
-			trimmed := strings.TrimRight(before, " ")
+			trimmed := strings.TrimRight(strings.TrimSuffix(strings.TrimRight(before, " "), dash[:2]), " ")
 			return trimmed + dash + "{Edition} {Target}" + before[len(trimmed):] + t.text[r.at:]
 		}
 	}

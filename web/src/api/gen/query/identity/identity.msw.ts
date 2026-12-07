@@ -20,6 +20,7 @@ import type {
   IdentityPasskeyRows,
   IdentityPendingLinks,
   IdentityRegeneratedAPIKey,
+  IdentityResetLinks,
   IdentitySession,
   IdentitySessionRows,
   IdentitySettings,
@@ -64,20 +65,36 @@ export const getListAccountsResponseMock = (
       admin: faker.datatype.boolean(),
       disabled: faker.datatype.boolean(),
       displayName: faker.string.alpha({ length: { min: 1, max: 100 } }),
-      email: faker.internet.email(),
+      ...(faker.datatype.boolean() ? { email: faker.internet.email() } : {}),
       id: faker.string.uuid(),
       ...(faker.datatype.boolean()
         ? { lastSignInAt: faker.date.past().toISOString().slice(0, 19) + "Z" }
         : {}),
       passkeyCount: faker.number.int(),
       pin: {
-        state: faker.helpers.arrayElement(["fine", "waiting", "off"] as const),
+        state: faker.helpers.arrayElement(["fine", "waiting", "off", "unset"] as const),
         ...(faker.datatype.boolean()
           ? { until: faker.date.past().toISOString().slice(0, 19) + "Z" }
           : {}),
       },
     }),
   ),
+  ...overrideResponse,
+});
+
+export const getCreateResetLinksResponseMock = (
+  overrideResponse: Partial<Extract<IdentityResetLinks, object>> = {},
+): IdentityResetLinks => ({
+  batch: faker.string.uuid(),
+  lifetime: faker.number.int(),
+  links: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    account: faker.string.uuid(),
+    email: faker.internet.email(),
+    expiresAt: faker.date.past().toISOString().slice(0, 19) + "Z",
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    url: faker.internet.url(),
+  })),
+  mail: faker.datatype.boolean(),
   ...overrideResponse,
 });
 
@@ -88,14 +105,14 @@ export const getGetAccountResponseMock = (
     admin: faker.datatype.boolean(),
     disabled: faker.datatype.boolean(),
     displayName: faker.string.alpha({ length: { min: 1, max: 100 } }),
-    email: faker.internet.email(),
+    ...(faker.datatype.boolean() ? { email: faker.internet.email() } : {}),
     id: faker.string.uuid(),
     ...(faker.datatype.boolean()
       ? { lastSignInAt: faker.date.past().toISOString().slice(0, 19) + "Z" }
       : {}),
     passkeyCount: faker.number.int(),
     pin: {
-      state: faker.helpers.arrayElement(["fine", "waiting", "off"] as const),
+      state: faker.helpers.arrayElement(["fine", "waiting", "off", "unset"] as const),
       ...(faker.datatype.boolean()
         ? { until: faker.date.past().toISOString().slice(0, 19) + "Z" }
         : {}),
@@ -131,14 +148,14 @@ export const getUpdateAccountResponseMock = (
   admin: faker.datatype.boolean(),
   disabled: faker.datatype.boolean(),
   displayName: faker.string.alpha({ length: { min: 1, max: 100 } }),
-  email: faker.internet.email(),
+  ...(faker.datatype.boolean() ? { email: faker.internet.email() } : {}),
   id: faker.string.uuid(),
   ...(faker.datatype.boolean()
     ? { lastSignInAt: faker.date.past().toISOString().slice(0, 19) + "Z" }
     : {}),
   passkeyCount: faker.number.int(),
   pin: {
-    state: faker.helpers.arrayElement(["fine", "waiting", "off"] as const),
+    state: faker.helpers.arrayElement(["fine", "waiting", "off", "unset"] as const),
     ...(faker.datatype.boolean()
       ? { until: faker.date.past().toISOString().slice(0, 19) + "Z" }
       : {}),
@@ -236,6 +253,7 @@ export const getGetEmailLinkByTokenResponseIdentityLiveLinkMock = (
       : {}),
     ...(faker.datatype.boolean() ? { requests: faker.datatype.boolean() } : {}),
     serverName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean() ? { setPin: faker.datatype.boolean() } : {}),
     state: faker.helpers.arrayElement(["live"] as const),
   },
   ...overrideResponse,
@@ -1167,6 +1185,7 @@ export const getGetResetLinkByTokenResponseIdentityLiveLinkMock = (
       : {}),
     ...(faker.datatype.boolean() ? { requests: faker.datatype.boolean() } : {}),
     serverName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean() ? { setPin: faker.datatype.boolean() } : {}),
     state: faker.helpers.arrayElement(["live"] as const),
   },
   ...overrideResponse,
@@ -1433,6 +1452,7 @@ export const getGetSignupLinkByTokenResponseIdentityLiveLinkMock = (
       : {}),
     ...(faker.datatype.boolean() ? { requests: faker.datatype.boolean() } : {}),
     serverName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean() ? { setPin: faker.datatype.boolean() } : {}),
     state: faker.helpers.arrayElement(["live"] as const),
   },
   ...overrideResponse,
@@ -1662,6 +1682,30 @@ export const getListAccountsMockHandler = (
             : overrideResponse
           : getListAccountsResponseMock(),
         { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getCreateResetLinksMockHandler = (
+  overrideResponse?:
+    | IdentityResetLinks
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<IdentityResetLinks> | IdentityResetLinks),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/api/v1/accounts/reset-links",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getCreateResetLinksResponseMock(),
+        { status: 201 },
       );
     },
     options,
@@ -2601,6 +2645,7 @@ export const getIdentityMock = () => [
   getStartEmailChangeMockHandler(),
   getChangePINMockHandler(),
   getListAccountsMockHandler(),
+  getCreateResetLinksMockHandler(),
   getDeleteAccountMockHandler(),
   getGetAccountMockHandler(),
   getUpdateAccountMockHandler(),

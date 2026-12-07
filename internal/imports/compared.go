@@ -33,6 +33,9 @@ type Line struct {
 	// gone file.", or why it stopped. Empty until one finished.
 	Summary string
 	Running *Running
+	// Held is an Intake holding the root's scans, with Summary saying
+	// until when, while no unit of it runs.
+	Held bool
 }
 
 type Running struct {
@@ -42,16 +45,20 @@ type Running struct {
 	Total *int
 }
 
-// Lines is each root's scan line. A root with neither a comparison nor a
-// running unit has none.
+// Lines is each root's scan line. A root with no comparison, no running
+// unit and no hold has none.
 func (im *Imports) Lines(ctx context.Context) (map[roots.ID]Line, error) {
 	var (
 		all      []roots.Root
 		compared []db.ImportsRoot
+		held     bool
 	)
 	err := im.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[file]) error {
 		var err error
 		if all, err = roots.All(ctx, r); err != nil {
+			return err
+		}
+		if held, err = im.cfg.Intake.Held(ctx, r); err != nil {
 			return err
 		}
 		compared, err = db.New(r).ListCompared(ctx)
@@ -71,6 +78,8 @@ func (im *Imports) Lines(ctx context.Context) (map[roots.ID]Line, error) {
 		}
 		if st, ok := steps[unitKey(root.ID)]; ok {
 			l.Running = &Running{Run: run, Phase: Phase(st.Phase), Done: st.Done, Total: st.Total}
+		} else if held {
+			l.Held, l.Summary = true, heldSkip
 		}
 		if l != (Line{}) {
 			out[root.ID] = l

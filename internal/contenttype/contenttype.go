@@ -48,6 +48,7 @@ import (
 	"github.com/jatassi/slipstream/internal/calendar"
 	"github.com/jatassi/slipstream/internal/formats"
 	"github.com/jatassi/slipstream/internal/indexers"
+	"github.com/jatassi/slipstream/internal/intake"
 	"github.com/jatassi/slipstream/internal/metadata"
 	"github.com/jatassi/slipstream/internal/naming"
 	"github.com/jatassi/slipstream/internal/providers/omdb"
@@ -74,6 +75,7 @@ type Library interface {
 	scanning.Facet
 	calendar.Facet
 	subtitles.Facet
+	intake.Facet
 }
 
 // ProviderDeps is what a provider half gets on any Node: clients over the

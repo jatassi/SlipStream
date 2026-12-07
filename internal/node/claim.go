@@ -21,6 +21,7 @@ import (
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/imports"
 	"github.com/jatassi/slipstream/internal/indexers"
+	"github.com/jatassi/slipstream/internal/intake/engine"
 	"github.com/jatassi/slipstream/internal/joincode"
 	"github.com/jatassi/slipstream/internal/library"
 	"github.com/jatassi/slipstream/internal/live"
@@ -585,6 +586,14 @@ func (s surfaceNode) FirstRun() (*firstrun.FirstRun, bool) {
 		return nil, false
 	}
 	return h.firstRun, true
+}
+
+func (s surfaceNode) Intake() (*engine.Intake, bool) {
+	h := s.n.half.Load()
+	if h == nil || h.intake == nil {
+		return nil, false
+	}
+	return h.intake, true
 }
 
 var errControllerNotRunning = errors.New("the Controller isn't running")

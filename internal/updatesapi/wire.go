@@ -78,7 +78,7 @@ type details struct {
 }
 
 type job struct {
-	Kind  string `json:"kind" enum:"search,import,move,transfer,conversion,subtitle-search,task"`
+	Kind  string `json:"kind" enum:"search,import,move,transfer,conversion,subtitle-search,task,intake"`
 	Label string `json:"label" doc:"Such as The Office S02E03"`
 	Node  string `json:"node" doc:"The Node it runs on"`
 }

@@ -26,6 +26,7 @@ import { portalEffects } from "./portal-effects";
 import { everyPath } from "./refresh";
 import { both } from "./types";
 import { remoteAccessEffects } from "./remote-access-effects";
+import { takeResetLinkSent } from "./reset-links";
 import { requestEffects } from "./requests-effects";
 import { searchEffects } from "./search-effects";
 import { subtitleEffects } from "../subtitles/live";
@@ -36,6 +37,13 @@ import { updatesEffects } from "./updates-effects";
 const everyAccount = everyPath(/^\/api\/v1\/accounts\/[^/]+(\/sessions)?$/u);
 const everySignupLink = everyPath(/^\/api\/v1\/signup-links\/[^/]+$/u);
 const everyNaming = everyPath(/^\/api\/v1\/naming(\/|$)/u);
+const everyIntakeRun = everyPath(/^\/api\/v1\/intake\/runs\//u);
+const refreshIntake = (
+  _data: unknown,
+  { refresh }: { refresh: (filters: typeof everyIntakeRun) => void },
+) => {
+  refresh(everyIntakeRun);
+};
 
 export const effects = withCalendar(
   withHome({
@@ -51,6 +59,10 @@ export const effects = withCalendar(
     ...conversionEffects,
     ...requestEffects,
     ...portalEffects,
+    // A brought-in run's matching moves with files, scans and Nodes.
+    "files.changed": both(libraryEffects["files.changed"], refreshIntake),
+    "roots.changed": both(systemEffects["roots.changed"], refreshIntake),
+    "nodes.changed": both(systemEffects["nodes.changed"], refreshIntake),
     "works.content-types-changed": both(
       libraryEffects["works.content-types-changed"],
       portalEffects["works.content-types-changed"],
@@ -78,12 +90,18 @@ export const effects = withCalendar(
     "identity.address-changed": (_data, { refresh }) => {
       refresh({ queryKey: getGetAddressQueryKey() });
     },
+    "intake.changed": (_data, { refresh }) => {
+      refresh(everyIntakeRun);
+    },
     "firstrun.changed": (_data, { refresh }) => {
       refresh({ queryKey: getGetFirstRunQueryKey() });
     },
     "identity.links-changed": (_data, { refresh }) => {
       refresh({ queryKey: getListSignupLinksQueryKey() });
       refresh(everySignupLink);
+    },
+    "identity.reset-link-sent": (data, { queryClient }) => {
+      takeResetLinkSent(queryClient, data);
     },
     "metadata.changed": (_data, { refresh }) => {
       refresh({ queryKey: getListMetadataProvidersQueryKey() });

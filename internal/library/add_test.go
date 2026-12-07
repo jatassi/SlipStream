@@ -3,7 +3,9 @@ package library_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"reflect"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -279,5 +281,61 @@ func TestAnAddWhoseQueueFailsAddsNothing(t *testing.T) {
 	}
 	if len(rows) != 0 {
 		t.Fatalf("after an add whose Queue failed the library lists %d Works, want none", len(rows))
+	}
+}
+
+func TestAddInHomesTheWorkOnItsDateAndLeavesMonitoringToTheCaller(t *testing.T) {
+	t.Parallel()
+	s := newShelf(t)
+	s.stock("w1")
+	l := s.library(nil)
+	p, err := s.works.Prepare(t.Context(), contenttypetest.ID, "w1", works.ForPreview)
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := storage.FromTime(time.Date(2020, 6, 7, 8, 9, 10, 0, time.UTC))
+	var id works.WorkID
+	err = s.lib.Write(t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+		w, created, err := l.AddIn(ctx, tx, p, library.Adding{Root: &s.root.ID, Preset: new(works.PresetNone), LevelFolders: new(false), By: works.AddedByScan, AddedAt: at})
+		if err != nil || !created {
+			return fmt.Errorf("AddIn: created %t, %w", created, err)
+		}
+		id = w.ID
+		trees, err := works.OutlinesIn(ctx, tx, works.Only([]works.WorkID{id}))
+		if err != nil {
+			return err
+		}
+		_, err = works.SetMonitoredIn(ctx, tx, id, works.Within{Items: []works.ItemID{trees[0].Items[1].ID}}, true)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tree, err := s.works.Get(t.Context(), identity.Admin{}, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var monitored []string
+	for _, it := range tree.Items {
+		if it.Monitored {
+			monitored = append(monitored, it.Label)
+		}
+	}
+	if tree.AddedAt != at || tree.LevelFolders || tree.AddedBy != works.AddedByScan || !slices.Equal(monitored, []string{"Clip 2"}) {
+		t.Fatalf("AddIn then SetMonitoredIn: added %v by %q, level folders %t, monitored %v; want %v by scan, off, [Clip 2]", tree.AddedAt, tree.AddedBy, tree.LevelFolders, monitored, at)
+	}
+	var root roots.Root
+	err = s.lib.Read(t.Context(), func(ctx context.Context, r storage.Reader[storage.Library]) error {
+		root, err = roots.OfWork(ctx, r, id)
+		return err
+	})
+	if err != nil || root.ID != s.root.ID {
+		t.Fatalf("the Work AddIn added lives in root %s, %v; want %s", root.ID, err, s.root.ID)
+	}
+	if got := s.queue.took(t); len(got) != 0 {
+		t.Fatalf("AddIn with no search, then SetMonitoredIn, queued %v, want nothing", got)
+	}
+	if got := s.notices.Entries(); len(got) != 0 {
+		t.Fatalf("AddIn recorded %v, want nothing", got)
 	}
 }

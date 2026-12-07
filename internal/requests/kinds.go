@@ -37,10 +37,12 @@ type Facts struct {
 	After bool `json:"after,omitempty"`
 	// Closed: Requests were off when an Admin removed it.
 	Closed bool `json:"closed,omitempty"`
+	// Quiet: History lists it and nobody hears it.
+	Quiet bool `json:"quiet,omitempty"`
 }
 
 func (f Facts) About() entry.About {
-	a := entry.About{Type: f.Type}
+	a := entry.About{Type: f.Type, Quiet: f.Quiet}
 	if f.Work != nil {
 		a.Works = []works.WorkID{*f.Work}
 	}

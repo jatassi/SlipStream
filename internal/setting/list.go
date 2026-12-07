@@ -173,7 +173,7 @@ func (s Size) Parse(n *int64) (Stored[int64], error) {
 	}
 	switch {
 	case *n < s.Min || *n > s.Max:
-		return Stored[int64]{}, refuse(s.Key, "Between %s and %s.", sizeWords(s.Min), sizeWords(s.Max))
+		return Stored[int64]{}, refuse(s.Key, "Between %s and %s.", SizeWords(s.Min), SizeWords(s.Max))
 	case *n%MB != 0:
 		return Stored[int64]{}, refuse(s.Key, "In whole MB.")
 	}
@@ -198,8 +198,8 @@ func (s Size) Field(override *int64) SizeField {
 
 func (s Size) Check() error { return checkRange(s.Key, s.Default, s.Min, s.Max, MB) }
 
-// sizeWords writes bytes in GB when whole, else MB.
-func sizeWords(n int64) string {
+// SizeWords writes bytes in GB when whole, else MB.
+func SizeWords(n int64) string {
 	if n > 0 && n%GB == 0 {
 		return fmt.Sprintf("%d GB", n/GB)
 	}

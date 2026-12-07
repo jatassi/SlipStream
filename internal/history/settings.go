@@ -44,6 +44,13 @@ func (s *Service) stored(ctx context.Context) (*int64, error) {
 }
 
 func (s *Service) Apply(ctx context.Context, p setting.Patch) error {
+	return s.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
+		return SaveIn(ctx, tx, p)
+	})
+}
+
+// SaveIn stores the patch over Keep history for inside the caller's Write.
+func SaveIn(ctx context.Context, tx *storage.Tx[file], p setting.Patch) error {
 	var set *setting.Stored[int64]
 	for key, raw := range p {
 		if key != KeepFor.Key {
@@ -58,7 +65,5 @@ func (s *Service) Apply(ctx context.Context, p setting.Patch) error {
 	if set == nil {
 		return nil
 	}
-	return s.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
-		return db.New(tx).SetKeep(ctx, set.Override())
-	})
+	return db.New(tx).SetKeep(ctx, set.Override())
 }

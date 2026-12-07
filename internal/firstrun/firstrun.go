@@ -47,6 +47,10 @@ type Step struct {
 	Done Fact
 	// Events are the live events after which Shows or Done may differ.
 	Events []live.Event
+	// Leave is nil, or runs in the Write that finishes first setup or
+	// stores a Skip of this step. It refuses with ErrBusy while the step's
+	// work can't stop, and otherwise discards what the step started.
+	Leave func(ctx context.Context, tx *storage.Tx[file]) error
 }
 
 // Outcome is what an Admin's Continue or Skip stores.
@@ -87,6 +91,8 @@ var ChangedEvent = live.AdminEvent[Changed]("firstrun.changed")
 var (
 	ErrStepUnknown = errors.New("no first setup step has that id")
 	ErrFinished    = errors.New("first setup is already finished")
+	// ErrBusy is a Leave's refusal: the step is bringing something in.
+	ErrBusy = errors.New("a first setup step is bringing something in")
 )
 
 type Hub interface {
@@ -218,8 +224,9 @@ func readStep(ctx context.Context, rd storage.Reader[file], s Step) (read, error
 }
 
 // Set stores an Admin's Continue or Skip on id and returns the new view. It
-// refuses an id IDs doesn't list with ErrStepUnknown, and any write once
-// first setup is finished with ErrFinished. A hidden step's row is kept,
+// refuses an id IDs doesn't list with ErrStepUnknown, any write once first
+// setup is finished with ErrFinished, and a Skip its step's Leave refuses
+// with that refusal. A hidden step's row is kept,
 // and nothing reads it while the step is hidden. Storing the outcome a step
 // already has changes nothing and publishes nothing.
 func (f *FirstRun) Set(ctx context.Context, id StepID, o Outcome) (View, error) {
@@ -244,6 +251,11 @@ func (f *FirstRun) Set(ctx context.Context, id StepID, o Outcome) (View, error) 
 			return err
 		}
 		changed = n > 0
+		if o == OutcomeSkipped {
+			if err := f.leave(ctx, tx, id); err != nil {
+				return err
+			}
+		}
 		v, err = f.viewIn(ctx, tx)
 		return err
 	})
@@ -256,14 +268,21 @@ func (f *FirstRun) Set(ctx context.Context, id StepID, o Outcome) (View, error) 
 	return v, nil
 }
 
-// Finish ends first setup for good. A second call changes nothing and
-// publishes nothing.
+// Finish ends first setup for good, unless a step's Leave refuses. A
+// second call changes nothing and publishes nothing.
 func (f *FirstRun) Finish(ctx context.Context) error {
 	var n int64
 	err := f.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
 		var err error
-		n, err = db.New(tx).SetFinishedAt(ctx, storage.Now())
-		return err
+		if n, err = db.New(tx).SetFinishedAt(ctx, storage.Now()); err != nil || n == 0 {
+			return err
+		}
+		for _, s := range f.cfg.Steps {
+			if err := f.leave(ctx, tx, s.ID); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 	if err != nil || n == 0 {
 		return err
@@ -274,8 +293,38 @@ func (f *FirstRun) Finish(ctx context.Context) error {
 	return nil
 }
 
+func (f *FirstRun) leave(ctx context.Context, tx *storage.Tx[file], id StepID) error {
+	s := f.cfg.Steps[slices.Index(IDs(), id)]
+	if s.Leave == nil {
+		return nil
+	}
+	if err := s.Leave(ctx, tx); err != nil {
+		return fmt.Errorf("leave first setup step %s: %w", id, err)
+	}
+	return nil
+}
+
+// StateIn is whether first setup is open and the outcome stored on id, ""
+// for none, read in r.
+func StateIn(ctx context.Context, r storage.Reader[file], id StepID) (open bool, stored Outcome, err error) {
+	q := db.New(r)
+	finishedAt, err := q.GetFinishedAt(ctx)
+	if err != nil {
+		return false, "", err
+	}
+	rows, err := q.ListSteps(ctx)
+	if err != nil {
+		return false, "", err
+	}
+	for _, row := range rows {
+		if StepID(row.ID) == id {
+			stored = Outcome(row.Outcome)
+		}
+	}
+	return finishedAt.IsZero(), stored, nil
+}
+
 // IsOpen is whether first setup is still open.
 func (f *FirstRun) IsOpen(ctx context.Context) (bool, error) {
-	finishedAt, err := db.New(f.cfg.Library).GetFinishedAt(ctx)
-	return finishedAt.IsZero(), err
+	return OpenIn(ctx, f.cfg.Library)
 }

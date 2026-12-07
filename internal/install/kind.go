@@ -120,18 +120,18 @@ func (k Kind) DefaultDataDir(l Layout) (string, error) {
 	case noDefault:
 		return "", ErrNoDefault
 	case localAppData:
-		return l.under("LOCALAPPDATA", DataName)
+		return l.Under("LOCALAPPDATA", DataName)
 	case besideExecutable:
-		return l.join(l.dir(l.Executable), "data"), nil
+		return l.Join(l.dir(l.Executable), "data"), nil
 	case applicationSupport:
-		return l.under("HOME", "Library", "Application Support", DataName)
+		return l.Under("HOME", "Library", "Application Support", DataName)
 	case varLib:
 		return "/var/lib/slipstream", nil
 	case xdgData:
 		if dir := l.Getenv("XDG_DATA_HOME"); l.isAbs(dir) {
-			return l.join(dir, linuxDataName), nil
+			return l.Join(dir, linuxDataName), nil
 		}
-		return l.under("HOME", ".local", "share", linuxDataName)
+		return l.Under("HOME", ".local", "share", linuxDataName)
 	case config:
 		return "/config", nil
 	default:

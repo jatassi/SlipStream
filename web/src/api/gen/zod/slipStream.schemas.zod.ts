@@ -1910,6 +1910,21 @@ export const ConversionsNodeSettings = zod.object({
 export type ConversionsNodeSettings = zod.input<typeof ConversionsNodeSettings>;
 export type ConversionsNodeSettingsOutput = zod.output<typeof ConversionsNodeSettings>;
 
+export const createIntakeRunInputBodyPathMax = 4096;
+
+export const CreateIntakeRunInputBody = zod.object({
+  node: zod.uuid(),
+  path: zod
+    .string()
+    .min(1)
+    .max(createIntakeRunInputBodyPathMax)
+    .describe("The database file's absolute path in the Node's path style"),
+  source: zod.enum(["slipstream-v1"]),
+});
+
+export type CreateIntakeRunInputBody = zod.input<typeof CreateIntakeRunInputBody>;
+export type CreateIntakeRunInputBodyOutput = zod.output<typeof CreateIntakeRunInputBody>;
+
 export const denyInputBodyReasonMax = 200;
 
 export const DenyInputBody = zod.object({
@@ -3437,6 +3452,23 @@ export const EmailChangeInputBody = zod.object({
 export type EmailChangeInputBody = zod.input<typeof EmailChangeInputBody>;
 export type EmailChangeInputBodyOutput = zod.output<typeof EmailChangeInputBody>;
 
+export const EngineProgress = zod.object({
+  done: zod.int(),
+  total: zod.int(),
+});
+
+export type EngineProgress = zod.input<typeof EngineProgress>;
+export type EngineProgressOutput = zod.output<typeof EngineProgress>;
+
+export const EngineChanged = zod.object({
+  progress: EngineProgress.exactOptional(),
+  run: zod.string(),
+  state: zod.string().exactOptional(),
+});
+
+export type EngineChanged = zod.input<typeof EngineChanged>;
+export type EngineChangedOutput = zod.output<typeof EngineChanged>;
+
 export const NotificationsEvent = zod.object({
   bellByDefault: zod.boolean(),
   fixed: zod.boolean().describe("Never chosen: a Test is sent only when the Admin asks"),
@@ -4698,6 +4730,7 @@ export const FirstrunStepID = zod.enum([
   "trash",
   "targets",
   "remote-access",
+  "slipstream-v1",
 ]);
 
 export type FirstrunStepID = zod.input<typeof FirstrunStepID>;
@@ -7961,7 +7994,9 @@ export type IdentityAccount = zod.input<typeof IdentityAccount>;
 export type IdentityAccountOutput = zod.output<typeof IdentityAccount>;
 
 export const IdentityPinState = zod.object({
-  state: zod.enum(["fine", "waiting", "off"]),
+  state: zod
+    .enum(["fine", "waiting", "off", "unset"])
+    .describe("unset: no PIN yet, until a Reset link sets one"),
   until: zod.iso
     .datetime({ offset: true })
     .exactOptional()
@@ -7979,7 +8014,11 @@ export const IdentityAccountRow = zod.object({
   admin: zod.boolean(),
   disabled: zod.boolean().describe("Turned off: it can't sign in and holds no session"),
   displayName: zod.string().min(1).max(identityAccountRowDisplayNameMax),
-  email: zod.email().max(identityAccountRowEmailMax),
+  email: zod
+    .email()
+    .max(identityAccountRowEmailMax)
+    .exactOptional()
+    .describe("Absent for an Account with no email"),
   id: zod.uuid(),
   lastSignInAt: zod.iso
     .datetime({ offset: true })
@@ -8278,6 +8317,10 @@ export const IdentityLiveLink = zod.object({
     .exactOptional()
     .describe("Signup links only: whether Members can request anything now"),
   serverName: zod.string(),
+  setPin: zod
+    .boolean()
+    .exactOptional()
+    .describe("Reset links only: the Account has no PIN yet, so the page reads Set your PIN"),
   state: zod.enum(["live"]),
 });
 
@@ -8378,6 +8421,38 @@ export const IdentityRequestGrant = zod.object({
 
 export type IdentityRequestGrant = zod.input<typeof IdentityRequestGrant>;
 export type IdentityRequestGrantOutput = zod.output<typeof IdentityRequestGrant>;
+
+export const IdentityResetLink = zod.object({
+  account: zod.uuid(),
+  email: zod.email(),
+  expiresAt: zod.iso.datetime({ offset: true }),
+  name: zod.string(),
+  url: zod.url(),
+});
+
+export type IdentityResetLink = zod.input<typeof IdentityResetLink>;
+export type IdentityResetLinkOutput = zod.output<typeof IdentityResetLink>;
+
+export const IdentityResetLinkSent = zod.object({
+  account: zod.uuid(),
+  batch: zod.uuid(),
+  sent: zod.boolean().describe("False when the email didn't go out: copy the link instead"),
+});
+
+export type IdentityResetLinkSent = zod.input<typeof IdentityResetLinkSent>;
+export type IdentityResetLinkSentOutput = zod.output<typeof IdentityResetLinkSent>;
+
+export const IdentityResetLinks = zod.object({
+  batch: zod.uuid().describe("The batch identity.reset-link-sent names as each email settles"),
+  lifetime: zod.int().describe("How long each link works, in seconds"),
+  links: zod.array(IdentityResetLink).describe("Shown only in this response"),
+  mail: zod
+    .boolean()
+    .describe("Mail is set up, so the links are emailed one at a time; false: copy them only"),
+});
+
+export type IdentityResetLinks = zod.input<typeof IdentityResetLinks>;
+export type IdentityResetLinksOutput = zod.output<typeof IdentityResetLinks>;
 
 export const IdentityServerGrant = zod.object({
   plexHome: zod
@@ -8802,6 +8877,7 @@ export const ImportsReason = zod.object({
       "unreadable",
       "left",
       "no_rule",
+      "not_brought_in",
       "import_failed",
       "root_changed",
       "by_admin",
@@ -10035,6 +10111,266 @@ export const InstallInputBody = zod.object({
 
 export type InstallInputBody = zod.input<typeof InstallInputBody>;
 export type InstallInputBodyOutput = zod.output<typeof InstallInputBody>;
+
+export const IntakeCount = zod.object({
+  kind: zod
+    .string()
+    .describe(
+      "setting, mail, client, connection, account, request, member, member-connection, email, indexer, or work:<Content Type> for Works",
+    ),
+  n: zod.int(),
+  outcome: zod.enum(["bring", "stay", "have"]),
+});
+
+export type IntakeCount = zod.input<typeof IntakeCount>;
+export type IntakeCountOutput = zod.output<typeof IntakeCount>;
+
+export const IntakeFolder = zod.object({
+  contentType: zod.string(),
+  found: zod.int().describe("How many of its Works' folders are in the root"),
+  id: zod.int(),
+  path: zod.string().describe("As SlipStream v1 stored it"),
+  root: zod.uuid().nullable().describe("The library root its Works go to; null leaves them behind"),
+  works: zod.int(),
+});
+
+export type IntakeFolder = zod.input<typeof IntakeFolder>;
+export type IntakeFolderOutput = zod.output<typeof IntakeFolder>;
+
+export const IntakeFolderChoice = zod.object({
+  id: zod.int(),
+  root: zod
+    .uuid()
+    .nullable()
+    .describe("A library root of the folder's kind; null leaves its Works behind"),
+});
+
+export type IntakeFolderChoice = zod.input<typeof IntakeFolderChoice>;
+export type IntakeFolderChoiceOutput = zod.output<typeof IntakeFolderChoice>;
+
+export const IntakeFoundNode = zod.object({
+  account: zod
+    .string()
+    .describe("The account SlipStream runs as on the Node, whose default place was searched"),
+  name: zod.string(),
+  node: zod.uuid(),
+  paths: zod
+    .array(zod.string())
+    .describe("SlipStream v1 databases at v1's default place, in the Node's path style"),
+});
+
+export type IntakeFoundNode = zod.input<typeof IntakeFoundNode>;
+export type IntakeFoundNodeOutput = zod.output<typeof IntakeFoundNode>;
+
+export const IntakeFoundOutputBody = zod.object({
+  nodes: zod.array(IntakeFoundNode).describe("Each Ready Node that answered"),
+});
+
+export type IntakeFoundOutputBody = zod.input<typeof IntakeFoundOutputBody>;
+export type IntakeFoundOutputBodyOutput = zod.output<typeof IntakeFoundOutputBody>;
+
+export const IntakeKindProgress = zod.object({
+  done: zod.int(),
+  kind: zod.string(),
+  total: zod.int(),
+});
+
+export type IntakeKindProgress = zod.input<typeof IntakeKindProgress>;
+export type IntakeKindProgressOutput = zod.output<typeof IntakeKindProgress>;
+
+export const intakeLeaveChoiceKindMax = 64;
+
+export const intakeLeaveChoiceSourceIdMax = 512;
+
+export const IntakeLeaveChoice = zod.object({
+  kind: zod.string().max(intakeLeaveChoiceKindMax),
+  leave: zod.boolean().describe("Leave the row behind; false brings it in"),
+  sourceId: zod.string().max(intakeLeaveChoiceSourceIdMax),
+});
+
+export type IntakeLeaveChoice = zod.input<typeof IntakeLeaveChoice>;
+export type IntakeLeaveChoiceOutput = zod.output<typeof IntakeLeaveChoice>;
+
+export const IntakePerson = zod.object({
+  admin: zod.boolean(),
+  disabled: zod.boolean(),
+  email: zod.string().describe("Empty for none"),
+  id: zod.int(),
+  username: zod.string(),
+  you: zod.boolean().describe("This is the Admin who chose the file"),
+});
+
+export type IntakePerson = zod.input<typeof IntakePerson>;
+export type IntakePersonOutput = zod.output<typeof IntakePerson>;
+
+export const intakePersonChoiceEmailMax = 320;
+
+export const IntakePersonChoice = zod.object({
+  email: zod.string().max(intakePersonChoiceEmailMax).exactOptional().describe("Empty for none"),
+  id: zod.int(),
+  you: zod.boolean().exactOptional().describe("This admin row is you"),
+});
+
+export type IntakePersonChoice = zod.input<typeof IntakePersonChoice>;
+export type IntakePersonChoiceOutput = zod.output<typeof IntakePersonChoice>;
+
+export const IntakePlex = zod.object({
+  id: zod.string(),
+  name: zod.string(),
+});
+
+export type IntakePlex = zod.input<typeof IntakePlex>;
+export type IntakePlexOutput = zod.output<typeof IntakePlex>;
+
+export const IntakeProfile = zod.object({
+  contentType: zod.string(),
+  id: zod.int(),
+  name: zod.string(),
+  profile: zod
+    .uuid()
+    .nullable()
+    .describe("The Profile its Works want; null while its kind has no default Profile"),
+  works: zod.int(),
+});
+
+export type IntakeProfile = zod.input<typeof IntakeProfile>;
+export type IntakeProfileOutput = zod.output<typeof IntakeProfile>;
+
+export const IntakeProfileChoice = zod.object({
+  id: zod.int(),
+  profile: zod.uuid(),
+});
+
+export type IntakeProfileChoice = zod.input<typeof IntakeProfileChoice>;
+export type IntakeProfileChoiceOutput = zod.output<typeof IntakeProfileChoice>;
+
+export const IntakeReason = zod.object({
+  code: zod.string(),
+  text: zod.string(),
+});
+
+export type IntakeReason = zod.input<typeof IntakeReason>;
+export type IntakeReasonOutput = zod.output<typeof IntakeReason>;
+
+export const IntakeRefusal = zod.object({
+  code: zod.enum([
+    "not_v1",
+    "v1_too_old",
+    "v1_too_new",
+    "v1_developer",
+    "wal_without_shm",
+    "unreadable",
+  ]),
+  text: zod.string().describe("What to do"),
+});
+
+export type IntakeRefusal = zod.input<typeof IntakeRefusal>;
+export type IntakeRefusalOutput = zod.output<typeof IntakeRefusal>;
+
+export const IntakeResetLink = zod.object({
+  account: zod.uuid(),
+  email: zod.email(),
+  expiresAt: zod.iso.datetime({ offset: true }),
+  name: zod.string(),
+  url: zod.url(),
+});
+
+export type IntakeResetLink = zod.input<typeof IntakeResetLink>;
+export type IntakeResetLinkOutput = zod.output<typeof IntakeResetLink>;
+
+export const IntakeResetLinksOutputBody = zod.object({
+  batch: zod.uuid().describe("The batch identity.reset-link-sent names as each email settles"),
+  lifetime: zod.int().describe("How long each link works, in seconds"),
+  links: zod.array(IntakeResetLink).describe("Shown only in this response"),
+  mail: zod
+    .boolean()
+    .describe("Mail is set up, so the links are emailed one at a time; false: copy them only"),
+});
+
+export type IntakeResetLinksOutputBody = zod.input<typeof IntakeResetLinksOutputBody>;
+export type IntakeResetLinksOutputBodyOutput = zod.output<typeof IntakeResetLinksOutputBody>;
+
+export const IntakeRootMatching = zod.object({
+  compared: zod.boolean().describe("The root's first comparison after the run finished"),
+  contentType: zod.string(),
+  label: zod.string().describe("The root in words, such as Movies library root on den"),
+  matched: zod.int().describe("Of them, those with files"),
+  path: zod.string(),
+  root: zod.uuid(),
+  waiting: zod
+    .string()
+    .exactOptional()
+    .describe("The Node the comparison waits for while it isn't Ready"),
+  works: zod.int().describe("Works brought in to the root"),
+});
+
+export type IntakeRootMatching = zod.input<typeof IntakeRootMatching>;
+export type IntakeRootMatchingOutput = zod.output<typeof IntakeRootMatching>;
+
+export const IntakeRow = zod.object({
+  folder: zod
+    .string()
+    .exactOptional()
+    .describe("A Work's folder in its library root, once found there"),
+  kind: zod.string(),
+  label: zod.string(),
+  outcome: zod.enum(["bring", "stay", "have"]),
+  reason: IntakeReason.exactOptional().describe(
+    "Why it stays behind, or how it comes over changed",
+  ),
+  sourceId: zod.string().describe("The row's id in the source"),
+});
+
+export type IntakeRow = zod.input<typeof IntakeRow>;
+export type IntakeRowOutput = zod.output<typeof IntakeRow>;
+
+export const IntakeRowsOutputBody = zod.object({
+  next: zod.string().exactOptional().describe("The cursor of the next page; absent on the last"),
+  rows: zod.array(IntakeRow),
+});
+
+export type IntakeRowsOutputBody = zod.input<typeof IntakeRowsOutputBody>;
+export type IntakeRowsOutputBodyOutput = zod.output<typeof IntakeRowsOutputBody>;
+
+export const IntakeRun = zod.object({
+  counts: zod.array(IntakeCount),
+  folders: zod.array(IntakeFolder).describe("SlipStream v1's library folders; empty until ready"),
+  id: zod.uuid(),
+  kinds: zod
+    .array(IntakeKindProgress)
+    .describe("Rows brought in so far per kind, once bringing in started"),
+  node: zod.uuid(),
+  notResponding: zod
+    .string()
+    .exactOptional()
+    .describe(
+      "The metadata source that didn't answer the last read while fetching, such as TMDB; SlipStream retries automatically",
+    ),
+  path: zod.string(),
+  people: zod.array(IntakePerson).describe("SlipStream v1's users; empty until ready"),
+  plex: IntakePlex.exactOptional().describe(
+    "SlipStream v1's Plex server, which Connect Plex chooses",
+  ),
+  profiles: zod
+    .array(IntakeProfile)
+    .describe("SlipStream v1's quality profiles; empty until ready"),
+  progress: EngineProgress.exactOptional().describe("Records read so far; only while fetching"),
+  refusal: IntakeRefusal.exactOptional().describe("Why the file isn't read; only while refused"),
+  roots: zod
+    .array(IntakeRootMatching)
+    .describe("How matching files goes on each library root, once brought in"),
+  sent: zod.int().describe("People brought in whose Reset link email went out"),
+  snapshotAt: zod.iso
+    .datetime({ offset: true })
+    .exactOptional()
+    .describe("When the snapshot was taken; absent while reading"),
+  source: zod.enum(["slipstream-v1"]),
+  state: zod.enum(["reading", "refused", "fetching", "ready", "bringing-in", "brought-in"]),
+  unsent: zod.int().describe("People brought in a Reset link reaches who weren't sent one"),
+});
+
+export type IntakeRun = zod.input<typeof IntakeRun>;
+export type IntakeRunOutput = zod.output<typeof IntakeRun>;
 
 export const JobsChanged = zod.object({});
 
@@ -13357,6 +13693,24 @@ export const PasskeyRenameInputBody = zod.object({
 export type PasskeyRenameInputBody = zod.input<typeof PasskeyRenameInputBody>;
 export type PasskeyRenameInputBodyOutput = zod.output<typeof PasskeyRenameInputBody>;
 
+export const patchIntakeRunInputBodyFoldersMax = 10000;
+
+export const patchIntakeRunInputBodyLeaveMax = 10000;
+
+export const patchIntakeRunInputBodyPeopleMax = 10000;
+
+export const patchIntakeRunInputBodyProfilesMax = 10000;
+
+export const PatchIntakeRunInputBody = zod.object({
+  folders: zod.array(IntakeFolderChoice).max(patchIntakeRunInputBodyFoldersMax).nullish(),
+  leave: zod.array(IntakeLeaveChoice).max(patchIntakeRunInputBodyLeaveMax).nullish(),
+  people: zod.array(IntakePersonChoice).max(patchIntakeRunInputBodyPeopleMax).nullish(),
+  profiles: zod.array(IntakeProfileChoice).max(patchIntakeRunInputBodyProfilesMax).nullish(),
+});
+
+export type PatchIntakeRunInputBody = zod.input<typeof PatchIntakeRunInputBody>;
+export type PatchIntakeRunInputBodyOutput = zod.output<typeof PatchIntakeRunInputBody>;
+
 export const PlanInputBody = zod.object({
   draft: FilesRenameDraft.exactOptional().describe(
     "Unsaved naming settings to plan under instead of the stored ones",
@@ -15868,6 +16222,14 @@ export const RootsChanged = zod.object({
 export type RootsChanged = zod.input<typeof RootsChanged>;
 export type RootsChangedOutput = zod.output<typeof RootsChanged>;
 
+export const RootsFile = zod.object({
+  name: zod.string(),
+  path: zod.string(),
+});
+
+export type RootsFile = zod.input<typeof RootsFile>;
+export type RootsFileOutput = zod.output<typeof RootsFile>;
+
 export const RootsFolder = zod.object({
   name: zod.string(),
   path: zod.string(),
@@ -15935,6 +16297,9 @@ export type RootsVolume = zod.input<typeof RootsVolume>;
 export type RootsVolumeOutput = zod.output<typeof RootsVolume>;
 
 export const RootsListing = zod.object({
+  files: zod
+    .array(RootsFile)
+    .describe("For purpose database: its .db files, in natural order without case"),
   folders: zod.array(RootsFolder).describe("Its subfolders, in natural order without case"),
   hidden: zod.int().describe("The hidden subfolders left out"),
   parent: zod
@@ -16101,6 +16466,9 @@ export type RootsStopped = zod.input<typeof RootsStopped>;
 export type RootsStoppedOutput = zod.output<typeof RootsStopped>;
 
 export const RootsScan = zod.object({
+  held: zod
+    .boolean()
+    .describe("First setup's SlipStream v1 step holds its scans, and summary says until when"),
   lastAt: zod.iso
     .datetime({ offset: true })
     .nullable()
@@ -16128,6 +16496,7 @@ export const RootsRoot = zod.object({
   default: zod.boolean().describe("Where its Content Type's new Works go"),
   fileBytes: zod.int().describe("The bytes of its files"),
   id: zod.uuid(),
+  label: zod.string().describe("The root in words, such as Movies library root on den"),
   nodeId: zod.uuid().describe("The Storage Node whose disk holds it"),
   path: zod.string().describe("The folder as its Node cleaned it"),
   rehome: RootsProgress.exactOptional().describe(
@@ -19759,7 +20128,16 @@ export type UpdatesFailedRow = zod.input<typeof UpdatesFailedRow>;
 export type UpdatesFailedRowOutput = zod.output<typeof UpdatesFailedRow>;
 
 export const UpdatesJob = zod.object({
-  kind: zod.enum(["search", "import", "move", "transfer", "conversion", "subtitle-search", "task"]),
+  kind: zod.enum([
+    "search",
+    "import",
+    "move",
+    "transfer",
+    "conversion",
+    "subtitle-search",
+    "task",
+    "intake",
+  ]),
   label: zod.string().describe("Such as The Office S02E03"),
   node: zod.string().describe("The Node it runs on"),
 });
@@ -21402,6 +21780,16 @@ export type LiveEventIdentityPasskeysChangedOutput = zod.output<
   typeof LiveEventIdentityPasskeysChanged
 >;
 
+export const LiveEventIdentityResetLinkSent = zod.object({
+  event: zod.enum(["identity.reset-link-sent"]),
+  data: IdentityResetLinkSent,
+});
+
+export type LiveEventIdentityResetLinkSent = zod.input<typeof LiveEventIdentityResetLinkSent>;
+export type LiveEventIdentityResetLinkSentOutput = zod.output<
+  typeof LiveEventIdentityResetLinkSent
+>;
+
 export const LiveEventIdentitySessionsChanged = zod.object({
   event: zod.enum(["identity.sessions-changed"]),
   data: IdentitySessionsChanged,
@@ -21465,6 +21853,14 @@ export type LiveEventIndexersStatusChanged = zod.input<typeof LiveEventIndexersS
 export type LiveEventIndexersStatusChangedOutput = zod.output<
   typeof LiveEventIndexersStatusChanged
 >;
+
+export const LiveEventIntakeChanged = zod.object({
+  event: zod.enum(["intake.changed"]),
+  data: EngineChanged,
+});
+
+export type LiveEventIntakeChanged = zod.input<typeof LiveEventIntakeChanged>;
+export type LiveEventIntakeChangedOutput = zod.output<typeof LiveEventIntakeChanged>;
 
 export const LiveEventJobsChanged = zod.object({
   event: zod.enum(["jobs.changed"]),
@@ -21908,6 +22304,7 @@ export const LiveEvent = zod.discriminatedUnion("event", [
   LiveEventIdentityAddressChanged,
   LiveEventIdentityLinksChanged,
   LiveEventIdentityPasskeysChanged,
+  LiveEventIdentityResetLinkSent,
   LiveEventIdentitySessionsChanged,
   LiveEventImportsChanged,
   LiveEventIndexersCatalogChanged,
@@ -21915,6 +22312,7 @@ export const LiveEvent = zod.discriminatedUnion("event", [
   LiveEventIndexersRssChanged,
   LiveEventIndexersSettingsChanged,
   LiveEventIndexersStatusChanged,
+  LiveEventIntakeChanged,
   LiveEventJobsChanged,
   LiveEventLiveAccessChanged,
   LiveEventLiveResync,

@@ -12,7 +12,7 @@ ORDER BY a.created_at, a.id;
 UPDATE identity_account SET display_name = sqlc.arg(display_name) WHERE id = sqlc.arg(id);
 
 -- name: SetEmail :exec
-UPDATE identity_account SET email = sqlc.arg(email) WHERE id = sqlc.arg(id);
+UPDATE identity_account SET email = CAST(sqlc.arg(email) AS TEXT) WHERE id = sqlc.arg(id);
 
 -- name: SetAdmin :exec
 UPDATE identity_account SET admin = sqlc.arg(admin) WHERE id = sqlc.arg(id);
@@ -43,3 +43,6 @@ DELETE FROM identity_session WHERE account_id = sqlc.arg(account_id) AND id = sq
 
 -- name: DeleteOtherSessions :exec
 DELETE FROM identity_session WHERE account_id = sqlc.arg(account_id) AND id != sqlc.arg(keep);
+
+-- name: ListNeverSignedIn :many
+SELECT id FROM identity_account WHERE last_sign_in_at IS NULL ORDER BY created_at, id;

@@ -512,8 +512,17 @@ func Routes(r *api.Router, lib Library) {
 		Path:    "/accounts/{id}/reset-link",
 		Summary: "Issue a Reset link for an Account and end its sessions. Only this response shows the link",
 		Status:  http.StatusCreated,
-		Errors:  []*api.Code{accountNotFound, accountDisabled, addressUnset},
+		Errors:  []*api.Code{accountNotFound, accountDisabled, accountNoEmail, addressUnset},
 	}, issueResetLink(lib))
+
+	api.Register(o, api.Reconfirmed, api.Op{
+		ID:      "createResetLinks",
+		Method:  http.MethodPost,
+		Path:    "/accounts/reset-links",
+		Summary: "Issue a Reset link to every Account that has never signed in, has an email and isn't turned off, ending its sessions, then email the links in the background. Only this response shows the links",
+		Status:  http.StatusCreated,
+		Errors:  []*api.Code{addressUnset},
+	}, issueResetLinks(lib))
 
 	api.Register(o, api.Public, api.Op{
 		ID:      "getResetLinkByToken",

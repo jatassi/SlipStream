@@ -17,6 +17,7 @@ import (
 
 	"github.com/jatassi/slipstream/internal/contenttype/contenttypetest"
 	"github.com/jatassi/slipstream/internal/identity"
+	"github.com/jatassi/slipstream/internal/metadata"
 	"github.com/jatassi/slipstream/internal/metadata/artwork"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/storage/storagetest"
@@ -50,6 +51,7 @@ type harness struct {
 	fx      *contenttypetest.Fixture
 	changed *recorder[works.Changed]
 	types   *recorder[works.ContentTypesChanged]
+	typed   *recorder[works.TypeChanged]
 	log     *bytes.Buffer
 	art     *prefetched
 	added   *told
@@ -82,7 +84,7 @@ func (p *prefetched) Prefetch(wants []artwork.Want) {
 
 func open(t testing.TB, lib *storage.DB[storage.Library], catalogs map[works.TypeID]works.Catalog, source works.Source) (*works.Works, *harness) {
 	t.Helper()
-	h := &harness{lib: lib, changed: &recorder[works.Changed]{}, types: &recorder[works.ContentTypesChanged]{}, log: &bytes.Buffer{}, art: &prefetched{}, added: &told{items: map[works.WorkID][]works.ItemID{}}}
+	h := &harness{lib: lib, changed: &recorder[works.Changed]{}, types: &recorder[works.ContentTypesChanged]{}, typed: &recorder[works.TypeChanged]{}, log: &bytes.Buffer{}, art: &prefetched{}, added: &told{items: map[works.WorkID][]works.ItemID{}}}
 	w, err := works.Open(t.Context(), works.Config{
 		Library:      lib,
 		Catalogs:     catalogs,
@@ -92,6 +94,7 @@ func open(t testing.TB, lib *storage.DB[storage.Library], catalogs map[works.Typ
 		ItemsAdded:   h.added.ItemsAdded,
 		Changed:      h.changed,
 		TypesChanged: h.types,
+		TypeChanged:  h.typed,
 		Removed:      &recorder[works.Removed]{},
 		Log:          slog.New(slog.NewTextHandler(h.log, &slog.HandlerOptions{ReplaceAttr: dropTime})),
 	})
@@ -121,6 +124,20 @@ func (h *harness) rows(t *testing.T) []works.Row {
 		t.Fatal(err)
 	}
 	return rows
+}
+
+func (h *harness) holdsAny(t *testing.T) bool {
+	t.Helper()
+	var held bool
+	err := h.lib.Read(t.Context(), func(ctx context.Context, r storage.Reader[storage.Library]) error {
+		var err error
+		held, err = works.AnyIn(ctx, r)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return held
 }
 
 func newHarness(t *testing.T) *harness {
@@ -344,6 +361,70 @@ func TestAPreparedAddDecidesInItsWrite(t *testing.T) {
 	}
 }
 
+func TestPrepareAsksForTheWorksRatingsOnlyForAnAdd(t *testing.T) {
+	for purpose, want := range map[works.Purpose]metadata.Ratings{works.ForAdd: metadata.RatingsWork, works.ForPreview: metadata.RatingsNone} {
+		h := newHarness(t)
+		h.fx.Put("w1", rated())
+		if _, err := h.works.Prepare(t.Context(), contenttypetest.ID, "w1", purpose); err != nil {
+			t.Fatal(err)
+		}
+		if calls := h.fx.Calls(); len(calls) != 1 || calls[0].Ask.Ratings != want {
+			t.Fatalf("Prepare for purpose %d made calls %+v, want one asking ratings %d", purpose, calls, want)
+		}
+	}
+}
+
+func TestABatchAddKeepsEachAddedDateAndPublishesOnceForItsType(t *testing.T) {
+	h := newHarness(t)
+	h.fx.Put("w1", rated())
+	h.fx.Put("w2", shelf())
+	dates := map[works.Key]storage.Time{"w1": storage.FromTime(time.Date(2019, 3, 4, 5, 6, 7, 0, time.UTC)), "w2": storage.FromTime(time.Date(2021, 1, 2, 3, 4, 5, 0, time.UTC))}
+	var ps []works.Prepared
+	for _, key := range []works.Key{"w1", "w2"} {
+		p, err := h.works.Prepare(t.Context(), contenttypetest.ID, key, works.ForPreview)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ps = append(ps, p)
+	}
+	if h.holdsAny(t) {
+		t.Fatal("an empty library holds a Work")
+	}
+	ids := map[works.Key]works.WorkID{}
+	err := h.lib.Write(t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+		for i, key := range []works.Key{"w1", "w2"} {
+			s, _, err := h.works.AddIn(ctx, tx, ps[i], works.Adding{AddedAt: dates[key]})
+			if err != nil {
+				return err
+			}
+			ids[key] = s.ID
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !h.holdsAny(t) {
+		t.Fatal("a library with two Works holds none")
+	}
+	h.works.AddedMany(t.Context(), ps)
+	if got, want := h.typed.take(), []works.TypeChanged{{ContentType: string(contenttypetest.ID)}}; !slices.Equal(got, want) {
+		t.Fatalf("a batch of two adds published works.type-changed %v, want %v", got, want)
+	}
+	if got := h.changed.take(); len(got) != 0 {
+		t.Fatalf("a batch add published works.changed %v, want none", got)
+	}
+	if got, want := h.art.take(), []artwork.Want{{Ref: rated().Tree.Artwork[0].Ref, Size: artwork.SizeMedium}}; !slices.Equal(got, want) {
+		t.Fatalf("a batch add prefetched %v, want %v", got, want)
+	}
+	for key, id := range ids {
+		tree, err := h.works.Get(t.Context(), admin, id)
+		if err != nil || tree.AddedAt != dates[key] {
+			t.Fatalf("Work %s reads added at %v, %v; want %v", key, tree.AddedAt, err, dates[key])
+		}
+	}
+}
+
 func removeW1(t *testing.T, h *harness) {
 	id, err := h.works.IDOf(t.Context(), contenttypetest.ID, "w1")
 	if err != nil {
@@ -370,12 +451,15 @@ func (c preparedAdd) run(t *testing.T) {
 		}
 		was = tree.ID
 	}
-	p, err := h.works.Prepare(t.Context(), contenttypetest.ID, "w1")
+	p, err := h.works.Prepare(t.Context(), contenttypetest.ID, "w1", works.ForAdd)
 	if err != nil || p.Label() != "The Attic" {
 		t.Fatalf("prepare: label %q, %v", p.Label(), err)
 	}
 	if _, fetched := p.Tree(); fetched == c.before {
 		t.Fatalf("prepare holds a record %t, want %t", fetched, !c.before)
+	}
+	if detail, fetched := p.Detail(); fetched == c.before || fetched && len(detail) == 0 {
+		t.Fatalf("prepare holds detail %t (%d bytes), want %t", fetched, len(detail), !c.before)
 	}
 	if c.between != nil {
 		c.between(t, h)

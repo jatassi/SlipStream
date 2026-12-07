@@ -272,21 +272,25 @@ func insertIn(ctx context.Context, tx *storage.Tx[storage.Library], by identity.
 	if err := q.InsertRequest(ctx, row); err != nil {
 		return ID{}, err
 	}
-	for _, l := range stored.Levels {
+	return id, insertPicksIn(ctx, q, id, stored)
+}
+
+func insertPicksIn(ctx context.Context, q *db.Queries, id ID, p Picks) error {
+	for _, l := range p.Levels {
 		if err := q.InsertPick(ctx, db.InsertPickParams{RequestID: id, LevelKey: &l.Key, Label: l.Label}); err != nil {
-			return ID{}, err
+			return err
 		}
 	}
-	for _, it := range stored.Items {
+	for _, it := range p.Items {
 		pick := db.InsertPickParams{RequestID: id, ItemKey: &it.Key, Label: it.Label}
 		if it.In != nil {
 			pick.ParentKey, pick.ParentLabel = &it.In.Key, &it.In.Label
 		}
 		if err := q.InsertPick(ctx, pick); err != nil {
-			return ID{}, err
+			return err
 		}
 	}
-	return id, nil
+	return nil
 }
 
 // afterInsertIn approves the Request it inserted by kind, or records it

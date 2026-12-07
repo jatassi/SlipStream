@@ -55,6 +55,11 @@ const every: {
     cinema,
     "This film was deleted from the library and its files were left on disk.",
   ],
+  not_brought_in: [
+    { code: "not_brought_in", sentence: null, title: "Heat", year: 1995 },
+    cinema,
+    "Heat (1995) wasn't in SlipStream v1.",
+  ],
   no_rule: [
     { code: "no_rule", sentence: null },
     shows,

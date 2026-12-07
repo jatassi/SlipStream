@@ -113,6 +113,7 @@ type root struct {
 	ContentType string    `json:"contentType" pattern:"^[a-z][a-z0-9]{1,15}$"`
 	NodeID      string    `json:"nodeId" format:"uuid" doc:"The Storage Node whose disk holds it"`
 	Path        string    `json:"path" doc:"The folder as its Node cleaned it"`
+	Label       string    `json:"label" doc:"The root in words, such as Movies library root on den"`
 	Default     bool      `json:"default" doc:"Where its Content Type's new Works go"`
 	State       string    `json:"state" enum:"ready,missing,unmounted,foreign,unwritable,unresponsive,checking,offline,written_off" doc:"Only ready takes imports. checking: its Node hasn't reported it yet; offline and written_off come from its Node's standing"`
 	VolumeID    string    `json:"volumeId,omitempty" doc:"The volume its Node last found it ready on; absent before it did"`
@@ -127,6 +128,7 @@ type scan struct {
 	Summary string                `json:"summary" doc:"What that scan found, or why it stopped, as a sentence; empty until one finished"`
 	Stopped api.Nullable[stopped] `json:"stopped" doc:"The gone files that stopped that scan, which Mark them gone confirms; null when it didn't stop"`
 	Running api.Nullable[running] `json:"running" doc:"Its unit of the open Library scan run while that unit runs; null otherwise"`
+	Held    bool                  `json:"held" doc:"First setup's SlipStream v1 step holds its scans, and summary says until when"`
 }
 
 type stopped struct {
@@ -142,7 +144,7 @@ type running struct {
 }
 
 func scanOf(l imports.Line) scan {
-	out := scan{Summary: l.Summary}
+	out := scan{Summary: l.Summary, Held: l.Held}
 	if !l.ComparedAt.IsZero() {
 		out.LastAt = new(l.ComparedAt.Time())
 	}
@@ -160,9 +162,9 @@ type progress struct {
 	Total   int64 `json:"total" doc:"The recorded files to check"`
 }
 
-func rootOf(v roots.View, l imports.Line) root {
+func rootOf(v roots.View, l imports.Line, words map[roots.ID]string) root {
 	out := root{
-		ID: v.ID.String(), ContentType: string(v.ContentType), NodeID: v.Node.String(), Path: v.Path,
+		ID: v.ID.String(), ContentType: string(v.ContentType), NodeID: v.Node.String(), Path: v.Path, Label: words[v.ID],
 		Default: v.Default, State: string(v.State), VolumeID: v.VolumeID, Works: v.Works, FileBytes: v.Use.Bytes, Scan: scanOf(l),
 	}
 	if v.Rehome != nil {
@@ -294,7 +296,7 @@ type browseInput struct {
 	NodeID  string `path:"id" format:"uuid"`
 	Path    string `query:"path" maxLength:"4096" doc:"An absolute folder in the Node's path style; empty for its places"`
 	Hidden  bool   `query:"hidden" doc:"List hidden and system folders too"`
-	Purpose string `query:"purpose" enum:"import" doc:"import: browse only the Node's library roots and download folders, which are then its places"`
+	Purpose string `query:"purpose" enum:"import,database" doc:"import: browse only the Node's library roots and download folders, which are then its places; database: browse anywhere and list each folder's .db files too"`
 }
 
 type segment struct {
@@ -306,6 +308,11 @@ type folder struct {
 	Name     string `json:"name"`
 	Path     string `json:"path"`
 	Readable bool   `json:"readable" doc:"SlipStream can list it"`
+}
+
+type file struct {
+	Name string `json:"name"`
+	Path string `json:"path"`
 }
 
 type place struct {
@@ -323,6 +330,7 @@ type listing struct {
 	Segments []segment `json:"segments" nullable:"false" doc:"Its breadcrumbs as its Node splits it; a drive or a share is one"`
 	Volume   *volume   `json:"volume,omitempty" doc:"The volume it sits on, when the Node read it"`
 	Folders  []folder  `json:"folders" nullable:"false" doc:"Its subfolders, in natural order without case"`
+	Files    []file    `json:"files" nullable:"false" doc:"For purpose database: its .db files, in natural order without case"`
 	Hidden   int       `json:"hidden" doc:"The hidden subfolders left out"`
 	Places   []place   `json:"places" nullable:"false" doc:"For the empty path: the roots on the Node, then its drives or mounts"`
 	Service  bool      `json:"service" doc:"SlipStream runs as a Windows service there, which sees no mapped drive letters"`
@@ -331,13 +339,16 @@ type listing struct {
 func listingOf(l storing.Listing) listing {
 	out := listing{
 		Path: l.Path, Parent: l.Parent, Volume: volumeOf(l.Volume), Hidden: l.Hidden, Service: l.Service,
-		Segments: []segment{}, Folders: []folder{}, Places: []place{},
+		Segments: []segment{}, Folders: []folder{}, Files: []file{}, Places: []place{},
 	}
 	for _, s := range l.Segments {
 		out.Segments = append(out.Segments, segment(s))
 	}
 	for _, f := range l.Folders {
 		out.Folders = append(out.Folders, folder(f))
+	}
+	for _, f := range l.Files {
+		out.Files = append(out.Files, file(f))
 	}
 	for _, p := range l.Places {
 		pl := place{Name: p.Name, Path: p.Path, Free: p.Free, Total: p.Total}
@@ -555,7 +566,11 @@ func (h handlers) createRoot(ctx context.Context, by identity.Admin, in *createR
 	if err != nil {
 		return nil, answer(err)
 	}
-	return &rootOutput{Body: rootOf(r, imports.Line{})}, nil
+	words, err := open(h.folders).Words(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &rootOutput{Body: rootOf(r, imports.Line{}, words)}, nil
 }
 
 func (h handlers) checkFolder(ctx context.Context, by identity.Admin, in *checkFolderInput) (*verdictOutput, error) {
@@ -596,9 +611,13 @@ func (h handlers) listRoots(ctx context.Context, by identity.Admin, _ *struct{})
 	if err != nil {
 		return nil, err
 	}
+	words, err := open(h.folders).Words(ctx)
+	if err != nil {
+		return nil, err
+	}
 	out := rootList{Roots: []root{}}
 	for _, r := range list {
-		out.Roots = append(out.Roots, rootOf(r, lines[r.ID]))
+		out.Roots = append(out.Roots, rootOf(r, lines[r.ID], words))
 	}
 	return &rootListOutput{Body: out}, nil
 }
@@ -683,7 +702,11 @@ func (h handlers) rehomeRoot(ctx context.Context, by identity.Admin, in *rehomeR
 	if err != nil {
 		return nil, err
 	}
-	return &rootOutput{Body: rootOf(v, lines[v.ID])}, nil
+	words, err := open(h.folders).Words(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &rootOutput{Body: rootOf(v, lines[v.ID], words)}, nil
 }
 
 func (h handlers) deleteRoot(ctx context.Context, by identity.Admin, in *deleteRootInput) (*struct{}, error) {

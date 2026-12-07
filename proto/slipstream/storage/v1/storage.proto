@@ -116,6 +116,9 @@ service StorageService {
   rpc Sample(SampleRequest) returns (SampleResponse);
   // Walk lists one page of a root's video files.
   rpc Walk(WalkRequest) returns (WalkResponse);
+  // Locate answers which of a Ready root's relative folders exist, as its
+  // disk spells them. A Windows Node takes \ for / and ignores case.
+  rpc Locate(LocateRequest) returns (LocateResponse);
   // Probe reads one root file's media record with the bundled ffprobe. A
   // file ffprobe can't read is FAILED_PRECONDITION with an Unprobed detail.
   rpc Probe(ProbeRequest) returns (ProbeResponse);
@@ -174,6 +177,14 @@ message BrowseResponse {
   repeated Place places = 7;
   // service: SlipStream runs as a Windows service.
   bool service = 8;
+  // files are the folder's .db files for PURPOSE_DATABASE, in the
+  // folders' order.
+  repeated File files = 9;
+}
+
+message File {
+  string name = 1;
+  string path = 2;
 }
 
 message Segment {
@@ -248,6 +259,9 @@ enum Purpose {
   // apart from every root the Node holds, its downloads folders and the
   // Backups folder. It may sit in the data dir.
   PURPOSE_CONVERTING = 6;
+  // DATABASE: a folder holding a database file to read, anywhere
+  // readable. Browse lists its .db files too. It is never written.
+  PURPOSE_DATABASE = 7;
 }
 
 message Other {
@@ -712,4 +726,16 @@ message NotReady {
   bool draining = 2;
   // unknown: the root isn't in this Node's intent yet.
   bool unknown = 3;
+}
+
+message LocateRequest {
+  bytes root_id = 1;
+  // at most 2000 relative folders
+  repeated string rels = 2;
+}
+
+message LocateResponse {
+  // spelled[i] is rels[i] as the disk spells it, empty when it isn't a
+  // folder under the root.
+  repeated string spelled = 1;
 }

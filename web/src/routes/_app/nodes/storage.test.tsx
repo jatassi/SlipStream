@@ -67,6 +67,7 @@ const rootOf = (id: string, nodeId: string, path: string): RootsRoot => ({
   id,
   nodeId,
   path,
+  label: `Films library root at ${path}`,
   contentType: "cinema",
   default: false,
   fileBytes: 6 * GB,

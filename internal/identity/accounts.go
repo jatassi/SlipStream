@@ -29,6 +29,7 @@ const (
 	PINFine      PINStateKind = "fine"
 	PINWaiting   PINStateKind = "waiting"
 	PINTurnedOff PINStateKind = "off"
+	PINNotSet    PINStateKind = "unset"
 )
 
 // PINState is what an Admin sees of an Account's PIN. Until is set while
@@ -40,6 +41,8 @@ type PINState struct {
 
 func pinStateOf(row db.IdentityAccount, now time.Time) PINState {
 	switch l := ledgerOf(row); {
+	case row.PinHash == nil:
+		return PINState{Kind: PINNotSet}
 	case !l.offAt.IsZero():
 		return PINState{Kind: PINTurnedOff}
 	case now.Before(l.waitUntil):

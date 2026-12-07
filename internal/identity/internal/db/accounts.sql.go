@@ -81,10 +81,10 @@ ORDER BY a.created_at, a.id
 
 type ListAccountsRow struct {
 	ID            AccountID
-	Email         string
+	Email         *string
 	DisplayName   string
 	Admin         bool
-	PinHash       string
+	PinHash       *string
 	CreatedAt     storage.Time
 	DisabledAt    storage.Time
 	PinFailures   int64
@@ -122,6 +122,33 @@ func (q *Queries) ListAccounts(ctx context.Context) ([]ListAccountsRow, error) {
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listNeverSignedIn = `-- name: ListNeverSignedIn :many
+SELECT id FROM identity_account WHERE last_sign_in_at IS NULL ORDER BY created_at, id
+`
+
+func (q *Queries) ListNeverSignedIn(ctx context.Context) ([]AccountID, error) {
+	rows, err := q.db.QueryContext(ctx, listNeverSignedIn)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AccountID
+	for rows.Next() {
+		var id AccountID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err
@@ -246,7 +273,7 @@ func (q *Queries) SetDisplayName(ctx context.Context, arg SetDisplayNameParams) 
 }
 
 const setEmail = `-- name: SetEmail :exec
-UPDATE identity_account SET email = ?1 WHERE id = ?2
+UPDATE identity_account SET email = CAST(?1 AS TEXT) WHERE id = ?2
 `
 
 type SetEmailParams struct {

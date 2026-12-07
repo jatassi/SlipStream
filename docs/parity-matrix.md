@@ -536,5 +536,5 @@ An exception is written on its row only with the maintainer's explicit yes.
 | P-369 | Member subtitle reports per Item and language | - | not started | kept | [Subtitle reports](https://github.com/jatassi/SlipStream/issues/172) | shipped |
 | P-370 | Moves of a Work to another root or a torrent to another Download Client | - | not started | kept | [Moves](https://github.com/jatassi/SlipStream/issues/173) | planned |
 | P-371 | Handover of the Controller to another paired Node | - | not started | kept | [Handover](https://github.com/jatassi/SlipStream/issues/175) | shipped |
-| P-372 | Import from v1 at first setup | - | not started | kept | [Import engine and import from v1](https://github.com/jatassi/SlipStream/issues/179) | planned |
+| P-372 | Import from v1 at first setup | - | not started | kept | [Import engine and import from v1](https://github.com/jatassi/SlipStream/issues/179) | shipped |
 | P-373 | IPv6 direct reach that lets IPv6 replace the relay | - | not started | kept | [IPv6 direct reach](https://github.com/jatassi/SlipStream/issues/185) | shipped |

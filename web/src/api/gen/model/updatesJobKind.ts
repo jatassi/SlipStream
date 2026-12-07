@@ -5,4 +5,5 @@ export type UpdatesJobKind =
   | "transfer"
   | "conversion"
   | "subtitle-search"
-  | "task";
+  | "task"
+  | "intake";

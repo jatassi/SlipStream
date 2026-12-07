@@ -14,6 +14,7 @@ export * from "./home/home.zod.ts";
 export * from "./identity/identity.zod.ts";
 export * from "./imports/imports.zod.ts";
 export * from "./indexers/indexers.zod.ts";
+export * from "./intake/intake.zod.ts";
 export * from "./mail/mail.zod.ts";
 export * from "./mediaservers/mediaservers.zod.ts";
 export * from "./metadata/metadata.zod.ts";

@@ -279,11 +279,11 @@ func (s *server) works(t *testing.T) string {
 func TestARootIsCreatedOnItsNodeAndListed(t *testing.T) {
 	s := serve(t)
 	dir := t.TempDir()
-	want := `{"id":"id1","contentType":"fixture","nodeId":"id2","path":` + strconv.Quote(dir) + `,"default":true,"state":"checking","works":0,"fileBytes":0,"scan":` + notScanned + `}`
+	want := `{"id":"id1","contentType":"fixture","nodeId":"id2","path":` + strconv.Quote(dir) + `,"label":" library root on ","default":true,"state":"checking","works":0,"fileBytes":0,"scan":` + notScanned + `}`
 	s.Expect(t, http.MethodPost, "/api/v1/roots", body("fixture", dir+string(filepath.Separator)), http.StatusCreated, want)
 	_, list := s.Call(t, http.MethodGet, "/api/v1/roots", "")
 	id := ownertest.FirstID(list)
-	if want := `{"roots":[{"id":"` + id + `","contentType":"fixture","nodeId":"` + self.String() + `","path":` + strconv.Quote(dir) + `,"default":true,"state":"checking","works":0,"fileBytes":0,"scan":` + notScanned + `}]}` + "\n"; list != want {
+	if want := `{"roots":[{"id":"` + id + `","contentType":"fixture","nodeId":"` + self.String() + `","path":` + strconv.Quote(dir) + `,"label":" library root on ","default":true,"state":"checking","works":0,"fileBytes":0,"scan":` + notScanned + `}]}` + "\n"; list != want {
 		t.Fatalf("listRoots = %s, want %s", list, want)
 	}
 	entries, err := os.ReadDir(dir)
@@ -480,6 +480,17 @@ func TestFoldersOnANode(t *testing.T) {
 	if err := json.Unmarshal([]byte(reply), &l); code != http.StatusOK || err != nil || l.Path != dir || l.Hidden != hidden ||
 		fmt.Sprint(l.Folders) != "[{Season 2 true} {Season 10 true}]" {
 		t.Fatalf("browseFolders %s = %d %s", dir, code, reply)
+	}
+	if !strings.Contains(reply, `"files":[]`) {
+		t.Errorf("browseFolders %s lists files without purpose database: %s", dir, reply)
+	}
+	db := filepath.Join(dir, "slipstream.db")
+	if err := os.WriteFile(db, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	code, reply = s.Call(t, http.MethodGet, folders+"?purpose=database&path="+url.QueryEscape(dir), "")
+	if want := `"files":[{"name":"slipstream.db","path":` + strconv.Quote(db) + `}]`; code != http.StatusOK || !strings.Contains(reply, want) {
+		t.Fatalf("browseFolders for a database = %d %s, want %s", code, reply, want)
 	}
 	code, reply = s.Call(t, http.MethodGet, folders, "")
 	if code != http.StatusOK || !strings.Contains(reply, `"places":[{`) {

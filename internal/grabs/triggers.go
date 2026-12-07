@@ -19,11 +19,14 @@ type laneRule struct {
 	holds bool
 	// paced opens stopped cells too, which only Backlog search searches.
 	paced bool
+	// asked is a search an Admin starts, which runs for a Work that waits
+	// for its first comparison after an Intake.
+	asked bool
 }
 
 var laneRules = map[searches.Trigger]laneRule{
-	searches.Search:      {single: pace.Now, several: pace.Now, resets: true, gone: true},
-	searches.SearchAll:   {single: pace.Bulk, several: pace.Bulk, resets: true},
+	searches.Search:      {single: pace.Now, several: pace.Now, resets: true, gone: true, asked: true},
+	searches.SearchAll:   {single: pace.Bulk, several: pace.Bulk, resets: true, asked: true},
 	searches.Add:         {single: pace.Now, several: pace.Now, resets: true, holds: true},
 	searches.Monitor:     {single: pace.Now, several: pace.Backlog, resets: true, holds: true},
 	searches.Profile:     {single: pace.Now, several: pace.Backlog, resets: true, holds: true},

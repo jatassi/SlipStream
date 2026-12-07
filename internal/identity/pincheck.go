@@ -19,7 +19,7 @@ type subject struct {
 }
 
 func subjectOf(row db.IdentityAccount) subject {
-	return subject{account: row.ID, email: row.Email, name: row.DisplayName, hash: row.PinHash}
+	return subject{account: row.ID, email: emailOf(row.Email), name: row.DisplayName, hash: *row.PinHash}
 }
 
 func (s subject) known() bool { return !s.account.IsZero() }

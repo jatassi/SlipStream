@@ -10,6 +10,8 @@ export interface RootsRoot {
   /** The bytes of its files */
   fileBytes: number;
   id: string;
+  /** The root in words, such as Movies library root on den */
+  label: string;
   /** The Storage Node whose disk holds it */
   nodeId: string;
   /** The folder as its Node cleaned it */
