@@ -21,6 +21,14 @@ sql:
               type: AccountID
           - column: identity_account.admin
             go_type: bool
+          - column: identity_account.email
+            go_type:
+              type: string
+              pointer: true
+          - column: identity_account.pin_hash
+            go_type:
+              type: string
+              pointer: true
           - column: identity_account.pin_wait_until
             go_type:
               import: github.com/jatassi/slipstream/internal/storage

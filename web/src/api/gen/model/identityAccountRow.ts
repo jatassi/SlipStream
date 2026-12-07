@@ -9,8 +9,11 @@ export interface IdentityAccountRow {
    * @maxLength 100
    */
   displayName: string;
-  /** @maxLength 254 */
-  email: string;
+  /**
+   * Absent for an Account with no email
+   * @maxLength 254
+   */
+  email?: string;
   id: string;
   /** Absent until it first signs in */
   lastSignInAt?: string;

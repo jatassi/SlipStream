@@ -12,7 +12,7 @@ ORDER BY a.created_at, a.id;
 UPDATE identity_account SET display_name = sqlc.arg(display_name) WHERE id = sqlc.arg(id);
 
 -- name: SetEmail :exec
-UPDATE identity_account SET email = sqlc.arg(email) WHERE id = sqlc.arg(id);
+UPDATE identity_account SET email = CAST(sqlc.arg(email) AS TEXT) WHERE id = sqlc.arg(id);
 
 -- name: SetAdmin :exec
 UPDATE identity_account SET admin = sqlc.arg(admin) WHERE id = sqlc.arg(id);

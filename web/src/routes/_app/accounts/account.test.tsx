@@ -100,6 +100,29 @@ test("an Account shows its profile, PIN state, passkeys and sessions", async () 
   ]);
 });
 
+test("an Account brought in with no email or PIN says what it needs before a Reset link", async () => {
+  const { email: _, ...noEmail } = grace;
+  renderApp({
+    path: `/accounts/${grace.id}`,
+    handlers: [
+      getGetAccountMockHandler({
+        account: { ...noEmail, disabled: false, passkeyCount: 0, pin: { state: "unset" } },
+        passkeys: [],
+        sessions: [],
+      }),
+      noAccess,
+    ],
+  });
+  await expect.element(page.getByRole("region", { name: "Profile" })).toBeVisible();
+  expect(factsOf("Profile")[1]).toEqual(["Email", "NoneAdd email"]);
+  expect(listItems("PIN")).toEqual([
+    "PIN not set. A Reset link lets them set one.Add an email to send a Reset link.",
+  ]);
+  await expect
+    .element(page.getByRole("button", { name: "Send a Reset link" }))
+    .not.toBeInTheDocument();
+});
+
 test("the last Admin's demotion is refused inside the dialog", async () => {
   renderApp({
     path: `/accounts/${ada.id}`,

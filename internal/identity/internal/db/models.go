@@ -13,10 +13,10 @@ import (
 
 type IdentityAccount struct {
 	ID            AccountID
-	Email         string
+	Email         *string
 	DisplayName   string
 	Admin         bool
-	PinHash       string
+	PinHash       *string
 	CreatedAt     storage.Time
 	DisabledAt    storage.Time
 	PinFailures   int64

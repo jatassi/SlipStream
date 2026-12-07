@@ -689,7 +689,7 @@ func Routes(r *api.Router, servers Servers) {
 	api.Register(o, api.Reconfirmed, api.Op{
 		ID: "offerMediaServer", Method: http.MethodPut, Path: "/accounts/{id}/media-servers/{serverId}", Status: http.StatusOK,
 		Summary: "Offer a Member access to a Media Server, or offer it again after the access was removed",
-		Errors:  []*api.Code{accountNotFound, serverNotFound, notShownToMembers, plexHomeNotPlex, accessState, unreached},
+		Errors:  []*api.Code{accountNotFound, serverNotFound, notShownToMembers, plexHomeNotPlex, plexNeedsEmail, accessState, unreached},
 	}, h.offer)
 	api.Register(o, api.ReconfirmedSession, api.Op{
 		ID: "shareMediaServerAccess", Method: http.MethodPost, Path: base + "/access/{id}/share", Status: http.StatusOK,
