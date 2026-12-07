@@ -263,7 +263,14 @@ func rowOf(st stored, names map[identity.AccountID]identity.Contacted, ready map
 		items, row.GonePicks = resolve(w.Tree, st.Picks)
 		for _, it := range items {
 			row.Items = append(row.Items, it.ID)
-			in.Items = append(in.Items, itemOf(w, it, zone))
+			item := itemOf(w, it, zone)
+			in.Items = append(in.Items, item)
+			if r := w.Items[it.ID]; r.Playable && !r.Scanned {
+				if row.fetched == nil {
+					row.fetched = map[works.Key]bool{}
+				}
+				row.fetched[item.Level] = true
+			}
 		}
 	}
 	row.Reading = stage.Of(in)
