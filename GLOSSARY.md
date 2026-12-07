@@ -830,7 +830,7 @@ _Avoid_: Search by hand
 ## Identity
 
 **Account**:
-One person's identity in SlipStream, signed in by its email with a PIN or a passkey. Admins and Members are both Accounts. An Account an Intake brought in may have no email or PIN until an Admin adds an email and sends a Reset link. Until it first signs in, its notices stay in its notifications list.
+One person's identity in SlipStream, signed in by its email with a PIN or a passkey, which an Account an Intake brought in may lack until an Admin adds an email and sends a Reset link. Admins and Members are both Accounts.
 _In UI_: "Account".
 _Avoid_: User, portal user, login
 

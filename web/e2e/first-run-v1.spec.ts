@@ -43,24 +43,39 @@ async function toTheV1Step(page: Page): Promise<void> {
   await expect(heading(page, "Where people reach SlipStream")).toBeVisible();
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(heading(page, "Add a passkey")).toBeVisible();
-  const skipped = await page.evaluate(async () => {
-    const key = await fetch("/api/v1/metadata/providers/tvdb/key", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ key: "fake-world-tvdb-key" }),
-    });
-    const steps = ["passkey", "backup", "media", "language", "roots", "downloads", "trash", "targets"];
-    const statuses = [key.status];
-    for (const step of steps) {
-      const response = await fetch(`/api/v1/first-run/steps/${step}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ outcome: "skipped" }),
-      });
-      statuses.push(response.status);
-    }
-    return statuses;
-  });
+  const steps = [
+    "passkey",
+    "backup",
+    "media",
+    "language",
+    "roots",
+    "downloads",
+    "trash",
+    "targets",
+  ];
+  const puts: [string, unknown][] = [
+    ["/api/v1/metadata/providers/tvdb/key", { key: "fake-world-tvdb-key" }],
+    ...steps.map((step): [string, unknown] => [
+      `/api/v1/first-run/steps/${step}`,
+      { outcome: "skipped" },
+    ]),
+  ];
+  const skipped = await page.evaluate(
+    (calls) =>
+      Promise.all(
+        calls.map(
+          async ([path, body]) =>
+            (
+              await fetch(path, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(body),
+              })
+            ).status,
+        ),
+      ),
+    puts,
+  );
   expect(skipped.every((status) => status === 200)).toBe(true);
   await page.goto("/setup/slipstream-v1");
   await expect(heading(page, "Bring in SlipStream v1")).toBeVisible();
@@ -70,30 +85,33 @@ const Library = z.object({ rows: z.array(z.object({ label: z.string() })) });
 
 const libraryLabels = async (page: Page): Promise<string[]> =>
   Library.parse(
-    await page.evaluate(async () => (await fetch("/api/v1/library?contentType=movie")).json()),
+    await page.evaluate(async (): Promise<unknown> =>
+      (await fetch("/api/v1/library?contentType=movie")).json(),
+    ),
   ).rows.map((row) => row.label);
 
-test("a new Admin brings in SlipStream v1 from where it was found, sends Reset links and adds the folder v1 never listed", async ({
-  page,
-  world,
-}) => {
-  await claim(page, world);
-  await toTheV1Step(page);
+async function addRoot(page: Page, folder: number): Promise<void> {
+  await page
+    .getByRole("list", { name: "Library folders" })
+    .getByRole("button", { name: "Add a library root" })
+    .nth(folder)
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Add a library root" });
+  await dialog.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(dialog).toBeHidden();
+}
+
+async function preview(page: Page): Promise<void> {
   const found = page
     .getByRole("list", { name: "SlipStream v1 databases found" })
     .getByRole("listitem");
   await expect(found.getByText(/^Found on home: .+slipstream\.db$/u)).toBeVisible();
   await found.getByRole("button", { name: "Use this file" }).click();
-  const bringIn = page.getByRole("button", { name: "Bring in", exact: true });
-  await expect(bringIn).toBeVisible({ timeout: 60_000 });
-
-  const folders = page.getByRole("list", { name: "Library folders" }).getByRole("listitem");
-  for (const folder of await folders.all()) {
-    await folder.getByRole("button", { name: "Add a library root" }).click();
-    const dialog = page.getByRole("dialog", { name: "Add a library root" });
-    await dialog.getByRole("button", { name: "Add", exact: true }).click();
-    await expect(dialog).toBeHidden();
-  }
+  await expect(page.getByRole("button", { name: "Bring in", exact: true })).toBeVisible({
+    timeout: 60_000,
+  });
+  await addRoot(page, 0);
+  await addRoot(page, 1);
   const theo = page.getByRole("textbox", { name: "Email for theo" });
   await theo.fill("theo@");
   await theo.blur();
@@ -106,8 +124,10 @@ test("a new Admin brings in SlipStream v1 from where it was found, sends Reset l
       "SlipStream will bring in 2 movies, 1 series, 2 people, 2 Requests and 1 notification connection. 13 settings stay behind. Details lists why.",
     ),
   ).toBeVisible();
+}
 
-  await bringIn.click();
+async function bringInAndSend(page: Page, world: World): Promise<void> {
+  await page.getByRole("button", { name: "Bring in", exact: true }).click();
   await expect(
     page.getByText(
       "Brought in 2 movies, 1 series, 2 people, 2 Requests and 1 notification connection.",
@@ -115,11 +135,25 @@ test("a new Admin brings in SlipStream v1 from where it was found, sends Reset l
   ).toBeVisible({ timeout: 120_000 });
   const mail = world.fw.capture("mail");
   await page.getByRole("button", { name: "Send Reset links" }).click();
-  for (const to of ["maya@example.test", "theo@example.test"]) {
-    const { data } = Mail.parse(await mail.wait({ where: { to: JSON.stringify([to]) } }));
+  const sent = await Promise.all(
+    ["maya@example.test", "theo@example.test"].map(async (to) =>
+      Mail.parse(await mail.wait({ where: { to: JSON.stringify([to]) } })),
+    ),
+  );
+  for (const { data } of sent) {
     expect(data.subject).toBe(`Set your PIN for ${new URL(world.node.browserUrl).hostname}`);
     expect(data.text).toMatch(new RegExp(`${world.node.browserUrl}/reset#token=[\\w-]+`, "u"));
   }
+}
+
+test("a new Admin brings in SlipStream v1 from where it was found, sends Reset links and adds the folder v1 never listed", async ({
+  page,
+  world,
+}) => {
+  await claim(page, world);
+  await toTheV1Step(page);
+  await preview(page);
+  await bringInAndSend(page, world);
 
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(heading(page, "First setup")).toBeVisible();
