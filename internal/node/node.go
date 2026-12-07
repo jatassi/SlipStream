@@ -592,7 +592,7 @@ func (n *Node) startSubsystems(ctx context.Context, cfg Config, l *Listeners) (s
 	n.cacheRand = streams.Stream("metadata-cache")
 	n.notificationsRand = streams.Stream("notifications")
 	n.handoverRand = streams.Stream("handover")
-	if err := n.openDisk(ctx); err != nil {
+	if err := n.openDisk(ctx, cfg); err != nil {
 		return 0, "", err
 	}
 	if err := n.startTorrent(cfg, l, streams.Stream("torrent"), streams.Stream("download-clients")); err != nil {
@@ -669,11 +669,11 @@ func (n *Node) startSubsystems(ctx context.Context, cfg Config, l *Listeners) (s
 
 // openDisk opens the Node's filesystem, then resumes an update before
 // anything else opens on it (R6).
-func (n *Node) openDisk(ctx context.Context) (err error) {
+func (n *Node) openDisk(ctx context.Context, cfg Config) (err error) {
 	if n.disk, err = n.env.Disk(n.env.DataDir.Path()); err != nil {
 		return fmt.Errorf("open the disk: %w", err)
 	}
-	if n.taking, err = noding.New(n.env.DataDir.TakenDir(), n.env.Layout, n.disk.Host().Account); err != nil {
+	if n.taking, err = noding.New(n.env.DataDir.TakenDir(), n.env.Layout, n.disk.Host().Account, cfg.Timings.Storage); err != nil {
 		return err
 	}
 	return n.resumeUpdate(ctx)

@@ -110,7 +110,7 @@ func TestCopyForeignNeverWritesTheSourceFolder(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			err := storage.CopyForeign(t.Context(), src, dst)
+			err := storage.CopyForeign(t.Context(), src, dst, storage.DefaultTimings())
 
 			if after := names(t, filepath.Dir(src)); !slices.Equal(after, before) {
 				t.Errorf("the source folder holds %q after the copy, want %q", after, before)
