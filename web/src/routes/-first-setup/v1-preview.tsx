@@ -2,7 +2,6 @@ import { useState } from "react";
 
 import type { IntakeFolder, IntakeRun } from "../../api/gen/model";
 import { patchIntakeRun, startIntakeRun } from "../../api/gen/query/intake/intake";
-import { useListNodesSuspense } from "../../api/gen/query/nodes/nodes";
 import { useListRootsSuspense } from "../../api/gen/query/roots/roots";
 import { useListProfilesSuspense } from "../../api/gen/query/targets/targets";
 import { useListContentTypesSuspense } from "../../api/gen/query/works/works";
@@ -44,8 +43,6 @@ function BringIn({ run }: { run: IntakeRun }) {
 
 function GoesTo({ folder, goTo }: { folder: IntakeFolder; goTo: (root: string | null) => void }) {
   const { roots } = useListRootsSuspense().data;
-  const { nodes } = useListNodesSuspense().data;
-  const nodeName = (id: string) => nodes.find((node) => node.id === id)?.name ?? id;
   return (
     <Select
       label="Goes to"
@@ -53,7 +50,7 @@ function GoesTo({ folder, goTo }: { folder: IntakeFolder; goTo: (root: string | 
       options={[
         ...roots
           .filter((root) => root.contentType === folder.contentType)
-          .map((root) => ({ value: root.id, label: `${root.path} on ${nodeName(root.nodeId)}` })),
+          .map((root) => ({ value: root.id, label: root.label })),
         { value: "", label: "Nowhere, leave these behind" },
       ]}
       onValueChange={(value) => {
@@ -77,7 +74,7 @@ function FolderRow({ folder, run, save }: { folder: IntakeFolder; run: IntakeRun
         {root !== undefined && (
           <>
             {" "}
-            {counted(folder.found, folders)} found in <Data>{root.path}</Data>.
+            {counted(folder.found, folders)} found in {root.label}.
           </>
         )}
       </p>

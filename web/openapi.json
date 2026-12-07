@@ -31341,6 +31341,10 @@
             "format": "uuid",
             "type": "string"
           },
+          "label": {
+            "description": "The root in words, such as Movies library root on den",
+            "type": "string"
+          },
           "nodeId": {
             "description": "The Storage Node whose disk holds it",
             "format": "uuid",
@@ -31388,6 +31392,7 @@
           "contentType",
           "nodeId",
           "path",
+          "label",
           "default",
           "state",
           "works",

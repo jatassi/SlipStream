@@ -113,6 +113,7 @@ type root struct {
 	ContentType string    `json:"contentType" pattern:"^[a-z][a-z0-9]{1,15}$"`
 	NodeID      string    `json:"nodeId" format:"uuid" doc:"The Storage Node whose disk holds it"`
 	Path        string    `json:"path" doc:"The folder as its Node cleaned it"`
+	Label       string    `json:"label" doc:"The root in words, such as Movies library root on den"`
 	Default     bool      `json:"default" doc:"Where its Content Type's new Works go"`
 	State       string    `json:"state" enum:"ready,missing,unmounted,foreign,unwritable,unresponsive,checking,offline,written_off" doc:"Only ready takes imports. checking: its Node hasn't reported it yet; offline and written_off come from its Node's standing"`
 	VolumeID    string    `json:"volumeId,omitempty" doc:"The volume its Node last found it ready on; absent before it did"`
@@ -161,9 +162,9 @@ type progress struct {
 	Total   int64 `json:"total" doc:"The recorded files to check"`
 }
 
-func rootOf(v roots.View, l imports.Line) root {
+func rootOf(v roots.View, l imports.Line, words map[roots.ID]string) root {
 	out := root{
-		ID: v.ID.String(), ContentType: string(v.ContentType), NodeID: v.Node.String(), Path: v.Path,
+		ID: v.ID.String(), ContentType: string(v.ContentType), NodeID: v.Node.String(), Path: v.Path, Label: words[v.ID],
 		Default: v.Default, State: string(v.State), VolumeID: v.VolumeID, Works: v.Works, FileBytes: v.Use.Bytes, Scan: scanOf(l),
 	}
 	if v.Rehome != nil {
@@ -565,7 +566,11 @@ func (h handlers) createRoot(ctx context.Context, by identity.Admin, in *createR
 	if err != nil {
 		return nil, answer(err)
 	}
-	return &rootOutput{Body: rootOf(r, imports.Line{})}, nil
+	words, err := open(h.folders).Words(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &rootOutput{Body: rootOf(r, imports.Line{}, words)}, nil
 }
 
 func (h handlers) checkFolder(ctx context.Context, by identity.Admin, in *checkFolderInput) (*verdictOutput, error) {
@@ -606,9 +611,13 @@ func (h handlers) listRoots(ctx context.Context, by identity.Admin, _ *struct{})
 	if err != nil {
 		return nil, err
 	}
+	words, err := open(h.folders).Words(ctx)
+	if err != nil {
+		return nil, err
+	}
 	out := rootList{Roots: []root{}}
 	for _, r := range list {
-		out.Roots = append(out.Roots, rootOf(r, lines[r.ID]))
+		out.Roots = append(out.Roots, rootOf(r, lines[r.ID], words))
 	}
 	return &rootListOutput{Body: out}, nil
 }
@@ -693,7 +702,11 @@ func (h handlers) rehomeRoot(ctx context.Context, by identity.Admin, in *rehomeR
 	if err != nil {
 		return nil, err
 	}
-	return &rootOutput{Body: rootOf(v, lines[v.ID])}, nil
+	words, err := open(h.folders).Words(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &rootOutput{Body: rootOf(v, lines[v.ID], words)}, nil
 }
 
 func (h handlers) deleteRoot(ctx context.Context, by identity.Admin, in *deleteRootInput) (*struct{}, error) {

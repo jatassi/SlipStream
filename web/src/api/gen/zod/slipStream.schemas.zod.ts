@@ -16496,6 +16496,7 @@ export const RootsRoot = zod.object({
   default: zod.boolean().describe("Where its Content Type's new Works go"),
   fileBytes: zod.int().describe("The bytes of its files"),
   id: zod.uuid(),
+  label: zod.string().describe("The root in words, such as Movies library root on den"),
   nodeId: zod.uuid().describe("The Storage Node whose disk holds it"),
   path: zod.string().describe("The folder as its Node cleaned it"),
   rehome: RootsProgress.exactOptional().describe(

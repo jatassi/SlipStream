@@ -279,11 +279,11 @@ func (s *server) works(t *testing.T) string {
 func TestARootIsCreatedOnItsNodeAndListed(t *testing.T) {
 	s := serve(t)
 	dir := t.TempDir()
-	want := `{"id":"id1","contentType":"fixture","nodeId":"id2","path":` + strconv.Quote(dir) + `,"default":true,"state":"checking","works":0,"fileBytes":0,"scan":` + notScanned + `}`
+	want := `{"id":"id1","contentType":"fixture","nodeId":"id2","path":` + strconv.Quote(dir) + `,"label":" library root on ","default":true,"state":"checking","works":0,"fileBytes":0,"scan":` + notScanned + `}`
 	s.Expect(t, http.MethodPost, "/api/v1/roots", body("fixture", dir+string(filepath.Separator)), http.StatusCreated, want)
 	_, list := s.Call(t, http.MethodGet, "/api/v1/roots", "")
 	id := ownertest.FirstID(list)
-	if want := `{"roots":[{"id":"` + id + `","contentType":"fixture","nodeId":"` + self.String() + `","path":` + strconv.Quote(dir) + `,"default":true,"state":"checking","works":0,"fileBytes":0,"scan":` + notScanned + `}]}` + "\n"; list != want {
+	if want := `{"roots":[{"id":"` + id + `","contentType":"fixture","nodeId":"` + self.String() + `","path":` + strconv.Quote(dir) + `,"label":" library root on ","default":true,"state":"checking","works":0,"fileBytes":0,"scan":` + notScanned + `}]}` + "\n"; list != want {
 		t.Fatalf("listRoots = %s, want %s", list, want)
 	}
 	entries, err := os.ReadDir(dir)

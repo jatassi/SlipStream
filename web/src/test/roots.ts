@@ -48,6 +48,7 @@ export const filmsRoot: RootsRoot = {
   contentType: "cinema",
   nodeId: media.id,
   path: "/srv/media/films",
+  label: "Films library root on media",
   default: true,
   state: "ready",
   volumeId: "sda1",
@@ -61,6 +62,7 @@ export const archiveRoot: RootsRoot = {
   contentType: "cinema",
   nodeId: media.id,
   path: "/mnt/archive/films",
+  label: "Films library root at /mnt/archive/films on media",
   default: false,
   state: "unmounted",
   works: 3,
@@ -148,6 +150,7 @@ function madeFrom(world: RootsWorld, body: RootsNewRoot, count: number): RootsRo
     contentType: body.contentType,
     nodeId: body.nodeId,
     path: body.path,
+    label: `Library root at ${body.path}`,
     default:
       body.makeDefault === true ||
       !world.roots.some((root) => root.contentType === body.contentType),
