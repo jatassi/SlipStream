@@ -48,7 +48,8 @@ test("Choose offers the file found on each Node, and any other .db file through 
   });
   const { server } = open();
   await expect.element(stepHeading("Bring in SlipStream v1")).toBeVisible();
-  await expect.element(page.getByText(`Found on ${media.name}: ${v1Path}`)).toBeVisible();
+  await expect.element(page.getByText(`Found on ${media.name}:`)).toBeVisible();
+  await expect.element(page.getByText(v1Path)).toBeVisible();
   await userEvent.click(page.getByRole("button", { name: "Use this file" }));
   await userEvent.click(page.getByRole("button", { name: "Choose another file" }));
   await userEvent.click(page.getByRole("option", { name: /^\/ /u }));

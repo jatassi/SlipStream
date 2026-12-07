@@ -56,17 +56,6 @@ function noneFound(nodes: readonly IntakeFoundNode[]): string {
   return `SlipStream v1 isn't in its usual place for ${listed(accounts, "or")} on any Node. Choose its database file.`;
 }
 
-/** The path cut in its folders when it can't fit, so the file name always shows. */
-function FilePath({ path }: { path: string }) {
-  const cut = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")) + 1;
-  return (
-    <Data className="inline-flex max-w-full min-w-0 align-bottom">
-      <span className="truncate">{path.slice(0, cut)}</span>
-      <span className="shrink-0">{path.slice(cut)}</span>
-    </Data>
-  );
-}
-
 function Found({
   nodes,
   chooser,
@@ -85,12 +74,8 @@ function Found({
       {found.map(({ node, path }) => (
         <ListRow
           key={`${node.node} ${path}`}
-          wrap
-          title={
-            <>
-              Found on {node.name}: <FilePath path={path} />
-            </>
-          }
+          title={`Found on ${node.name}:`}
+          detail={<Data className="block wrap-anywhere text-muted">{path}</Data>}
           trailing={
             <Button
               size="small"

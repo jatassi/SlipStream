@@ -105,7 +105,8 @@ async function preview(page: Page): Promise<void> {
   const found = page
     .getByRole("list", { name: "SlipStream v1 databases found" })
     .getByRole("listitem");
-  await expect(found.getByText(/^Found on home: .+slipstream\.db$/u)).toBeVisible();
+  await expect(found.getByText("Found on home:", { exact: true })).toBeVisible();
+  await expect(found.getByText(/slipstream\.db$/u)).toBeVisible();
   await found.getByRole("button", { name: "Use this file" }).click();
   await expect(page.getByRole("button", { name: "Bring in", exact: true })).toBeVisible({
     timeout: 60_000,
