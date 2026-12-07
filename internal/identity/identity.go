@@ -288,11 +288,22 @@ func (s *Service) subjectByEmail(ctx context.Context, email string) (subject, er
 	if err != nil {
 		return subject{}, err
 	}
+	if row.PinHash == nil {
+		return subject{email: email, hash: s.dummy}, nil
+	}
 	return subjectOf(row), nil
 }
 
 func profileOf(row db.IdentityAccount) Profile {
-	return Profile{ID: row.ID, Email: row.Email, DisplayName: row.DisplayName, Admin: row.Admin}
+	return Profile{ID: row.ID, Email: emailOf(row.Email), DisplayName: row.DisplayName, Admin: row.Admin}
+}
+
+// emailOf is an Account's email, "" for one with none.
+func emailOf(email *string) string {
+	if email == nil {
+		return ""
+	}
+	return *email
 }
 
 // SignOut ends b's session and its open streams and returns the cookie
@@ -365,7 +376,7 @@ func (s *Service) Authenticate(ctx context.Context, r Request) (Caller, *http.Co
 	window := ReconfirmWindow.Value(row.ReconfirmWindowSeconds)
 	c.kind = sessionCaller
 	c.s = signedIn{
-		profile:     Profile{ID: row.AccountID, Email: row.Email, DisplayName: row.DisplayName, Admin: row.Admin},
+		profile:     Profile{ID: row.AccountID, Email: emailOf(row.Email), DisplayName: row.DisplayName, Admin: row.Admin},
 		session:     row.SessionID,
 		confirmed:   time.Since(row.ConfirmedAt.Time()) <= window,
 		pinRequired: row.PinRequired,

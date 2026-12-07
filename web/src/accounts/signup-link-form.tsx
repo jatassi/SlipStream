@@ -69,7 +69,7 @@ function useSignupLinkForm(
         }
         if (isProblem(error, "account_exists")) {
           const lower = email.toLowerCase();
-          setExisting(accounts.find((account) => account.email.toLowerCase() === lower));
+          setExisting(accounts.find((account) => account.email?.toLowerCase() === lower));
         }
         formApi.setErrorMap({
           onSubmit: isProblem(error, "account_exists")

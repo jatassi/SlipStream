@@ -38,11 +38,8 @@ func (s service) Offer(ctx context.Context, by identity.Admin, account identity.
 			return err
 		}
 		w := s.m.wayOf(srv.Kind)
-		if err := grantable(srv, w, plexHome); err != nil {
+		if err := offerable(srv, w, who, plexHome); err != nil {
 			return err
-		}
-		if who.Admin {
-			return &AccessStateError{Member: who.Name, Server: srv.Name}
 		}
 		a, err := q.GetAccessOn(ctx, db.GetAccessOnParams{ServerID: server, AccountID: account})
 		if errors.Is(err, storage.ErrNoRows) {
@@ -59,6 +56,21 @@ func (s service) Offer(ctx context.Context, by identity.Admin, account identity.
 		return Acted{}, err
 	}
 	return s.m.actLocked(ctx, r, access.Offer, s.m.offerStep(plexHome))
+}
+
+// offerable refuses an offer of srv to who: a server Members can't be
+// given, an Admin, or Plex to an Account with no email.
+func offerable(srv db.MediaserversServer, w way, who identity.Contacted, plexHome bool) error {
+	if err := grantable(srv, w, plexHome); err != nil {
+		return err
+	}
+	if who.Admin {
+		return &AccessStateError{Member: who.Name, Server: srv.Name}
+	}
+	if w.way() == access.WayPlexTV && who.Email == "" {
+		return ErrPlexNeedsEmail
+	}
+	return nil
 }
 
 // offerStep is the remote part of an offer: a new row's first state, a

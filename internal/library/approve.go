@@ -30,7 +30,7 @@ type Prepared struct {
 // Prepare is works.Prepare plus the type's add defaults, read in its own
 // Read.
 func (l *Library) Prepare(ctx context.Context, t works.TypeID, key works.Key) (Prepared, error) {
-	wp, err := l.cfg.Works.Prepare(ctx, t, key)
+	wp, err := l.cfg.Works.Prepare(ctx, t, key, works.ForAdd)
 	if err != nil {
 		return Prepared{}, err
 	}

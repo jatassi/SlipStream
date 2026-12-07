@@ -49,8 +49,11 @@ function Profile({ detail: { account }, onAsk }: Props) {
     <Tray title="Profile">
       <Facts look="sheet">
         <Fact label="Name">{account.displayName}</Fact>
-        <Fact label="Email" action={ask("email", "Change email")}>
-          {account.email}
+        <Fact
+          label="Email"
+          action={ask("email", account.email === undefined ? "Add email" : "Change email")}
+        >
+          {account.email ?? "None"}
         </Fact>
         <Fact label="Role" action={ask("role", account.admin ? "Make Member" : "Make Admin")}>
           {account.admin ? "Admin" : "Member"}
@@ -77,7 +80,12 @@ function Pin({ detail: { account }, onAsk }: Props) {
       <List label="PIN">
         <ListRow
           title={pinSentence(account.pin, clock)}
-          trailing={<AskButton asking="reset" label="Send a Reset link" onAsk={onAsk} />}
+          meta={account.email === undefined ? "Add an email to send a Reset link." : undefined}
+          trailing={
+            account.email === undefined ? undefined : (
+              <AskButton asking="reset" label="Send a Reset link" onAsk={onAsk} />
+            )
+          }
         />
       </List>
     </Tray>

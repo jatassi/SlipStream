@@ -41,6 +41,7 @@ var (
 	notShownToMembers  = api.NewCode(http.StatusConflict, "not_shown_to_members", "The Media Server isn't shown to Members")
 	plexHomeNotPlex    = api.NewCode(http.StatusUnprocessableEntity, "plex_home_not_plex", "Plex Home is a choice for Plex servers only")
 	noMemberLibraries  = api.NewCode(http.StatusUnprocessableEntity, "no_member_libraries", "Show to Members needs at least one library for Members")
+	plexNeedsEmail     = api.NewCode(http.StatusConflict, "plex_needs_email", "Add an email to share Plex")
 	playNotFound       = api.NewCode(http.StatusNotFound, "play_not_found", "No play on this Media Server has this id")
 )
 
@@ -130,6 +131,8 @@ func accessAnswer(err error) error {
 	switch {
 	case errors.Is(err, mediaservers.ErrAccessNotFound):
 		return accessNotFound
+	case errors.Is(err, mediaservers.ErrPlexNeedsEmail):
+		return plexNeedsEmail
 	case errors.Is(err, mediaservers.ErrNoMemberLibraries):
 		return noMemberLibraries.On("memberLibraries", "Pick at least one library for Members.")
 	case errors.Is(err, mediaservers.ErrMemberAddressOnPlex):

@@ -64,14 +64,14 @@ export const getListAccountsResponseMock = (
       admin: faker.datatype.boolean(),
       disabled: faker.datatype.boolean(),
       displayName: faker.string.alpha({ length: { min: 1, max: 100 } }),
-      email: faker.internet.email(),
+      ...(faker.datatype.boolean() ? { email: faker.internet.email() } : {}),
       id: faker.string.uuid(),
       ...(faker.datatype.boolean()
         ? { lastSignInAt: faker.date.past().toISOString().slice(0, 19) + "Z" }
         : {}),
       passkeyCount: faker.number.int(),
       pin: {
-        state: faker.helpers.arrayElement(["fine", "waiting", "off"] as const),
+        state: faker.helpers.arrayElement(["fine", "waiting", "off", "unset"] as const),
         ...(faker.datatype.boolean()
           ? { until: faker.date.past().toISOString().slice(0, 19) + "Z" }
           : {}),
@@ -88,14 +88,14 @@ export const getGetAccountResponseMock = (
     admin: faker.datatype.boolean(),
     disabled: faker.datatype.boolean(),
     displayName: faker.string.alpha({ length: { min: 1, max: 100 } }),
-    email: faker.internet.email(),
+    ...(faker.datatype.boolean() ? { email: faker.internet.email() } : {}),
     id: faker.string.uuid(),
     ...(faker.datatype.boolean()
       ? { lastSignInAt: faker.date.past().toISOString().slice(0, 19) + "Z" }
       : {}),
     passkeyCount: faker.number.int(),
     pin: {
-      state: faker.helpers.arrayElement(["fine", "waiting", "off"] as const),
+      state: faker.helpers.arrayElement(["fine", "waiting", "off", "unset"] as const),
       ...(faker.datatype.boolean()
         ? { until: faker.date.past().toISOString().slice(0, 19) + "Z" }
         : {}),
@@ -131,14 +131,14 @@ export const getUpdateAccountResponseMock = (
   admin: faker.datatype.boolean(),
   disabled: faker.datatype.boolean(),
   displayName: faker.string.alpha({ length: { min: 1, max: 100 } }),
-  email: faker.internet.email(),
+  ...(faker.datatype.boolean() ? { email: faker.internet.email() } : {}),
   id: faker.string.uuid(),
   ...(faker.datatype.boolean()
     ? { lastSignInAt: faker.date.past().toISOString().slice(0, 19) + "Z" }
     : {}),
   passkeyCount: faker.number.int(),
   pin: {
-    state: faker.helpers.arrayElement(["fine", "waiting", "off"] as const),
+    state: faker.helpers.arrayElement(["fine", "waiting", "off", "unset"] as const),
     ...(faker.datatype.boolean()
       ? { until: faker.date.past().toISOString().slice(0, 19) + "Z" }
       : {}),

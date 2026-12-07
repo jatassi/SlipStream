@@ -54,7 +54,7 @@ func (s *Service) ConfirmEmail(ctx context.Context, _ Anyone, t LinkToken) error
 }
 
 func changeEmail(ctx context.Context, q *db.Queries, fx *effects, row db.IdentityAccount, email string) error {
-	if email == row.Email {
+	if row.Email != nil && email == *row.Email {
 		return nil
 	}
 	if err := emailFree(ctx, q, email, row.ID); err != nil {
@@ -63,11 +63,13 @@ func changeEmail(ctx context.Context, q *db.Queries, fx *effects, row db.Identit
 	if err := q.SetEmail(ctx, db.SetEmailParams{Email: email, ID: row.ID}); err != nil {
 		return err
 	}
-	m, err := emailChangedMail.Render(mail.Address{Name: row.DisplayName, Email: row.Email}, emailChangedData{NewEmail: email})
-	if err != nil {
-		return err
+	if row.Email != nil {
+		m, err := emailChangedMail.Render(mail.Address{Name: row.DisplayName, Email: *row.Email}, emailChangedData{NewEmail: email})
+		if err != nil {
+			return err
+		}
+		fx.notice(m)
 	}
-	fx.notice(m)
 	fx.accountsChanged()
 	fx.sessionsChanged(row.ID)
 	return nil
