@@ -20,6 +20,7 @@ import type {
   IdentityPasskeyRows,
   IdentityPendingLinks,
   IdentityRegeneratedAPIKey,
+  IdentityResetLinks,
   IdentitySession,
   IdentitySessionRows,
   IdentitySettings,
@@ -78,6 +79,22 @@ export const getListAccountsResponseMock = (
       },
     }),
   ),
+  ...overrideResponse,
+});
+
+export const getCreateResetLinksResponseMock = (
+  overrideResponse: Partial<Extract<IdentityResetLinks, object>> = {},
+): IdentityResetLinks => ({
+  batch: faker.string.uuid(),
+  lifetime: faker.number.int(),
+  links: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
+    account: faker.string.uuid(),
+    email: faker.internet.email(),
+    expiresAt: faker.date.past().toISOString().slice(0, 19) + "Z",
+    name: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    url: faker.internet.url(),
+  })),
+  mail: faker.datatype.boolean(),
   ...overrideResponse,
 });
 
@@ -236,6 +253,7 @@ export const getGetEmailLinkByTokenResponseIdentityLiveLinkMock = (
       : {}),
     ...(faker.datatype.boolean() ? { requests: faker.datatype.boolean() } : {}),
     serverName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean() ? { setPin: faker.datatype.boolean() } : {}),
     state: faker.helpers.arrayElement(["live"] as const),
   },
   ...overrideResponse,
@@ -1167,6 +1185,7 @@ export const getGetResetLinkByTokenResponseIdentityLiveLinkMock = (
       : {}),
     ...(faker.datatype.boolean() ? { requests: faker.datatype.boolean() } : {}),
     serverName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean() ? { setPin: faker.datatype.boolean() } : {}),
     state: faker.helpers.arrayElement(["live"] as const),
   },
   ...overrideResponse,
@@ -1433,6 +1452,7 @@ export const getGetSignupLinkByTokenResponseIdentityLiveLinkMock = (
       : {}),
     ...(faker.datatype.boolean() ? { requests: faker.datatype.boolean() } : {}),
     serverName: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    ...(faker.datatype.boolean() ? { setPin: faker.datatype.boolean() } : {}),
     state: faker.helpers.arrayElement(["live"] as const),
   },
   ...overrideResponse,
@@ -1662,6 +1682,30 @@ export const getListAccountsMockHandler = (
             : overrideResponse
           : getListAccountsResponseMock(),
         { status: 200 },
+      );
+    },
+    options,
+  );
+};
+
+export const getCreateResetLinksMockHandler = (
+  overrideResponse?:
+    | IdentityResetLinks
+    | ((
+        info: Parameters<Parameters<typeof http.post>[1]>[0],
+      ) => Promise<IdentityResetLinks> | IdentityResetLinks),
+  options?: RequestHandlerOptions,
+) => {
+  return http.post(
+    "*/api/v1/accounts/reset-links",
+    async (info: Parameters<Parameters<typeof http.post>[1]>[0]) => {
+      return HttpResponse.json(
+        overrideResponse !== undefined
+          ? typeof overrideResponse === "function"
+            ? await overrideResponse(info)
+            : overrideResponse
+          : getCreateResetLinksResponseMock(),
+        { status: 201 },
       );
     },
     options,
@@ -2601,6 +2645,7 @@ export const getIdentityMock = () => [
   getStartEmailChangeMockHandler(),
   getChangePINMockHandler(),
   getListAccountsMockHandler(),
+  getCreateResetLinksMockHandler(),
   getDeleteAccountMockHandler(),
   getGetAccountMockHandler(),
   getUpdateAccountMockHandler(),

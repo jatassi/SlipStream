@@ -27,6 +27,53 @@ func (q *Queries) Block(ctx context.Context, arg BlockParams) error {
 	return err
 }
 
+const bringInRequest = `-- name: BringInRequest :exec
+INSERT INTO requests_request (id, content_type, work_key, work_id, label, poster_source, poster_path, account_id, future, made_at,
+    decision, approval, decided_by, decided_at, reason, available_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+`
+
+type BringInRequestParams struct {
+	ID           RequestID
+	ContentType  works.TypeID
+	WorkKey      works.Key
+	WorkID       works.WorkID
+	Label        string
+	PosterSource *string
+	PosterPath   *string
+	AccountID    identity.AccountID
+	Future       bool
+	MadeAt       storage.Time
+	Decision     string
+	Approval     *string
+	DecidedBy    identity.AccountID
+	DecidedAt    storage.Time
+	Reason       *string
+	AvailableAt  storage.Time
+}
+
+func (q *Queries) BringInRequest(ctx context.Context, arg BringInRequestParams) error {
+	_, err := q.db.ExecContext(ctx, bringInRequest,
+		arg.ID,
+		arg.ContentType,
+		arg.WorkKey,
+		arg.WorkID,
+		arg.Label,
+		arg.PosterSource,
+		arg.PosterPath,
+		arg.AccountID,
+		arg.Future,
+		arg.MadeAt,
+		arg.Decision,
+		arg.Approval,
+		arg.DecidedBy,
+		arg.DecidedAt,
+		arg.Reason,
+		arg.AvailableAt,
+	)
+	return err
+}
+
 const deleteWatcher = `-- name: DeleteWatcher :execrows
 DELETE FROM requests_watcher WHERE request_id = ? AND account_id = ?
 `

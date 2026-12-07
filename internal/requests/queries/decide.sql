@@ -28,3 +28,9 @@ ON CONFLICT (content_type) DO UPDATE SET weekly = excluded.weekly;
 
 -- name: ResetDefaultLimit :exec
 DELETE FROM requests_default_limit WHERE content_type = ?;
+
+-- name: SetOpen :exec
+UPDATE requests_settings SET open = ? WHERE id = 1;
+
+-- name: SetSearchesAMinute :exec
+UPDATE requests_settings SET searches_a_minute = ? WHERE id = 1;

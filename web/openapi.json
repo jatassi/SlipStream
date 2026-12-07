@@ -14300,6 +14300,10 @@
           "serverName": {
             "type": "string"
           },
+          "setPin": {
+            "description": "Reset links only: the Account has no PIN yet, so the page reads Set your PIN",
+            "type": "boolean"
+          },
           "state": {
             "enum": [
               "live"
@@ -14590,6 +14594,94 @@
         "required": [
           "contentType",
           "weekly"
+        ],
+        "type": "object"
+      },
+      "IdentityResetLink": {
+        "additionalProperties": false,
+        "properties": {
+          "account": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "email": {
+            "format": "email",
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account",
+          "name",
+          "email",
+          "url",
+          "expiresAt"
+        ],
+        "type": "object"
+      },
+      "IdentityResetLinkSent": {
+        "additionalProperties": false,
+        "properties": {
+          "account": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "batch": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sent": {
+            "description": "False when the email didn't go out: copy the link instead",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "batch",
+          "account",
+          "sent"
+        ],
+        "type": "object"
+      },
+      "IdentityResetLinks": {
+        "additionalProperties": false,
+        "properties": {
+          "batch": {
+            "description": "The batch identity.reset-link-sent names as each email settles",
+            "format": "uuid",
+            "type": "string"
+          },
+          "lifetime": {
+            "description": "How long each link works, in seconds",
+            "format": "int64",
+            "type": "integer"
+          },
+          "links": {
+            "description": "Shown only in this response",
+            "items": {
+              "$ref": "#/components/schemas/IdentityResetLink"
+            },
+            "type": "array"
+          },
+          "mail": {
+            "description": "Mail is set up, so the links are emailed one at a time; false: copy them only",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "batch",
+          "mail",
+          "lifetime",
+          "links"
         ],
         "type": "object"
       },
@@ -51817,6 +51909,173 @@
         "x-slipstream-access": "admin"
       }
     },
+    "/accounts/reset-links": {
+      "post": {
+        "operationId": "createResetLinks",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentityResetLinks"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "api_key_wrong",
+                            "signed_out"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "needs_admin",
+                            "needs_reconfirm",
+                            "pin_required"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "address_unset",
+                            "superseded",
+                            "worker_node"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "internal"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "controller_moving"
+                          ],
+                          "type": "string"
+                        },
+                        "until": {
+                          "format": "date-time",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "session": [
+              "admin",
+              "reconfirmed"
+            ]
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Issue a Reset link to every Account that has never signed in, has an email and isn't turned off, ending its sessions, then email the links in the background. Only this response shows the links",
+        "tags": [
+          "identity"
+        ],
+        "x-slipstream-access": "reconfirmed"
+      }
+    },
     "/accounts/{id}": {
       "delete": {
         "operationId": "deleteAccount",
@@ -69109,6 +69368,32 @@
                           "event"
                         ],
                         "title": "Event identity.passkeys-changed",
+                        "type": "object"
+                      },
+                      {
+                        "properties": {
+                          "data": {
+                            "$ref": "#/components/schemas/IdentityResetLinkSent"
+                          },
+                          "event": {
+                            "const": "identity.reset-link-sent",
+                            "description": "The event name.",
+                            "type": "string"
+                          },
+                          "id": {
+                            "description": "The event ID.",
+                            "type": "integer"
+                          },
+                          "retry": {
+                            "description": "The retry time in milliseconds.",
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "data",
+                          "event"
+                        ],
+                        "title": "Event identity.reset-link-sent",
                         "type": "object"
                       },
                       {

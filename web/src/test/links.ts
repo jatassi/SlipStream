@@ -3,8 +3,9 @@ import { HttpResponse, http } from "msw";
 import type { IdentityLinkView, IdentitySignedIn } from "../api/gen/model";
 import { grace, problem } from "./handlers";
 
-export const liveLink = (email = grace.email): IdentityLinkView => ({
+export const liveLink = (email = grace.email, setPin = false): IdentityLinkView => ({
   state: "live",
+  ...(setPin && { setPin }),
   adminName: "Ada Okafor",
   email,
   serverName: "forge",

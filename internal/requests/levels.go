@@ -72,8 +72,9 @@ func windowOf(id ID, levels []Level, now time.Time, wait time.Duration) window {
 
 // levelStampIn stamps each of r's levels due, in the window it joins or
 // opens on History's clock, and records the window's levels as one
-// notice when it stamped any.
-func (s *Requests) levelStampIn(ctx context.Context, tx *storage.Tx[storage.Library], q *db.Queries, r *Row, wait time.Duration) error {
+// notice when it stamped any: quiet for r brought in when no level it
+// stamped holds an Item a Grab or a Conversion filled.
+func (s *Requests) levelStampIn(ctx context.Context, tx *storage.Tx[storage.Library], q *db.Queries, r *Row, wait time.Duration, brought bool) error {
 	keys := levelsDue(r)
 	if len(keys) == 0 {
 		return nil
@@ -100,5 +101,8 @@ func (s *Requests) levelStampIn(ctx context.Context, tx *storage.Tx[storage.Libr
 	n.facts.Levels = slices.DeleteFunc(slices.Clone(r.Picks.Levels), func(p Pick) bool {
 		return !slices.ContainsFunc(levels, func(l Level) bool { return l.Key == p.Key && l.NoticeDue.Equal(w.due) })
 	})
+	if brought && !slices.ContainsFunc(keys, func(k works.Key) bool { return r.fetched[k] }) {
+		n = n.quiet()
+	}
 	return n.recordIn(ctx, tx, s.cfg.History)
 }

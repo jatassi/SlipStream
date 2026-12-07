@@ -19,6 +19,7 @@ import type { LiveEventIdentityAccountsChanged } from "./liveEventIdentityAccoun
 import type { LiveEventIdentityAddressChanged } from "./liveEventIdentityAddressChanged.ts";
 import type { LiveEventIdentityLinksChanged } from "./liveEventIdentityLinksChanged.ts";
 import type { LiveEventIdentityPasskeysChanged } from "./liveEventIdentityPasskeysChanged.ts";
+import type { LiveEventIdentityResetLinkSent } from "./liveEventIdentityResetLinkSent.ts";
 import type { LiveEventIdentitySessionsChanged } from "./liveEventIdentitySessionsChanged.ts";
 import type { LiveEventImportsChanged } from "./liveEventImportsChanged.ts";
 import type { LiveEventIndexersCatalogChanged } from "./liveEventIndexersCatalogChanged.ts";
@@ -98,6 +99,7 @@ export type LiveEvent =
   | LiveEventIdentityAddressChanged
   | LiveEventIdentityLinksChanged
   | LiveEventIdentityPasskeysChanged
+  | LiveEventIdentityResetLinkSent
   | LiveEventIdentitySessionsChanged
   | LiveEventImportsChanged
   | LiveEventIndexersCatalogChanged

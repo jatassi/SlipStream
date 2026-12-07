@@ -18,6 +18,7 @@ import (
 	"github.com/jatassi/slipstream/internal/mediaservers"
 	"github.com/jatassi/slipstream/internal/moves"
 	"github.com/jatassi/slipstream/internal/node/internal/logs"
+	"github.com/jatassi/slipstream/internal/notifications"
 	"github.com/jatassi/slipstream/internal/requests"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/roots"
@@ -85,6 +86,9 @@ type Test struct {
 	// BeforeRequestsPass runs before each Requests pass's read on the
 	// Controller. An error fails that pass, as a failed read would.
 	BeforeRequestsPass func() error
+	// BroughtIn stands in for the Intake's read of which Requests it
+	// brought in.
+	BroughtIn requests.BroughtInFunc
 	// OpenIn stands in for the Media Servers' Open in on the Controller,
 	// in the Work a Member reads and the email Ready to watch sends.
 	OpenIn func(ctx context.Context, who identity.AccountID, w works.WorkID) ([]mediaservers.OpenIn, error)
@@ -115,6 +119,8 @@ type Half struct {
 	Conversions *conversions.Conversions
 	// Requests is the Controller's S40 (Requests and approval).
 	Requests *requests.Requests
+	// Notifications is the Controller's notifications.
+	Notifications *notifications.Service
 	// Hub carries the Node's live events.
 	Hub *live.Hub
 	// Updating is the Node's own update hold.

@@ -24,3 +24,8 @@ DELETE FROM requests_watcher WHERE request_id = ? AND account_id = ?;
 SELECT account_id FROM requests_watcher WHERE request_id = ?
 ORDER BY watched_at, account_id
 LIMIT 1;
+
+-- name: BringInRequest :exec
+INSERT INTO requests_request (id, content_type, work_key, work_id, label, poster_source, poster_path, account_id, future, made_at,
+    decision, approval, decided_by, decided_at, reason, available_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);

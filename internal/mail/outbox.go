@@ -25,21 +25,28 @@ func NewOutbox(s Sender, log *slog.Logger) *Outbox {
 }
 
 func (o *Outbox) Post(m Message) {
-	o.mu.Lock()
-	defer o.mu.Unlock()
-	if o.closed {
-		o.log.Warn("mail not sent", "to", m.To.Email, "subject", m.Subject, "reason", "shutting down")
-		return
-	}
-	o.flights.Go(func() {
-		out, err := o.send.Send(o.ctx, m)
+	o.Go(func(ctx context.Context) {
+		out, err := o.send.Send(ctx, m)
 		switch {
 		case err != nil:
 			o.log.Error("mail not sent", "to", m.To.Email, "subject", m.Subject, "err", err.Error())
 		case out.Kind != Sent:
 			o.log.Warn("mail not sent", "to", m.To.Email, "subject", m.Subject, "outcome", string(out.Kind), "reply", out.Reply)
 		}
-	})
+	}, "to", m.To.Email, "subject", m.Subject)
+}
+
+// Go runs f on its own goroutine for as long as the Outbox lives, so Close
+// waits for it and cancels its ctx. Once closing it runs nothing and logs
+// about, which names what wasn't sent.
+func (o *Outbox) Go(f func(ctx context.Context), about ...any) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if o.closed {
+		o.log.Warn("mail not sent", append(about, "reason", "shutting down")...)
+		return
+	}
+	o.flights.Go(func() { f(o.ctx) })
 }
 
 // Close takes no more messages and waits for those in flight. When ctx

@@ -47,6 +47,16 @@ type Config struct {
 	OpenIn OpenInFunc
 	// Targets names the library's cuts (CutsIn) for a Member read.
 	Targets *targets.Targets
+	// BroughtIn reads which Requests an Intake brought in, so their
+	// stamps can be quiet. Nil reads none.
+	BroughtIn BroughtInFunc
+}
+
+// BroughtInFunc is which of ids an Intake brought in, read through r.
+type BroughtInFunc func(ctx context.Context, r storage.Reader[storage.Library], ids []ID) (map[ID]bool, error)
+
+func noneBroughtIn(context.Context, storage.Reader[storage.Library], []ID) (map[ID]bool, error) {
+	return nil, nil
 }
 
 type OpenInFunc func(ctx context.Context, who identity.AccountID, work works.WorkID) ([]OpenIn, error)
@@ -74,6 +84,9 @@ type Requests struct {
 }
 
 func New(cfg Config) *Requests {
+	if cfg.BroughtIn == nil {
+		cfg.BroughtIn = noneBroughtIn
+	}
 	s := &Requests{cfg: cfg, urgent: make(chan urgent), searches: newLimiter(cfg.Clock), suggest: newSuggestCache(cfg.Timings.SuggestCache, cfg.Clock), ready: make(chan struct{}), stopped: make(chan struct{})}
 	s.current.Store((&snapshot{}).with(nil, nil))
 	return s

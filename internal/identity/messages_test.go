@@ -47,6 +47,7 @@ func TestEveryEmailMatchesItsGolden(t *testing.T) {
 		{"signup-posters", "Ada Okafor invited you to slipstream.example.com", render(signupMail.Render(grace, posters))},
 		{"signup-resent", "Ada Okafor invited you to slipstream.example.com", render(signupMail.Render(grace, resent))},
 		{"reset", "Reset your PIN for slipstream.example.com", render(resetMail.Render(grace, link("reset")))},
+		{"set-pin", "Set your PIN for slipstream.example.com", render(setPINMail.Render(grace, link("reset")))},
 		{"reset-from-host", "Reset your PIN for slipstream.example.com", render(resetMail.Render(grace, hostReset))},
 		{"confirm-email", "Confirm your new email for slipstream.example.com", render(confirmEmailMail.Render(grace, link("confirm-email")))},
 		{"pin-off", "Your SlipStream PIN is locked", render(pinOffMail.Render(grace, pinOffData{Email: "grace@example.com", Count: 10}))},

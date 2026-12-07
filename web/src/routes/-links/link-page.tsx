@@ -26,10 +26,12 @@ export function LinkPage({
   title,
   forSomeoneNew,
   ownPage = false,
+  titleOf,
   Live,
 }: {
   kind: LinkKind;
   title: string;
+  titleOf?: (link: IdentityLiveLink) => string;
   forSomeoneNew: boolean;
   ownPage?: boolean;
   Live: (props: LiveProps) => ReactNode;
@@ -57,5 +59,6 @@ export function LinkPage({
       return body;
     }
   }
-  return <EntryPage title={title}>{body}</EntryPage>;
+  const shown = link.state === "live" && titleOf !== undefined ? titleOf(link.link) : title;
+  return <EntryPage title={shown}>{body}</EntryPage>;
 }
