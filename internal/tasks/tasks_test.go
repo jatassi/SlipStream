@@ -67,12 +67,14 @@ func (still) Publish(context.Context, tasks.Progressed) {}
 
 var admin = storage.NewUUID()
 
+var tidyEvery = setting.Duration{Key: "tasks.tidy.cadence", Label: "Tidy", Default: 8 * time.Hour, Min: time.Hour, Max: 24 * time.Hour, Step: time.Hour}
+
 func tidy(release <-chan struct{}) tasks.Task {
 	return tasks.Task{
 		ID:               "tidy",
 		Name:             "Tidy",
 		Noun:             setting.Noun{One: "step", Many: "steps"},
-		Cadence:          tasks.Every{Interval: setting.Duration{Key: "tasks.tidy.cadence", Label: "Tidy", Default: 8 * time.Hour, Min: time.Hour, Max: 24 * time.Hour, Step: time.Hour}},
+		Cadence:          tasks.Every{Interval: tidyEvery},
 		Overdue:          tasks.Wait,
 		WhileReconciling: tasks.Runs,
 		Units: func(context.Context, storage.Reader[storage.Library]) ([]tasks.Unit, error) {
@@ -761,5 +763,43 @@ func TestSettingACadencePublishesTheTask(t *testing.T) {
 	}
 	if !slices.Contains(h.ids, "tidy") {
 		t.Errorf("setting Tidy's cadence published %v, want tidy", h.ids)
+	}
+}
+
+// TestACadenceSetInACallersWriteLandsWithIt sets Tidy's cadence inside a
+// Write that fails, then one that commits: only the second is stored.
+func TestACadenceSetInACallersWriteLandsWithIt(t *testing.T) {
+	lib := storagetest.Library(t, tasks.Schema())
+	s, err := tasks.Open(t.Context(), tasks.Config{
+		Library: lib, Catalog: []tasks.Task{tidy(nil)}, Roster: roster{}, Zone: func() *time.Location { return time.UTC },
+		Rand: rand.New(rand.NewPCG(1, 2)), //nolint:gosec // seeded on purpose so tests replay
+		Hub:  newHub(t), Changed: &heard{}, Progressed: still{}, Gate: jobs.Gate{Updating: jobstest.Hold()}, Log: slog.New(slog.DiscardHandler),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	failed := errors.New("the caller's next write failed")
+	for _, c := range []struct {
+		hours int64
+		fail  error
+		want  *int64
+	}{{2, failed, nil}, {3, nil, new(int64(3 * 3600))}} {
+		v, err := tidyEvery.Parse(new(c.hours * 3600))
+		if err != nil {
+			t.Fatal(err)
+		}
+		err = lib.Write(t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+			if err := s.SetCadenceIn(ctx, tx, "tidy", v); err != nil {
+				return err
+			}
+			return c.fail
+		})
+		if !errors.Is(err, c.fail) {
+			t.Fatal(err)
+		}
+		got, err := s.Every(t.Context(), "tidy")
+		if err != nil || (got == nil) != (c.want == nil) || (got != nil && *got != *c.want) {
+			t.Errorf("after a Write that set %d hours and returned %v, Every = %v (%v), want %v", c.hours, c.fail, got, err, c.want)
+		}
 	}
 }

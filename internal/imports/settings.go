@@ -145,40 +145,47 @@ func (p importingPanel) Fields(ctx context.Context) ([]setting.Field, error) {
 	return []setting.Field{VideoExtensions.Field(exts), SmallestVideo.Field(s.SmallestVideo), SampleShorter.Field(s.SampleShorter)}, nil
 }
 
-// Apply stores the patch, all or none.
+// Apply stores the patch in one Write, all or none, as SaveImportingIn
+// does.
 func (p importingPanel) Apply(ctx context.Context, patch setting.Patch) error {
+	return p.im.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
+		return SaveImportingIn(ctx, tx, patch)
+	})
+}
+
+// SaveImportingIn stores the patch over the Importing settings inside the
+// caller's Write, all or none.
+func SaveImportingIn(ctx context.Context, tx *storage.Tx[file], patch setting.Patch) error {
 	for key := range patch {
 		if key != VideoExtensions.Key && key != SmallestVideo.Key && key != SampleShorter.Key {
 			return &setting.UnknownKeyError{Key: key}
 		}
 	}
-	return p.im.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
-		q := db.New(tx)
-		s, err := q.GetSettings(ctx)
+	q := db.New(tx)
+	s, err := q.GetSettings(ctx)
+	if err != nil {
+		return err
+	}
+	if err := patchExtensions(patch, &s.VideoExtensions); err != nil {
+		return err
+	}
+	for _, c := range []struct {
+		key   string
+		parse func(json.RawMessage) (setting.Stored[int64], error)
+		at    **int64
+	}{{SmallestVideo.Key, SmallestVideo.ParseJSON, &s.SmallestVideo}, {SampleShorter.Key, SampleShorter.ParseJSON, &s.SampleShorter}} {
+		raw, ok := patch[c.key]
+		if !ok {
+			continue
+		}
+		v, err := c.parse(raw)
 		if err != nil {
 			return err
 		}
-		if err := patchExtensions(patch, &s.VideoExtensions); err != nil {
-			return err
-		}
-		for _, c := range []struct {
-			key   string
-			parse func(json.RawMessage) (setting.Stored[int64], error)
-			at    **int64
-		}{{SmallestVideo.Key, SmallestVideo.ParseJSON, &s.SmallestVideo}, {SampleShorter.Key, SampleShorter.ParseJSON, &s.SampleShorter}} {
-			raw, ok := patch[c.key]
-			if !ok {
-				continue
-			}
-			v, err := c.parse(raw)
-			if err != nil {
-				return err
-			}
-			*c.at = v.Override()
-		}
-		return q.SetImportingSettings(ctx, db.SetImportingSettingsParams{
-			VideoExtensions: s.VideoExtensions, SmallestVideo: s.SmallestVideo, SampleShorter: s.SampleShorter,
-		})
+		*c.at = v.Override()
+	}
+	return q.SetImportingSettings(ctx, db.SetImportingSettingsParams{
+		VideoExtensions: s.VideoExtensions, SmallestVideo: s.SmallestVideo, SampleShorter: s.SampleShorter,
 	})
 }
 
