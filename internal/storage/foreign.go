@@ -138,3 +138,37 @@ func removeIfThere(p string) error {
 	}
 	return nil
 }
+
+// Foreign is a read-only handle on a private copy of another program's
+// SQLite file, such as one CopyForeign made. The schema is that
+// program's, so no query of it is generated: its reader writes them.
+type Foreign struct{ db *sql.DB }
+
+// OpenForeign opens the copy at file for reading. Nothing writes it
+// while it is open.
+func OpenForeign(file string) (*Foreign, error) {
+	db, err := sql.Open("sqlite", dsn(file, policy{}, unshared, roleInspect)+"&immutable=1")
+	if err != nil {
+		return nil, fmt.Errorf("open %s: %w", filepath.Base(file), err)
+	}
+	return &Foreign{db: db}, nil
+}
+
+func (f *Foreign) Close() error {
+	if err := f.db.Close(); err != nil {
+		return fmt.Errorf("close the foreign database: %w", err)
+	}
+	return nil
+}
+
+func (f *Foreign) Query(ctx context.Context, query string, args ...any) (*sql.Rows, error) {
+	rows, err := f.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("query the foreign database: %w", err)
+	}
+	return rows, nil
+}
+
+func (f *Foreign) QueryRow(ctx context.Context, query string, args ...any) *sql.Row {
+	return f.db.QueryRowContext(ctx, query, args...)
+}

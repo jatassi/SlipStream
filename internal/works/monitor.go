@@ -584,6 +584,12 @@ func SetMonitoredIn(ctx context.Context, tx *storage.Tx[file], id WorkID, part W
 	return moved, setItems(ctx, q, moved, on)
 }
 
+// SetRulesIn sets Work id's monitor_new and monitor_asides in tx,
+// publishing nothing.
+func SetRulesIn(ctx context.Context, tx *storage.Tx[file], id WorkID, monitorNew, asides bool) error {
+	return db.New(tx).SetWorkRules(ctx, db.SetWorkRulesParams{MonitorNew: monitorNew, MonitorAsides: asides, Ids: []WorkID{id}})
+}
+
 // SetMonitorNewIn sets Work id's monitor_new in tx, publishing nothing.
 func SetMonitorNewIn(ctx context.Context, tx *storage.Tx[file], id WorkID, on bool) error {
 	return db.New(tx).SetMonitorNew(ctx, db.SetMonitorNewParams{MonitorNew: on, Ids: []WorkID{id}})

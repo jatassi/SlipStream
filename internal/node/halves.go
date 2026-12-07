@@ -35,6 +35,8 @@ import (
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/imports"
 	"github.com/jatassi/slipstream/internal/indexers"
+	"github.com/jatassi/slipstream/internal/intake"
+	"github.com/jatassi/slipstream/internal/intake/engine"
 	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/library"
 	"github.com/jatassi/slipstream/internal/lifecycle"
@@ -195,6 +197,7 @@ type half struct {
 	tasks    *tasks.Scheduler
 	health   *health.Health
 	firstRun *firstrun.FirstRun
+	intake   *engine.Intake
 	// transfers judges every Transfer, on a Controller, and copier sends
 	// and receives this Node's, on every Node.
 	transfers *transfers.Transfers
@@ -1145,6 +1148,24 @@ func (n *Node) startController(ctx context.Context) error {
 		return err
 	}
 	h.firstRun = n.openFirstRun(lib, h)
+	h.intake = engine.New(engine.Config{
+		Library: lib.db,
+		Dir:     n.env.DataDir.IntakeDir(),
+		Parts:   contenttype.Project(opened, func(t contenttype.Library) intake.V1Part { return t.IntakeV1() }),
+		Catalog: tree,
+		Nodes: func(id role.NodeID) intakev1connect.IntakeServiceHandler {
+			return intakev1connect.IntakeService.On(cluster, id)
+		},
+		Folders: func(id role.NodeID) storagev1connect.FolderServiceHandler {
+			return storagev1connect.FolderService.On(cluster, id)
+		},
+		Remote:   stores,
+		Roster:   side,
+		Changed:  engine.ChangedEvent.Bind(n.hub),
+		Parallel: intakeParallel,
+		Retry:    intakeRetry,
+		Log:      n.rootLog.With("subsystem", "intake"),
+	})
 	n.setHalf(h)
 	n.claimed.Go("nodes", side.Run)
 	n.claimed.Go("roots", homes.Run)
@@ -1179,12 +1200,21 @@ func (n *Node) startController(ctx context.Context) error {
 	n.claimed.Go("notifications", n.notifications.Run)
 	n.claimed.Go("history", n.history.Run)
 	n.claimed.Go("first setup", h.firstRun.Run)
+	n.claimed.Go("intake", h.intake.Run)
 	changing.run(moving)
 	n.claimed.Go("controller change announce", func(ctx context.Context) error { return n.announceHandover(ctx, h, changing.history) })
 	started.Handover = moving
 	n.env.Test.started(started)
 	return nil
 }
+
+// intakeParallel is how many records the SlipStream v1 preview reads at
+// once, and intakeRetry how long it waits for a Node or provider that
+// didn't answer.
+const (
+	intakeParallel = 8
+	intakeRetry    = 30 * time.Second
+)
 
 // liftWakes runs each wake once this Node's update hold begins or lifts,
 // so the start loops that read it read it again.

@@ -1,0 +1,41 @@
+version: "2"
+sql:
+  - engine: sqlite
+    schema: schema
+    queries: queries
+    gen:
+      go:
+        package: db
+        out: internal/db
+        emit_pointers_for_null_types: true
+        overrides:
+          - column: "*.*_at"
+            go_type:
+              import: github.com/jatassi/slipstream/internal/storage
+              type: Time
+          - column: "*.id"
+            go_type:
+              import: github.com/jatassi/slipstream/internal/storage
+              type: UUID
+          - column: "*.run_id"
+            go_type:
+              import: github.com/jatassi/slipstream/internal/storage
+              type: UUID
+          - column: intake_row.target_id
+            go_type:
+              import: github.com/jatassi/slipstream/internal/storage
+              type: UUID
+              pointer: true
+          - column: intake_run.node_id
+            go_type:
+              import: github.com/jatassi/slipstream/internal/role
+              type: NodeID
+          - column: intake_run.created_by
+            go_type:
+              import: github.com/jatassi/slipstream/internal/identity
+              type: AccountID
+              pointer: true
+          - column: intake_root.root_id
+            go_type:
+              import: github.com/jatassi/slipstream/internal/roots
+              type: ID

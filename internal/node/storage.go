@@ -16,6 +16,7 @@ import (
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/imports"
 	"github.com/jatassi/slipstream/internal/indexers"
+	"github.com/jatassi/slipstream/internal/intake/engine"
 	"github.com/jatassi/slipstream/internal/mail"
 	"github.com/jatassi/slipstream/internal/mediaservers"
 	"github.com/jatassi/slipstream/internal/metadata"
@@ -80,6 +81,7 @@ func LibrarySchemas(types contenttype.Set) []storage.Schema[storage.Library] {
 		backups.Schema(),
 		reconciling.Schema(),
 		requests.Schema(),
+		engine.Schema(),
 		updates.Schema(),
 	}
 	return append(core, types.Schemas()...)

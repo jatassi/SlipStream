@@ -326,6 +326,5 @@ func StateIn(ctx context.Context, r storage.Reader[file], id StepID) (open bool,
 
 // IsOpen is whether first setup is still open.
 func (f *FirstRun) IsOpen(ctx context.Context) (bool, error) {
-	finishedAt, err := db.New(f.cfg.Library).GetFinishedAt(ctx)
-	return finishedAt.IsZero(), err
+	return OpenIn(ctx, f.cfg.Library)
 }
