@@ -163,7 +163,9 @@ func TestTheHoldsEndStartsTheFirstScanOfEachReadyRoot(t *testing.T) {
 	go func() { done <- im.Run(ctx) }()
 	t.Cleanup(func() {
 		cancel()
-		<-done
+		if err := <-done; err != nil {
+			t.Error(err)
+		}
 	})
 
 	if held := receive(t, in.polled, "the first pass's hold"); !held {
@@ -236,20 +238,12 @@ func TestACarriedOnlyComparisonAdoptsNothingAndJoinsEachExpectedFolder(t *testin
 			w.scanning(t, in)
 			write(t, w.root.Path, "Old Name/Clip 1.mkv", "w2/Clip 1.mkv")
 
+			want := carriedScan{keys: tt.keys, brought: tt.brought, renamed: tt.renamed, stray: tt.stray}
 			if err := w.scan(t); err != nil {
 				t.Fatal(err)
 			}
-			if got := w.keys(t); !slices.Equal(got, tt.keys) {
-				t.Errorf("the library holds %v, want %v", got, tt.keys)
-			}
-			if got := w.filesOf(t, w1.ID); !slices.Equal(got, tt.brought) {
-				t.Errorf("w1 holds %v, want %v", got, tt.brought)
-			}
-			if got := w.waits(t, "Old Name"); got != tt.renamed {
-				t.Errorf("w1's folder waits %q, want %q", got, tt.renamed)
-			}
-			if got := w.waits(t, "w2"); got != tt.stray {
-				t.Errorf("the stray folder waits %q, want %q", got, tt.stray)
+			if got := w.carriedScan(t, w1.ID); !got.equal(want) {
+				t.Errorf("after the scan %+v, want %+v", got, want)
 			}
 			if len(in.compared) != tt.compared {
 				t.Errorf("the scan ended %d carried-only comparisons, want %d", len(in.compared), tt.compared)
@@ -259,12 +253,28 @@ func TestACarriedOnlyComparisonAdoptsNothingAndJoinsEachExpectedFolder(t *testin
 			if err := w.scan(t); err != nil {
 				t.Fatal(err)
 			}
-			if got := w.keys(t); !slices.Equal(got, tt.keys) {
-				t.Errorf("after the next scan the library holds %v, want %v", got, tt.keys)
-			}
-			if got := w.waits(t, "w2"); got != tt.stray {
-				t.Errorf("after the next scan the stray folder waits %q, want %q", got, tt.stray)
+			if got := w.carriedScan(t, w1.ID); !got.equal(want) {
+				t.Errorf("after the next scan %+v, want %+v", got, want)
 			}
 		})
 	}
+}
+
+// carriedScan is what a scan left of TestACarriedOnlyComparison's library:
+// its Works, the files w1's folder joined, and how w1's folder and the
+// stray w2 folder wait.
+type carriedScan struct {
+	keys    []works.Key
+	brought []string
+	renamed string
+	stray   string
+}
+
+func (w *world) carriedScan(t *testing.T, w1 works.WorkID) carriedScan {
+	t.Helper()
+	return carriedScan{keys: w.keys(t), brought: w.filesOf(t, w1), renamed: w.waits(t, "Old Name"), stray: w.waits(t, "w2")}
+}
+
+func (c carriedScan) equal(o carriedScan) bool {
+	return slices.Equal(c.keys, o.keys) && slices.Equal(c.brought, o.brought) && c.renamed == o.renamed && c.stray == o.stray
 }

@@ -62,20 +62,26 @@ func TestAWorkWaitingForItsFirstComparisonIsSearchedOnlyWhenAnAdminAsks(t *testi
 				if !tt.searched {
 					want[behind] = true
 				}
-				for work, want := range want {
-					runs, err := w.Grabs.Searches(t.Context(), identity.Admin{}, work)
-					if err != nil {
-						t.Fatal(err)
-					}
-					if searched := len(runs) > 0; searched != want {
-						t.Errorf("Work %s (waiting %t) searched %t, want %t", work, work == waiting, searched, want)
-					}
-				}
+				searched(t, w, want, waiting)
 				if q := w.Queue(t); !tt.searched && slices.ContainsFunc(q.Due, func(d grabstest.Due) bool { return d.Lane != 0 }) {
 					t.Errorf("the queue holds %+v, want the dropped row and the one behind it out of their lane", q.Due)
 				}
 			})
 		})
+	}
+}
+
+// searched checks whether each Work of want was searched.
+func searched(t *testing.T, w *grabstest.World, want map[works.WorkID]bool, waiting works.WorkID) {
+	t.Helper()
+	for work, want := range want {
+		runs, err := w.Grabs.Searches(t.Context(), identity.Admin{}, work)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := len(runs) > 0; got != want {
+			t.Errorf("Work %s (waiting %t) searched %t, want %t", work, work == waiting, got, want)
+		}
 	}
 }
 

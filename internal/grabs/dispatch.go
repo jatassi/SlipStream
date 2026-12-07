@@ -219,35 +219,56 @@ func (gr *Grabs) startRuns(ctx context.Context, p *pass) (int, error) {
 	}
 	started, most := 0, gr.cfg.Timings.StartsPerPass
 	for _, lane := range pace.Lanes {
-		for dropped := true; dropped && started < most; {
-			rows, err := p.q.ListQueued(ctx, db.ListQueuedParams{Lane: new(int64(lane)), N: int64(most - started)})
-			if err != nil {
-				return 0, err
-			}
-			dropped = false
-			for _, row := range rows {
-				waits, err := gr.dropWaiting(ctx, p, row)
-				if err != nil {
-					return 0, err
-				}
-				if waits {
-					dropped = true
-					continue
-				}
-				ok, err := gr.tryStart(ctx, p, row, lane)
-				if err != nil {
-					return 0, err
-				}
-				if ok {
-					started++
-				}
-			}
+		n, err := gr.startLane(ctx, p, lane, most-started)
+		if err != nil {
+			return 0, err
 		}
-		if started == most {
+		if started += n; started == most {
 			break
 		}
 	}
 	return started, nil
+}
+
+// startLane starts at most budget of lane's queued rows, reading the lane
+// again past each row it drops.
+func (gr *Grabs) startLane(ctx context.Context, p *pass, lane pace.Lane, budget int) (int, error) {
+	started := 0
+	for dropped := true; dropped && started < budget; {
+		rows, err := p.q.ListQueued(ctx, db.ListQueuedParams{Lane: new(int64(lane)), N: int64(budget - started)})
+		if err != nil {
+			return 0, err
+		}
+		n, d, err := gr.startRows(ctx, p, rows, lane)
+		if err != nil {
+			return 0, err
+		}
+		started, dropped = started+n, d
+	}
+	return started, nil
+}
+
+// startRows starts each of rows, queued in lane, that may start now, and
+// reports whether it dropped any for a Work that waits.
+func (gr *Grabs) startRows(ctx context.Context, p *pass, rows []db.GrabsDue, lane pace.Lane) (started int, dropped bool, err error) {
+	for _, row := range rows {
+		waits, err := gr.dropWaiting(ctx, p, row)
+		if err != nil {
+			return 0, false, err
+		}
+		if waits {
+			dropped = true
+			continue
+		}
+		ok, err := gr.tryStart(ctx, p, row, lane)
+		if err != nil {
+			return 0, false, err
+		}
+		if ok {
+			started++
+		}
+	}
+	return started, dropped, nil
 }
 
 // dropWaiting takes row out of its lane with no run, keeping its due time,

@@ -210,12 +210,9 @@ func (gr *Grabs) match(ctx context.Context, r storage.Reader[file], f indexers.R
 		if !ok {
 			continue
 		}
-		waits, read := waiting[work]
-		if !read {
-			if waits, err = gr.cfg.Waits(ctx, r, work); err != nil {
-				return nil, err
-			}
-			waiting[work] = waits
+		waits, err := gr.waitsOnce(ctx, r, work, waiting)
+		if err != nil {
+			return nil, err
 		}
 		if waits {
 			continue
@@ -236,6 +233,20 @@ func (gr *Grabs) match(ctx context.Context, r storage.Reader[file], f indexers.R
 		out[i].releases = append(out[i].releases, rel)
 	}
 	return out, nil
+}
+
+// waitsOnce is whether work waits for its first comparison, asked once
+// per Work and kept in waiting.
+func (gr *Grabs) waitsOnce(ctx context.Context, r storage.Reader[file], work works.WorkID, waiting map[works.WorkID]bool) (bool, error) {
+	if waits, read := waiting[work]; read {
+		return waits, nil
+	}
+	waits, err := gr.cfg.Waits(ctx, r, work)
+	if err != nil {
+		return false, err
+	}
+	waiting[work] = waits
+	return waits, nil
 }
 
 // matchOne is the first Work of types that rel's name matches.
