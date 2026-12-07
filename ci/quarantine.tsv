@@ -1,1 +1,2 @@
 tier	test	targets	issue	added	expires
+go	internal/converting TestPauseAndStall	linux-amd64,windows-amd64	867	2026-12-04	2026-12-18
