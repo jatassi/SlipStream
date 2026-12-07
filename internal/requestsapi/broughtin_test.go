@@ -56,11 +56,9 @@ func TestABroughtInAccountHearsOnlyInItsListUntilItSignsIn(t *testing.T) {
 
 // bringInPat brings in Pat, who has never signed in, with a built-in
 // Email, a Webhook to sink and a Pending Request for Wren Hollow.
-func bringInPat(t *testing.T, w *requeststest.World, sink *requeststest.Sink, one requeststest.Type) (identity.AccountID, requests.ID) {
+func bringInPat(t *testing.T, w *requeststest.World, sink *requeststest.Sink, one requeststest.Type) (pat identity.AccountID, id requests.ID) {
 	t.Helper()
 	key := w.Key(t, one, "Wren Hollow")
-	var pat identity.AccountID
-	var id requests.ID
 	w.BringIn(t, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
 		var err error
 		if pat, err = identity.BringInIn(ctx, tx, identity.NewAccount{Email: "pat@example.test", DisplayName: "Pat Lowe"}); err != nil {
@@ -88,7 +86,7 @@ func deniedIn(t *testing.T, w *requeststest.World) map[string]int {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	out := map[string]int{}
 	for rows.Next() {
 		var account storage.UUID

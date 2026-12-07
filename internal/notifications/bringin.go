@@ -8,16 +8,21 @@ import (
 	"github.com/jatassi/slipstream/internal/history/entry"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/notifications/internal/db"
+	"github.com/jatassi/slipstream/internal/notifications/providers"
 	"github.com/jatassi/slipstream/internal/storage"
 )
 
 // BringInIn writes d in tx as owner's connection, the Admins' when owner
 // is nil, its secrets sealed by its id. A Member's Events are switches,
-// and it carries the poster. A name owner already uses gets " (2)", or
-// the next number free. Call BroughtIn once the Write commits.
+// as in MyDraft. A name owner already uses gets " (2)", or the next
+// number free. Call BroughtIn once the Write commits.
 func (s *Service) BringInIn(ctx context.Context, tx *storage.Tx[file], owner *identity.AccountID, d Draft) (ConnectionID, error) {
-	c, secrets, err := s.draft(d, time.Now())
-	if owner != nil {
+	var c Connection
+	var secrets providers.Values
+	var err error
+	if owner == nil {
+		c, secrets, err = s.draft(d, time.Now())
+	} else {
 		c, secrets, err = s.myDraft(*owner, MyDraft{Name: d.Name, Provider: d.Provider, On: d.On, Events: d.Events, Settings: d.Settings, Secrets: d.Secrets})
 	}
 	if err != nil {
