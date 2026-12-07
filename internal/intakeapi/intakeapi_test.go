@@ -271,7 +271,7 @@ func TestAV1DatabaseIsPreviewedRowByRow(t *testing.T) {
 		`"folders":[{"id":1,"path":` + quoted(s.movies) + `,"contentType":"fixture","works":2,"root":"id3","found":1},` +
 		`{"id":2,"path":` + quoted(s.shows) + `,"contentType":"other","works":1,"root":null,"found":0}],` +
 		`"profiles":[{"id":1,"name":"HD","contentType":"fixture","works":1,"profile":"id4"},{"id":2,"name":"Any","contentType":"fixture","works":1,"profile":"id4"},` +
-		`{"id":3,"name":"HD","contentType":"other","works":1,"profile":"id5"}],` + people + `,"plex":{"id":"plex-server-1","name":"Plex"}}` + "\n"
+		`{"id":3,"name":"HD","contentType":"other","works":1,"profile":"id5"}],` + people + `,"plex":{"id":"plex-server-1","name":"Plex"},"kinds":[],"roots":[],"unsent":0}` + "\n"
 	if got := s.current(t); got != want {
 		t.Fatalf("getCurrentIntakeRun =\n%s\nwant\n%s", got, want)
 	}
@@ -317,7 +317,7 @@ func TestAPatchRemapsTheRunAndReplans(t *testing.T) {
 		want       string
 	}{
 		{"an email an Account has", `{"people":[{"id":3,"email":"ada@example.test"}]}`, http.StatusConflict,
-			problem(409, "email_taken", "An Account already has this email", "An Account already uses ada@example.test. Choose This is you, or enter another email.", "3", "theo", "ada@example.test")},
+			problem(409, "email_taken", "An Account already has this email", "You use ada@example.test. Choose This is you, or enter another email.", "3", "theo", "ada@example.test")},
 		{"one email for two people", `{"people":[{"id":3,"email":"maya@example.com"}]}`, http.StatusConflict,
 			problem(409, "email_repeated", "Two people have this email", "Two people have maya@example.com.", "3", "theo", "maya@example.com")},
 		{"no email", `{"people":[{"id":4,"email":"june"}]}`, http.StatusUnprocessableEntity,
@@ -443,7 +443,7 @@ func TestAFileThatIsntV1IsRefusedWithWhatToDo(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			s.start(t, tt.path)
 			want := `{"id":"id1","source":"slipstream-v1","node":"id2","path":` + quoted(tt.path) + `,"state":"refused",` +
-				`"refusal":{"code":"` + tt.code + `","text":"` + tt.text + `"},"counts":[],"folders":[],"profiles":[],"people":[]}` + "\n"
+				`"refusal":{"code":"` + tt.code + `","text":"` + tt.text + `"},"counts":[],"folders":[],"profiles":[],"people":[],"kinds":[],"roots":[],"unsent":0}` + "\n"
 			if got := s.current(t); got != want {
 				t.Fatalf("getCurrentIntakeRun =\n%s\nwant\n%s", got, want)
 			}

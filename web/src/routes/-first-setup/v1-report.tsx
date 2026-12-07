@@ -3,10 +3,10 @@ import {
   useGetAddressSuspense,
   useGetIdentitySettingsSuspense,
 } from "../../api/gen/query/identity/identity";
+import { sendIntakeResetLinks } from "../../api/gen/query/intake/intake";
 import { useGetMailSettingsSuspense } from "../../api/gen/query/mail/mail";
 import { useListContentTypesSuspense } from "../../api/gen/query/works/works";
 import { spanWords } from "../../format";
-import { sendResetLinks } from "../../intake/run";
 import { amount, broughtWords, counted, nounOf, tally } from "../../intake/words";
 import { AddressForm } from "../../settings/address";
 import { TestEmail } from "../../settings/email";
@@ -50,7 +50,7 @@ function ResetLinks({ run }: { run: IntakeRun }) {
   const { address } = useGetAddressSuspense().data;
   const mail = useGetMailSettingsSuspense().data;
   const lifetime = useGetIdentitySettingsSuspense().data.resetLinkLifetime.running;
-  const send = useAttempt(() => sendResetLinks(run.id));
+  const send = useAttempt(() => sendIntakeResetLinks(run.id));
   return (
     <Section title="Reset links">
       <div className="flex flex-col items-start gap-3">

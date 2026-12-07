@@ -44,6 +44,7 @@ import type {
   GetIntakeFound503,
   GetIntakeFoundParams,
   IntakeFoundOutputBody,
+  IntakeResetLinksOutputBody,
   IntakeRowsOutputBody,
   IntakeRun,
   ListIntakeRows401,
@@ -62,6 +63,20 @@ import type {
   PatchIntakeRun500,
   PatchIntakeRun503,
   PatchIntakeRunInputBody,
+  SendIntakeResetLinks401,
+  SendIntakeResetLinks403,
+  SendIntakeResetLinks404,
+  SendIntakeResetLinks409,
+  SendIntakeResetLinks422,
+  SendIntakeResetLinks500,
+  SendIntakeResetLinks503,
+  StartIntakeRun401,
+  StartIntakeRun403,
+  StartIntakeRun404,
+  StartIntakeRun409,
+  StartIntakeRun422,
+  StartIntakeRun500,
+  StartIntakeRun503,
 } from "../../model";
 
 import { apiFetch } from "../../../fetch.ts";
@@ -787,6 +802,117 @@ export const usePatchIntakeRun = <
 > => {
   return useMutation(getPatchIntakeRunMutationOptions(options), queryClient);
 };
+export const getSendIntakeResetLinksUrl = (id: string) => {
+  return `/api/v1/intake/runs/${id}/reset-links`;
+};
+
+/**
+ * @summary Issue a Reset link to each person the run brought in who wasn't sent one, and email them in the background
+ */
+export const sendIntakeResetLinks = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<IntakeResetLinksOutputBody> => {
+  return apiFetch<IntakeResetLinksOutputBody>(getSendIntakeResetLinksUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getSendIntakeResetLinksMutationKey = () => ["sendIntakeResetLinks"] as const;
+
+export const getSendIntakeResetLinksMutationOptions = <
+  TError = ErrorType<
+    | SendIntakeResetLinks401
+    | SendIntakeResetLinks403
+    | SendIntakeResetLinks404
+    | SendIntakeResetLinks409
+    | SendIntakeResetLinks422
+    | SendIntakeResetLinks500
+    | SendIntakeResetLinks503
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof sendIntakeResetLinks>>,
+    TError,
+    SendIntakeResetLinksMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof sendIntakeResetLinks>>,
+  TError,
+  SendIntakeResetLinksMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSendIntakeResetLinksMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof sendIntakeResetLinks>>,
+    SendIntakeResetLinksMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return sendIntakeResetLinks(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SendIntakeResetLinksMutationResult = NonNullable<
+  Awaited<ReturnType<typeof sendIntakeResetLinks>>
+>;
+
+export type SendIntakeResetLinksMutationError = ErrorType<
+  | SendIntakeResetLinks401
+  | SendIntakeResetLinks403
+  | SendIntakeResetLinks404
+  | SendIntakeResetLinks409
+  | SendIntakeResetLinks422
+  | SendIntakeResetLinks500
+  | SendIntakeResetLinks503
+>;
+export type SendIntakeResetLinksMutationVariables = { id: string };
+
+/**
+ * @summary Issue a Reset link to each person the run brought in who wasn't sent one, and email them in the background
+ */
+export const useSendIntakeResetLinks = <
+  TError = ErrorType<
+    | SendIntakeResetLinks401
+    | SendIntakeResetLinks403
+    | SendIntakeResetLinks404
+    | SendIntakeResetLinks409
+    | SendIntakeResetLinks422
+    | SendIntakeResetLinks500
+    | SendIntakeResetLinks503
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof sendIntakeResetLinks>>,
+      TError,
+      SendIntakeResetLinksMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof sendIntakeResetLinks>>,
+  TError,
+  SendIntakeResetLinksMutationVariables,
+  TContext
+> => {
+  return useMutation(getSendIntakeResetLinksMutationOptions(options), queryClient);
+};
 export const getListIntakeRowsUrl = (id: string, params?: ListIntakeRowsParams) => {
   const normalizedParams = new URLSearchParams();
 
@@ -974,3 +1100,113 @@ export function useListIntakeRowsSuspense<
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+export const getStartIntakeRunUrl = (id: string) => {
+  return `/api/v1/intake/runs/${id}/start`;
+};
+
+/**
+ * @summary Start bringing in a ready run; a run already bringing in changes nothing
+ */
+export const startIntakeRun = async (
+  id: string,
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<IntakeRun> => {
+  return apiFetch<IntakeRun>(getStartIntakeRunUrl(id), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getStartIntakeRunMutationKey = () => ["startIntakeRun"] as const;
+
+export const getStartIntakeRunMutationOptions = <
+  TError = ErrorType<
+    | StartIntakeRun401
+    | StartIntakeRun403
+    | StartIntakeRun404
+    | StartIntakeRun409
+    | StartIntakeRun422
+    | StartIntakeRun500
+    | StartIntakeRun503
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof startIntakeRun>>,
+    TError,
+    StartIntakeRunMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof startIntakeRun>>,
+  TError,
+  StartIntakeRunMutationVariables,
+  TContext
+> => {
+  const mutationKey = getStartIntakeRunMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof startIntakeRun>>,
+    StartIntakeRunMutationVariables
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return startIntakeRun(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type StartIntakeRunMutationResult = NonNullable<Awaited<ReturnType<typeof startIntakeRun>>>;
+
+export type StartIntakeRunMutationError = ErrorType<
+  | StartIntakeRun401
+  | StartIntakeRun403
+  | StartIntakeRun404
+  | StartIntakeRun409
+  | StartIntakeRun422
+  | StartIntakeRun500
+  | StartIntakeRun503
+>;
+export type StartIntakeRunMutationVariables = { id: string };
+
+/**
+ * @summary Start bringing in a ready run; a run already bringing in changes nothing
+ */
+export const useStartIntakeRun = <
+  TError = ErrorType<
+    | StartIntakeRun401
+    | StartIntakeRun403
+    | StartIntakeRun404
+    | StartIntakeRun409
+    | StartIntakeRun422
+    | StartIntakeRun500
+    | StartIntakeRun503
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof startIntakeRun>>,
+      TError,
+      StartIntakeRunMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof startIntakeRun>>,
+  TError,
+  StartIntakeRunMutationVariables,
+  TContext
+> => {
+  return useMutation(getStartIntakeRunMutationOptions(options), queryClient);
+};

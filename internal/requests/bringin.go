@@ -6,8 +6,10 @@ import (
 
 	"github.com/jatassi/slipstream/internal/history/entry"
 	"github.com/jatassi/slipstream/internal/identity"
+	"github.com/jatassi/slipstream/internal/library"
 	"github.com/jatassi/slipstream/internal/metadata/artwork"
 	"github.com/jatassi/slipstream/internal/requests/internal/db"
+	"github.com/jatassi/slipstream/internal/requests/internal/picks"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/works"
 )
@@ -146,3 +148,25 @@ func (s *Requests) SettleAll(ctx context.Context) error {
 // BroughtInEmail is the switches a brought-in Account's built-in Email
 // has on: Denied and Ready to watch.
 func BroughtInEmail() []entry.Kind { return []entry.Kind{requestDenied.Kind, readyToWatch.Kind} }
+
+// BroughtInSwitches is the switches a brought-in Member connection has on:
+// Approved, Denied and Ready to watch as its source had them, and Removed
+// by an Admin and Passed to you.
+func BroughtInSwitches(approved, denied, ready bool) []entry.Kind {
+	out := []entry.Kind{requestDeleted.Kind, passedOn.Kind}
+	for _, s := range []struct {
+		on   bool
+		kind entry.Kind
+	}{{approved, requestApproved.Kind}, {denied, requestDenied.Kind}, {ready, readyToWatch.Kind}} {
+		if s.on {
+			out = append(out, s.kind)
+		}
+	}
+	return out
+}
+
+// PicksIn is p worded from tree, the record it was picked from: each key's
+// label, and each Item key's level.
+func PicksIn(p library.Picks, tree works.KeyTree) Picks {
+	return picksOf(picks.Ask{Levels: p.Levels, Items: p.Items}, tree)
+}

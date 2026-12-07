@@ -9,6 +9,7 @@ import { serveFolders, unixFolder } from "../../test/folders";
 import { problem } from "../../test/handlers";
 import { intakeServer, readyRun, v1Path, v1Run } from "../../test/intake";
 import { nodesAre } from "../../test/nodes";
+// oxlint-disable-next-line import/max-dependencies -- the step walks every face against one server
 import { renderApp } from "../../test/render-app";
 import { media } from "../../test/roots";
 
@@ -49,7 +50,7 @@ test("Choose offers the file found on each Node, and any other .db file through 
   await expect.element(page.getByText(`Found on ${media.name}: ${v1Path}`)).toBeVisible();
   await userEvent.click(page.getByRole("button", { name: "Use this file" }));
   await userEvent.click(page.getByRole("button", { name: "Choose another file" }));
-  await userEvent.click(page.getByRole("option", { name: /^\/ / }));
+  await userEvent.click(page.getByRole("option", { name: /^\/ /u }));
   await userEvent.click(page.getByRole("option", { name: "srv", exact: true }));
   await userEvent.click(page.getByRole("option", { name: "slipstream.db" }));
   await expect
@@ -81,9 +82,7 @@ test("the preview leads with what comes over, and a refused email shows under it
   const email = page.getByRole("textbox", { name: "Email for theo" });
   await userEvent.fill(email, "ada@example.test");
   await userEvent.click(page.getByRole("button", { name: "Bring in" }));
-  await expect
-    .element(email)
-    .toHaveAccessibleDescription(/An Account already uses ada@example.test/u);
+  await expect.element(email).toHaveAccessibleDescription(/You use ada@example.test/u);
   expect(server.sent).toContainEqual({
     what: "patch",
     body: { people: [{ id: 3, email: "ada@example.test" }] },

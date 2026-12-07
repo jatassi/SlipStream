@@ -874,7 +874,7 @@ func (n *Node) startController(ctx context.Context) error {
 		BeforeStep:       n.env.Test.BeforeStep,
 		Tasks:            lateTasks{&scheduler},
 		GapCap:           requests.GapCap,
-		Waits:            grabs.NoneWait,
+		Waits:            engine.Waits,
 		Requested:        func(w works.WorkID, items []works.ItemID) bool { return reqs.Requested(w, items) },
 		QueueChanged:     grabs.QueueChangedEvent.Bind(n.hub),
 		Clock:            time.Now,
@@ -920,6 +920,7 @@ func (n *Node) startController(ctx context.Context) error {
 		Subtitles:    subtitler,
 		Gate:         n.wide(),
 		Reconciling:  keeper,
+		Intake:       engine.Scans{},
 		Log:          n.rootLog.With("subsystem", "imports"),
 	})
 	pipeline.Register(found.Importer())
@@ -1001,7 +1002,7 @@ func (n *Node) startController(ctx context.Context) error {
 		Zone:        n.zone,
 		Log:         n.rootLog.With("subsystem", "requests"),
 		ReadHook:    n.env.Test.BeforeRequestsPass,
-		BroughtIn:   n.env.Test.BroughtIn,
+		BroughtIn:   n.broughtIn(),
 		OpenIn: func(ctx context.Context, who identity.AccountID, w works.WorkID) ([]requests.OpenIn, error) {
 			links, err := openIn(ctx, who, w)
 			return requestOpenIns(links), err
@@ -1158,8 +1159,13 @@ func (n *Node) startController(ctx context.Context) error {
 		Folders: func(id role.NodeID) storagev1connect.FolderServiceHandler {
 			return storagev1connect.FolderService.On(cluster, id)
 		},
-		Remote:   stores,
-		Roster:   side,
+		Remote: stores,
+		Roster: side,
+		Owners: engine.Owners{
+			Library: composer, Requests: reqs, Notifications: n.notifications, Grabs: pipeline, Naming: names, Mail: lib.mail,
+			Clients: clients, Identity: lib.ids, Accounts: identity.AccountsChangedEvent.Bind(n.hub), Sealer: lib.sealer,
+		},
+		Gate:     n.wide(),
 		Changed:  engine.ChangedEvent.Bind(n.hub),
 		Parallel: intakeParallel,
 		Retry:    intakeRetry,
@@ -1206,6 +1212,15 @@ func (n *Node) startController(ctx context.Context) error {
 	started.Handover = moving
 	n.env.Test.started(started)
 	return nil
+}
+
+// broughtIn is which Requests the Intake brought in, or the test's
+// stand-in for it.
+func (n *Node) broughtIn() requests.BroughtInFunc {
+	if n.env.Test.BroughtIn != nil {
+		return n.env.Test.BroughtIn
+	}
+	return engine.RequestsBroughtIn
 }
 
 // intakeParallel is how many records the SlipStream v1 preview reads at
@@ -1502,6 +1517,7 @@ func updateOwners(converts *conversions.Conversions, found *imports.Imports, cop
 		{Name: "conversions", Running: converts.Running, PutBack: converts.PutBackAll, Changed: conversions.ChangedEvent},
 		{Name: "grabs", Running: grabs.Running, Changed: grabs.QueueChangedEvent},
 		{Name: "imports", Running: found.Running, Changed: imports.ChangedEvent},
+		{Name: "intake", Running: engine.Running, Changed: engine.ChangedEvent},
 		{Name: "moves", Running: mover.Running, Changed: moves.ChangedEvent},
 		{Name: "transfers", Running: copies.Running, Changed: transfers.ChangedEvent},
 		{Name: "subtitles", Running: subtitles.Running, Changed: subtitles.ChangedEvent},

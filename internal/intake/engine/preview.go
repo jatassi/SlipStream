@@ -64,7 +64,9 @@ func (in *Intake) pass(ctx context.Context) error {
 		return in.take(ctx, run)
 	case Fetching:
 		return in.preview(ctx, run)
-	case Refused, Ready, BringingIn, BroughtIn:
+	case BringingIn:
+		return in.execute(ctx, run)
+	case Refused, Ready, BroughtIn:
 	}
 	return nil
 }
@@ -211,8 +213,18 @@ func (in *Intake) refuse(ctx context.Context, run Run, r Refusal) error {
 }
 
 // errUnavailable is a provider that didn't answer: the run stays
-// fetching.
+// fetching, or bringing in.
 var errUnavailable = errors.New("a metadata source didn't answer")
+
+// unavailableError is type t's source not answering a preview's read.
+type unavailableError struct {
+	t   works.TypeID
+	err error
+}
+
+func (e *unavailableError) Error() string { return fmt.Sprintf("%s: %v", errUnavailable, e.err) }
+
+func (e *unavailableError) Unwrap() []error { return []error{errUnavailable, e.err} }
 
 // preview reads every record the snapshot names, counts the folders
 // found, sets the default mappings and plans the rows.
@@ -222,6 +234,7 @@ func (in *Intake) preview(ctx context.Context, run Run) error {
 		return err
 	}
 	fetched, err := in.fetch(ctx, run, s)
+	in.wait(ctx, run, err)
 	if err != nil {
 		return err
 	}
@@ -258,6 +271,32 @@ func (in *Intake) preview(ctx context.Context, run Run) error {
 	run.State = Ready
 	in.publish(ctx, run)
 	return nil
+}
+
+// wait keeps which type's source didn't answer run's reads, err being
+// the reads' outcome, and publishes when that changed.
+func (in *Intake) wait(ctx context.Context, run Run, err error) {
+	var t works.TypeID
+	if u, ok := errors.AsType[*unavailableError](err); ok {
+		t = u.t
+	}
+	in.mu.Lock()
+	was := in.waiting[run.ID]
+	if t == "" {
+		delete(in.waiting, run.ID)
+	} else {
+		in.waiting[run.ID] = t
+	}
+	in.mu.Unlock()
+	if was != t {
+		in.publish(ctx, run)
+	}
+}
+
+func (in *Intake) waitingOf(id RunID) works.TypeID {
+	in.mu.Lock()
+	defer in.mu.Unlock()
+	return in.waiting[id]
 }
 
 // plan writes run's rows and mappings in tx, from s and the facts tx
@@ -466,7 +505,7 @@ func verdict(k typeKey, answers map[typeKey]answer) (*intake.Reason, error) {
 	case errors.Is(err, works.ErrNotFound), errors.Is(err, works.ErrRefused), errors.Is(err, works.ErrInvalid), errors.Is(err, works.ErrNotOnSource):
 		return intake.Because(intake.NoRecord, "type", string(k.t), "key", string(k.key)), nil
 	case errors.Is(err, works.ErrUnavailable):
-		return nil, fmt.Errorf("%w: %w", errUnavailable, err)
+		return nil, &unavailableError{t: k.t, err: err}
 	}
 	return nil, err
 }

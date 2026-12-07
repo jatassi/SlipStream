@@ -48,3 +48,77 @@ SELECT kind, outcome, count(*) AS n FROM intake_row WHERE run_id = sqlc.arg(run_
 
 -- name: GetCurrentRun :one
 SELECT * FROM intake_run ORDER BY state = 'brought-in', id LIMIT 1;
+
+-- name: StartRun :execrows
+UPDATE intake_run SET state = 'bringing-in', started_at = sqlc.arg(started_at)
+WHERE id = sqlc.arg(id) AND state = 'ready';
+
+-- name: EndRun :exec
+UPDATE intake_run SET state = 'brought-in', ended_at = sqlc.arg(ended_at) WHERE id = sqlc.arg(id) AND state = 'bringing-in';
+
+-- name: ListDue :many
+SELECT * FROM intake_row
+WHERE run_id = sqlc.arg(run_id) AND kind = sqlc.arg(kind) AND outcome = 'bring' AND target_id IS NULL
+ORDER BY source_key
+LIMIT sqlc.arg(lim);
+
+-- name: SetTarget :exec
+UPDATE intake_row SET target_id = sqlc.arg(target_id)
+WHERE run_id = sqlc.arg(run_id) AND kind = sqlc.arg(kind) AND source_key = sqlc.arg(source_key);
+
+-- name: SetFolder :exec
+UPDATE intake_row SET folder = sqlc.narg(folder)
+WHERE run_id = sqlc.arg(run_id) AND kind = sqlc.arg(kind) AND source_key = sqlc.arg(source_key);
+
+-- name: StayRow :exec
+UPDATE intake_row SET outcome = 'stay', reason = sqlc.arg(reason)
+WHERE run_id = sqlc.arg(run_id) AND kind = sqlc.arg(kind) AND source_key = sqlc.arg(source_key) AND target_id IS NULL;
+
+-- name: CountBrought :many
+SELECT kind, count(*) AS total, count(target_id) AS done FROM intake_row
+WHERE run_id = sqlc.arg(run_id) AND outcome = 'bring' GROUP BY kind ORDER BY kind;
+
+-- name: ListTargets :many
+SELECT kind, source_key, target_id FROM intake_row
+WHERE run_id = sqlc.arg(run_id) AND target_id IS NOT NULL ORDER BY kind, source_key;
+
+-- name: SetSent :exec
+UPDATE intake_row SET sent = sqlc.arg(sent)
+WHERE run_id = sqlc.arg(run_id) AND kind = 'account' AND target_id = sqlc.arg(target_id);
+
+-- name: ListUnsent :many
+SELECT target_id FROM intake_row
+WHERE run_id = sqlc.arg(run_id) AND kind = 'account' AND outcome = 'bring' AND target_id IS NOT NULL AND coalesce(sent, '') <> 'sent'
+ORDER BY source_key;
+
+-- name: PutRoot :exec
+INSERT INTO intake_root (root_id, from_at) VALUES (sqlc.arg(root_id), sqlc.arg(from_at))
+ON CONFLICT (root_id) DO NOTHING;
+
+-- name: ListRoots :many
+SELECT * FROM intake_root ORDER BY root_id;
+
+-- name: GetRoot :one
+SELECT * FROM intake_root WHERE root_id = sqlc.arg(root_id);
+
+-- name: SetCompared :exec
+UPDATE intake_root SET compared_at = sqlc.arg(compared_at) WHERE root_id = sqlc.arg(root_id) AND compared_at IS NULL;
+
+-- name: ListBroughtFolders :many
+SELECT target_id, folder FROM intake_row
+WHERE kind LIKE 'work:%' AND target_id IS NOT NULL AND folder IS NOT NULL;
+
+-- name: IsBroughtWork :one
+SELECT count(*) FROM intake_row WHERE kind LIKE 'work:%' AND target_id = sqlc.arg(target_id);
+
+-- name: ListBroughtWorks :many
+SELECT target_id FROM intake_row WHERE kind LIKE 'work:%' AND target_id IS NOT NULL;
+
+-- name: ListBroughtRequests :many
+SELECT target_id FROM intake_row WHERE kind = 'request' AND target_id IN (sqlc.slice(ids));
+
+-- name: GetBringingIn :one
+SELECT * FROM intake_run WHERE state = 'bringing-in';
+
+-- name: AnyBroughtIn :one
+SELECT count(*) FROM intake_run WHERE state = 'brought-in';

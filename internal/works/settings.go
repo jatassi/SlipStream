@@ -3,6 +3,7 @@ package works
 import (
 	"context"
 	"maps"
+	"slices"
 
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/setting"
@@ -89,6 +90,22 @@ func (w *Works) SetSettings(ctx context.Context, _ identity.Admin, t TypeID, p s
 		w.cfg.TypeChanged.Publish(ctx, TypeChanged{ContentType: string(t)})
 	}
 	return fields, nil
+}
+
+// SetAddDefaultsIn stores what p says of t's add settings in tx, all or
+// none, refusing a key that isn't one of them with *setting.UnknownKeyError.
+func (w *Works) SetAddDefaultsIn(ctx context.Context, tx *storage.Tx[file], t TypeID, p setting.Patch) error {
+	reg, ok := w.types[t]
+	if !ok {
+		return ErrNoType
+	}
+	core := addSettings(t, reg.desc)
+	for key := range p {
+		if !slices.ContainsFunc(core, func(s addSetting) bool { return s.key == key }) {
+			return &setting.UnknownKeyError{Key: key}
+		}
+	}
+	return applyAddSettings(ctx, tx, t, core, p)
 }
 
 // applyAddSettings stores what p says of t's core add settings, all or

@@ -10,7 +10,7 @@ import (
 // Job is one piece of work an update waits on and names in its preview.
 type Job struct {
 	// Kind is "search", "import", "move", "transfer", "conversion",
-	// "subtitle-search" or "task".
+	// "subtitle-search", "task" or "intake".
 	Kind  string
 	Label string
 	Node  string

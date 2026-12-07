@@ -1,7 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
 
-// oxlint-disable-next-line no-restricted-imports -- start and reset-links have no generated client until execute adds them
-import { apiFetch } from "../api/fetch";
 import { isProblem } from "../api/errors";
 import type { IntakeRow, IntakeRowOutcome, IntakeRun } from "../api/gen/model";
 import {
@@ -52,9 +50,3 @@ export const intakeRowsQuery = (run: string, outcome: IntakeRowOutcome) =>
     queryFn: ({ signal }) => rowsFrom(run, outcome, signal),
     staleTime: 0,
   });
-
-export const startRun = (run: string) =>
-  apiFetch<IntakeRun>(`/api/v1/intake/runs/${run}/start`, { method: "POST" });
-
-export const sendResetLinks = (run: string) =>
-  apiFetch<unknown>(`/api/v1/intake/runs/${run}/reset-links`, { method: "POST" });

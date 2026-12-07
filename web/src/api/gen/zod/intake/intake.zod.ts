@@ -3,6 +3,7 @@ import * as zod from "zod";
 import {
   CreateIntakeRunInputBody,
   IntakeFoundOutputBody,
+  IntakeResetLinksOutputBody,
   IntakeRowsOutputBody,
   IntakeRun,
   PatchIntakeRunInputBody,
@@ -50,6 +51,15 @@ export const PatchIntakeRunBody = PatchIntakeRunInputBody;
 export const PatchIntakeRunResponse = IntakeRun;
 
 /**
+ * @summary Issue a Reset link to each person the run brought in who wasn't sent one, and email them in the background
+ */
+export const SendIntakeResetLinksParams = zod.object({
+  id: zod.uuid(),
+});
+
+export const SendIntakeResetLinksResponse = IntakeResetLinksOutputBody;
+
+/**
  * @summary List a run's rows in pages
  */
 export const ListIntakeRowsParams = zod.object({
@@ -82,3 +92,12 @@ export const ListIntakeRowsQueryParams = zod.object({
 });
 
 export const ListIntakeRowsResponse = IntakeRowsOutputBody;
+
+/**
+ * @summary Start bringing in a ready run; a run already bringing in changes nothing
+ */
+export const StartIntakeRunParams = zod.object({
+  id: zod.uuid(),
+});
+
+export const StartIntakeRunResponse = IntakeRun;

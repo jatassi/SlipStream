@@ -27,6 +27,9 @@ export const v1Run = (state: IntakeRun["state"], over: Partial<IntakeRun> = {}):
   folders: [],
   profiles: [],
   people: [],
+  kinds: [],
+  roots: [],
+  unsent: 0,
   ...over,
 });
 
@@ -58,6 +61,19 @@ export const readyRun = v1Run("ready", {
     { id: 3, username: "theo", admin: false, disabled: true, email: "", you: false },
   ],
 });
+
+/** The patch's refusal of person's email, the signed-in Admin's. */
+const emailTaken = (person: number | undefined) =>
+  HttpResponse.json(
+    {
+      status: 409,
+      code: "email_taken",
+      title: "An Account already has this email",
+      detail: "You use ada@example.test. Choose This is you, or enter another email.",
+      person,
+    },
+    { status: 409, headers: { "Content-Type": "application/problem+json" } },
+  );
 
 /**
  * The Intake's API over one run: what the media Node found, the run's rows
@@ -94,20 +110,9 @@ export function intakeServer({
     http.patch("*/api/v1/intake/runs/:id", async ({ request }) => {
       const body = PatchIntakeRunBody.parse(await request.json());
       sent.push({ what: "patch", body });
-      if ((body.people ?? []).some((person) => person.id === refuseEmail)) {
-        return HttpResponse.json(
-          {
-            status: 409,
-            code: "email_taken",
-            title: "An Account already has this email",
-            detail:
-              "An Account already uses ada@example.test. Choose This is you, or enter another email.",
-            person: refuseEmail,
-          },
-          { status: 409, headers: { "Content-Type": "application/problem+json" } },
-        );
-      }
-      return HttpResponse.json(run);
+      return (body.people ?? []).some((person) => person.id === refuseEmail)
+        ? emailTaken(refuseEmail)
+        : HttpResponse.json(run);
     }),
     http.post("*/api/v1/intake/runs/:id/start", () => {
       sent.push({ what: "start" });

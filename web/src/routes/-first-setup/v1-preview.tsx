@@ -1,16 +1,15 @@
 import { useState } from "react";
 
 import type { IntakeFolder, IntakeRun } from "../../api/gen/model";
-import { patchIntakeRun } from "../../api/gen/query/intake/intake";
+import { patchIntakeRun, startIntakeRun } from "../../api/gen/query/intake/intake";
 import { useListNodesSuspense } from "../../api/gen/query/nodes/nodes";
 import { useListRootsSuspense } from "../../api/gen/query/roots/roots";
 import { useListProfilesSuspense } from "../../api/gen/query/targets/targets";
 import { useListContentTypesSuspense } from "../../api/gen/query/works/works";
-import { startRun } from "../../intake/run";
 import { counted, leadWords, nounOf } from "../../intake/words";
 import { LibraryRootDialog } from "../../roots/root-dialog";
-// oxlint-disable-next-line import/max-dependencies -- the preview edits every mapping a run has
 import { useAttempt } from "../../targets/attempt";
+// oxlint-disable-next-line import/max-dependencies -- the preview edits every mapping a run has
 import { Button } from "../../ui/button";
 import { useClock } from "../../ui/clock";
 import { Data } from "../../ui/data";
@@ -26,7 +25,7 @@ const folders = { one: "folder", many: "folders" };
 
 function BringIn({ run }: { run: IntakeRun }) {
   const clock = useClock();
-  const attempt = useAttempt(() => startRun(run.id));
+  const attempt = useAttempt(() => startIntakeRun(run.id));
   return (
     <div className="flex flex-col items-start gap-2">
       <Button look="primary" busy={attempt.busy} onClick={attempt.run}>

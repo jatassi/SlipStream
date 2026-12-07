@@ -70,7 +70,7 @@ func words(r intake.Reason, describe Describer) string {
 	case intake.WorkStays:
 		return a["title"] + " stays behind, so its Request does too."
 	case intake.NoPicks:
-		return "None of what this Request asks for is in its record."
+		return "Nothing this Request requests is in its record."
 	case intake.NoSetting:
 		return "SlipStream has no setting for this."
 	case intake.FirstRun:
