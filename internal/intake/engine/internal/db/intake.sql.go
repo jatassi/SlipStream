@@ -7,11 +7,58 @@ package db
 
 import (
 	"context"
+	"strings"
 
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/role"
+	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/storage"
 )
+
+const anyBroughtIn = `-- name: AnyBroughtIn :one
+SELECT count(*) FROM intake_run WHERE state = 'brought-in'
+`
+
+func (q *Queries) AnyBroughtIn(ctx context.Context) (int64, error) {
+	row := q.db.QueryRowContext(ctx, anyBroughtIn)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const countBrought = `-- name: CountBrought :many
+SELECT kind, count(*) AS total, count(target_id) AS done FROM intake_row
+WHERE run_id = ?1 AND outcome = 'bring' GROUP BY kind ORDER BY kind
+`
+
+type CountBroughtRow struct {
+	Kind  string
+	Total int64
+	Done  int64
+}
+
+func (q *Queries) CountBrought(ctx context.Context, runID storage.UUID) ([]CountBroughtRow, error) {
+	rows, err := q.db.QueryContext(ctx, countBrought, runID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []CountBroughtRow
+	for rows.Next() {
+		var i CountBroughtRow
+		if err := rows.Scan(&i.Kind, &i.Total, &i.Done); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
 
 const countRows = `-- name: CountRows :many
 SELECT kind, outcome, count(*) AS n FROM intake_row WHERE run_id = ?1 GROUP BY kind, outcome ORDER BY kind, outcome
@@ -64,6 +111,43 @@ func (q *Queries) DeleteRun(ctx context.Context, id storage.UUID) error {
 	return err
 }
 
+const endRun = `-- name: EndRun :exec
+UPDATE intake_run SET state = 'brought-in', ended_at = ?1 WHERE id = ?2 AND state = 'bringing-in'
+`
+
+type EndRunParams struct {
+	EndedAt storage.Time
+	ID      storage.UUID
+}
+
+func (q *Queries) EndRun(ctx context.Context, arg EndRunParams) error {
+	_, err := q.db.ExecContext(ctx, endRun, arg.EndedAt, arg.ID)
+	return err
+}
+
+const getBringingIn = `-- name: GetBringingIn :one
+SELECT id, source, node_id, path, snapshot_at, state, reason, mappings, created_by, started_at, ended_at FROM intake_run WHERE state = 'bringing-in'
+`
+
+func (q *Queries) GetBringingIn(ctx context.Context) (IntakeRun, error) {
+	row := q.db.QueryRowContext(ctx, getBringingIn)
+	var i IntakeRun
+	err := row.Scan(
+		&i.ID,
+		&i.Source,
+		&i.NodeID,
+		&i.Path,
+		&i.SnapshotAt,
+		&i.State,
+		&i.Reason,
+		&i.Mappings,
+		&i.CreatedBy,
+		&i.StartedAt,
+		&i.EndedAt,
+	)
+	return i, err
+}
+
 const getCurrentRun = `-- name: GetCurrentRun :one
 SELECT id, source, node_id, path, snapshot_at, state, reason, mappings, created_by, started_at, ended_at FROM intake_run ORDER BY state = 'brought-in', id LIMIT 1
 `
@@ -107,6 +191,17 @@ func (q *Queries) GetOpenRun(ctx context.Context) (IntakeRun, error) {
 		&i.StartedAt,
 		&i.EndedAt,
 	)
+	return i, err
+}
+
+const getRoot = `-- name: GetRoot :one
+SELECT root_id, from_at, compared_at FROM intake_root WHERE root_id = ?1
+`
+
+func (q *Queries) GetRoot(ctx context.Context, rootID roots.ID) (IntakeRoot, error) {
+	row := q.db.QueryRowContext(ctx, getRoot, rootID)
+	var i IntakeRoot
+	err := row.Scan(&i.RootID, &i.FromAt, &i.ComparedAt)
 	return i, err
 }
 
@@ -185,6 +280,188 @@ func (q *Queries) InsertRun(ctx context.Context, arg InsertRunParams) error {
 	return err
 }
 
+const isBroughtWork = `-- name: IsBroughtWork :one
+SELECT count(*) FROM intake_row WHERE kind LIKE 'work:%' AND target_id = ?1
+`
+
+func (q *Queries) IsBroughtWork(ctx context.Context, targetID *storage.UUID) (int64, error) {
+	row := q.db.QueryRowContext(ctx, isBroughtWork, targetID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const listBroughtFolders = `-- name: ListBroughtFolders :many
+SELECT target_id, folder FROM intake_row
+WHERE kind LIKE 'work:%' AND target_id IS NOT NULL AND folder IS NOT NULL
+ORDER BY target_id
+`
+
+type ListBroughtFoldersRow struct {
+	TargetID *storage.UUID
+	Folder   *string
+}
+
+func (q *Queries) ListBroughtFolders(ctx context.Context) ([]ListBroughtFoldersRow, error) {
+	rows, err := q.db.QueryContext(ctx, listBroughtFolders)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListBroughtFoldersRow
+	for rows.Next() {
+		var i ListBroughtFoldersRow
+		if err := rows.Scan(&i.TargetID, &i.Folder); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listBroughtRequests = `-- name: ListBroughtRequests :many
+SELECT target_id FROM intake_row WHERE kind = 'request' AND target_id IN (/*SLICE:ids*/?) ORDER BY target_id
+`
+
+func (q *Queries) ListBroughtRequests(ctx context.Context, ids []*storage.UUID) ([]*storage.UUID, error) {
+	query := listBroughtRequests
+	var queryParams []interface{}
+	if len(ids) > 0 {
+		for _, v := range ids {
+			queryParams = append(queryParams, v)
+		}
+		query = strings.Replace(query, "/*SLICE:ids*/?", strings.Repeat(",?", len(ids))[1:], 1)
+	} else {
+		query = strings.Replace(query, "/*SLICE:ids*/?", "NULL", 1)
+	}
+	rows, err := q.db.QueryContext(ctx, query, queryParams...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []*storage.UUID
+	for rows.Next() {
+		var target_id *storage.UUID
+		if err := rows.Scan(&target_id); err != nil {
+			return nil, err
+		}
+		items = append(items, target_id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listBroughtWorks = `-- name: ListBroughtWorks :many
+SELECT target_id FROM intake_row WHERE kind LIKE 'work:%' AND target_id IS NOT NULL ORDER BY target_id
+`
+
+func (q *Queries) ListBroughtWorks(ctx context.Context) ([]*storage.UUID, error) {
+	rows, err := q.db.QueryContext(ctx, listBroughtWorks)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []*storage.UUID
+	for rows.Next() {
+		var target_id *storage.UUID
+		if err := rows.Scan(&target_id); err != nil {
+			return nil, err
+		}
+		items = append(items, target_id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listDue = `-- name: ListDue :many
+SELECT run_id, kind, source_key, label, outcome, reason, target_id, folder, sent FROM intake_row
+WHERE run_id = ?1 AND kind = ?2 AND outcome = 'bring' AND target_id IS NULL
+ORDER BY source_key
+LIMIT ?3
+`
+
+type ListDueParams struct {
+	RunID storage.UUID
+	Kind  string
+	Lim   int64
+}
+
+func (q *Queries) ListDue(ctx context.Context, arg ListDueParams) ([]IntakeRow, error) {
+	rows, err := q.db.QueryContext(ctx, listDue, arg.RunID, arg.Kind, arg.Lim)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []IntakeRow
+	for rows.Next() {
+		var i IntakeRow
+		if err := rows.Scan(
+			&i.RunID,
+			&i.Kind,
+			&i.SourceKey,
+			&i.Label,
+			&i.Outcome,
+			&i.Reason,
+			&i.TargetID,
+			&i.Folder,
+			&i.Sent,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listRoots = `-- name: ListRoots :many
+SELECT root_id, from_at, compared_at FROM intake_root ORDER BY root_id
+`
+
+func (q *Queries) ListRoots(ctx context.Context) ([]IntakeRoot, error) {
+	rows, err := q.db.QueryContext(ctx, listRoots)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []IntakeRoot
+	for rows.Next() {
+		var i IntakeRoot
+		if err := rows.Scan(&i.RootID, &i.FromAt, &i.ComparedAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listRows = `-- name: ListRows :many
 SELECT run_id, kind, source_key, label, outcome, reason, target_id, folder, sent FROM intake_row WHERE run_id = ?1 ORDER BY kind, source_key
 `
@@ -244,6 +521,35 @@ func (q *Queries) ListRunIDs(ctx context.Context) ([]ListRunIDsRow, error) {
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listUnsent = `-- name: ListUnsent :many
+SELECT target_id FROM intake_row
+WHERE run_id = ?1 AND kind = 'account' AND outcome = 'bring' AND target_id IS NOT NULL AND coalesce(sent, '') <> 'sent'
+ORDER BY source_key
+`
+
+func (q *Queries) ListUnsent(ctx context.Context, runID storage.UUID) ([]*storage.UUID, error) {
+	rows, err := q.db.QueryContext(ctx, listUnsent, runID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []*storage.UUID
+	for rows.Next() {
+		var target_id *storage.UUID
+		if err := rows.Scan(&target_id); err != nil {
+			return nil, err
+		}
+		items = append(items, target_id)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err
@@ -338,6 +644,57 @@ func (q *Queries) PageRows(ctx context.Context, arg PageRowsParams) ([]IntakeRow
 	return items, nil
 }
 
+const putRoot = `-- name: PutRoot :exec
+INSERT INTO intake_root (root_id, from_at) VALUES (?1, ?2)
+ON CONFLICT (root_id) DO NOTHING
+`
+
+type PutRootParams struct {
+	RootID roots.ID
+	FromAt storage.Time
+}
+
+func (q *Queries) PutRoot(ctx context.Context, arg PutRootParams) error {
+	_, err := q.db.ExecContext(ctx, putRoot, arg.RootID, arg.FromAt)
+	return err
+}
+
+const setCompared = `-- name: SetCompared :exec
+UPDATE intake_root SET compared_at = ?1 WHERE root_id = ?2 AND compared_at IS NULL
+`
+
+type SetComparedParams struct {
+	ComparedAt storage.Time
+	RootID     roots.ID
+}
+
+func (q *Queries) SetCompared(ctx context.Context, arg SetComparedParams) error {
+	_, err := q.db.ExecContext(ctx, setCompared, arg.ComparedAt, arg.RootID)
+	return err
+}
+
+const setFolder = `-- name: SetFolder :exec
+UPDATE intake_row SET folder = ?1
+WHERE run_id = ?2 AND kind = ?3 AND source_key = ?4
+`
+
+type SetFolderParams struct {
+	Folder    *string
+	RunID     storage.UUID
+	Kind      string
+	SourceKey string
+}
+
+func (q *Queries) SetFolder(ctx context.Context, arg SetFolderParams) error {
+	_, err := q.db.ExecContext(ctx, setFolder,
+		arg.Folder,
+		arg.RunID,
+		arg.Kind,
+		arg.SourceKey,
+	)
+	return err
+}
+
 const setMappings = `-- name: SetMappings :exec
 UPDATE intake_run SET mappings = ?1 WHERE id = ?2
 `
@@ -352,6 +709,22 @@ func (q *Queries) SetMappings(ctx context.Context, arg SetMappingsParams) error 
 	return err
 }
 
+const setSent = `-- name: SetSent :exec
+UPDATE intake_row SET sent = ?1
+WHERE run_id = ?2 AND kind = 'account' AND target_id = ?3
+`
+
+type SetSentParams struct {
+	Sent     *string
+	RunID    storage.UUID
+	TargetID *storage.UUID
+}
+
+func (q *Queries) SetSent(ctx context.Context, arg SetSentParams) error {
+	_, err := q.db.ExecContext(ctx, setSent, arg.Sent, arg.RunID, arg.TargetID)
+	return err
+}
+
 const setSnapshotAt = `-- name: SetSnapshotAt :exec
 UPDATE intake_run SET snapshot_at = ?1 WHERE id = ?2
 `
@@ -363,5 +736,67 @@ type SetSnapshotAtParams struct {
 
 func (q *Queries) SetSnapshotAt(ctx context.Context, arg SetSnapshotAtParams) error {
 	_, err := q.db.ExecContext(ctx, setSnapshotAt, arg.SnapshotAt, arg.ID)
+	return err
+}
+
+const setTarget = `-- name: SetTarget :exec
+UPDATE intake_row SET target_id = ?1
+WHERE run_id = ?2 AND kind = ?3 AND source_key = ?4
+`
+
+type SetTargetParams struct {
+	TargetID  *storage.UUID
+	RunID     storage.UUID
+	Kind      string
+	SourceKey string
+}
+
+func (q *Queries) SetTarget(ctx context.Context, arg SetTargetParams) error {
+	_, err := q.db.ExecContext(ctx, setTarget,
+		arg.TargetID,
+		arg.RunID,
+		arg.Kind,
+		arg.SourceKey,
+	)
+	return err
+}
+
+const startRun = `-- name: StartRun :execrows
+UPDATE intake_run SET state = 'bringing-in', started_at = ?1
+WHERE id = ?2 AND state = 'ready'
+`
+
+type StartRunParams struct {
+	StartedAt storage.Time
+	ID        storage.UUID
+}
+
+func (q *Queries) StartRun(ctx context.Context, arg StartRunParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, startRun, arg.StartedAt, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const stayRow = `-- name: StayRow :exec
+UPDATE intake_row SET outcome = 'stay', reason = ?1
+WHERE run_id = ?2 AND kind = ?3 AND source_key = ?4 AND target_id IS NULL
+`
+
+type StayRowParams struct {
+	Reason    *string
+	RunID     storage.UUID
+	Kind      string
+	SourceKey string
+}
+
+func (q *Queries) StayRow(ctx context.Context, arg StayRowParams) error {
+	_, err := q.db.ExecContext(ctx, stayRow,
+		arg.Reason,
+		arg.RunID,
+		arg.Kind,
+		arg.SourceKey,
+	)
 	return err
 }

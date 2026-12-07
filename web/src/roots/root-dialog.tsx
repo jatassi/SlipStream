@@ -3,6 +3,7 @@ import { useListContentTypesSuspense } from "../api/gen/query/works/works";
 import { Dialog } from "../ui/dialog";
 import { AddRootForm } from "./add-root";
 import { RehomeForm } from "./rehome";
+import type { Place } from "./use-place";
 import { typeLabel } from "./words";
 
 /** Add a library root, or edit one's place (its Content Type stays). */
@@ -11,12 +12,15 @@ export function LibraryRootDialog({
   onOpenChange,
   root,
   contentType,
+  place,
   onSaved,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   root?: RootsRoot | undefined;
   contentType?: string | undefined;
+  /** Where an add starts. */
+  place?: Place | undefined;
   onSaved?: (root: RootsRoot) => void;
 }) {
   const { contentTypes } = useListContentTypesSuspense().data;
@@ -40,6 +44,7 @@ export function LibraryRootDialog({
       {root === undefined ? (
         <AddRootForm
           contentType={contentType ?? contentTypes.find((type) => type.enabled)?.id ?? ""}
+          {...(place !== undefined && { place })}
           onSaved={saved}
           onCancel={close}
         />

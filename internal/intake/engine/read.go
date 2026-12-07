@@ -176,10 +176,10 @@ func (r reader) people(ctx context.Context, s *Snapshot) error {
 }
 
 func (r reader) limits(ctx context.Context, s *Snapshot) error {
-	return r.each(ctx, `SELECT user_id, module_type, quota_limit FROM portal_user_module_settings ORDER BY user_id, module_type`, func(rows row) error {
+	return r.each(ctx, `SELECT user_id, module_type, quota_limit, quality_profile_id FROM portal_user_module_settings ORDER BY user_id, module_type`, func(rows row) error {
 		var l Limit
 		var module string
-		if err := rows.Scan(&l.Person, &module, &l.Quota); err != nil {
+		if err := rows.Scan(&l.Person, &module, &l.Quota, &l.Profile); err != nil {
 			return err
 		}
 		t, ok := r.types[module]

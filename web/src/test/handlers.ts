@@ -124,6 +124,10 @@ const signedInAsAda = getGetSessionMockHandler({
 const noTaskRunning = getListOpenTaskRunsMockHandler({ headerDelaySeconds: 5, runs: [] });
 const emptyLibrary = getListLibraryMockHandler({ rows: [] });
 
+const noIntakeRun = http.get("*/api/v1/intake/runs/current", () =>
+  problem(404, "intake_run_not_found", "No Intake run has that id"),
+);
+
 // The generated files mock names random language codes, which Intl refuses.
 const noFiles = getListWorkFilesMockHandler({ folder: "", files: [] });
 // A library whose files all match the naming templates, with none moving.
@@ -246,6 +250,7 @@ export const baseHandlers: RequestHandler[] = [
   boardIs(board(homeSeat)),
   noTaskRunning,
   emptyLibrary,
+  noIntakeRun,
   noFiles,
   nothingSearched,
   ...noRenames,

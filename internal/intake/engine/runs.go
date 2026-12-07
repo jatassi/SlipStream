@@ -5,12 +5,16 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/jatassi/slipstream/internal/intake"
+	"slices"
 	"time"
 
+	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/firstrun"
 	"github.com/jatassi/slipstream/internal/identity"
+	"github.com/jatassi/slipstream/internal/intake"
 	"github.com/jatassi/slipstream/internal/intake/engine/internal/db"
+	"github.com/jatassi/slipstream/internal/mail"
+	"github.com/jatassi/slipstream/internal/nodes"
 	intakev1 "github.com/jatassi/slipstream/internal/pb/slipstream/intake/v1"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/roots"
@@ -154,6 +158,32 @@ type View struct {
 	Folders  []FolderView
 	Profiles []ProfileView
 	People   []PersonView
+	// Waiting is the Content Type whose source didn't answer the last
+	// read while fetching, "" for none.
+	Waiting works.TypeID
+	// Kinds is how far bringing in got, per kind, once it started.
+	Kinds []KindProgress
+	// Roots is how matching goes on each root, once brought in.
+	Roots []RootMatching
+	// Unsent is how many people brought in could get a Reset link and
+	// weren't sent one.
+	Unsent int
+}
+
+type KindProgress struct {
+	Kind        Kind
+	Done, Total int
+}
+
+// RootMatching is a root's first comparison after a run: of the Works
+// brought in to it, how many have files.
+type RootMatching struct {
+	Root           roots.Root
+	Works, Matched int
+	Compared       bool
+	// Waiting is the root's Node while it isn't Ready and the comparison
+	// hasn't finished, "" otherwise.
+	Waiting string
 }
 
 type Count struct {
@@ -202,8 +232,10 @@ func (in *Intake) current(ctx context.Context) (View, bool, error) {
 		if v.Counts, err = countsIn(ctx, r, v.Run.ID); err != nil {
 			return err
 		}
-		rows, err = rowsIn(ctx, r, v.Run.ID)
-		return err
+		if rows, err = rowsIn(ctx, r, v.Run.ID); err != nil {
+			return err
+		}
+		return in.progressIn(ctx, r, &v)
 	})
 	if errors.Is(err, storage.ErrNoRows) {
 		return View{}, false, nil
@@ -214,6 +246,7 @@ func (in *Intake) current(ctx context.Context) (View, bool, error) {
 	if p, ok := in.progressOf(v.Run.ID); ok {
 		v.Progress = &p
 	}
+	v.Waiting = in.waitingOf(v.Run.ID)
 	if v.Run.State != Ready && v.Run.State != BringingIn {
 		return v, true, nil
 	}
@@ -223,6 +256,120 @@ func (in *Intake) current(ctx context.Context) (View, bool, error) {
 	}
 	v.Folders, v.Profiles, v.People = views(s, v.Run.Mappings, rows)
 	return v, true, nil
+}
+
+// progressIn reads what a run that started bringing in has done: its
+// counts per kind, and once brought in each root's matching and the
+// people not sent a Reset link.
+func (in *Intake) progressIn(ctx context.Context, r storage.Reader[file], v *View) error {
+	if v.Run.State != BringingIn && v.Run.State != BroughtIn {
+		return nil
+	}
+	q := db.New(r)
+	counts, err := q.CountBrought(ctx, v.Run.ID.UUID)
+	if err != nil {
+		return err
+	}
+	var all Progress
+	for _, c := range counts {
+		v.Kinds = append(v.Kinds, KindProgress{Kind: Kind(c.Kind), Done: int(c.Done), Total: int(c.Total)})
+		all.Done, all.Total = all.Done+int(c.Done), all.Total+int(c.Total)
+	}
+	if v.Run.State == BringingIn {
+		v.Progress = &all
+		return nil
+	}
+	if v.Roots, err = in.matchingIn(ctx, r); err != nil {
+		return err
+	}
+	unsent, err := unsentIn(ctx, r, v.Run.ID)
+	v.Unsent = len(unsent)
+	return err
+}
+
+func (in *Intake) matchingIn(ctx context.Context, r storage.Reader[file]) ([]RootMatching, error) {
+	q := db.New(r)
+	carried, err := q.ListRoots(ctx)
+	if err != nil {
+		return nil, err
+	}
+	brought, err := q.ListBroughtWorks(ctx)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]works.WorkID, len(brought))
+	for i, b := range brought {
+		ids[i] = works.WorkID{UUID: *b}
+	}
+	homes, err := roots.HomesOf(ctx, r, works.Only(ids))
+	if err != nil {
+		return nil, err
+	}
+	held, err := files.Holding(ctx, r, ids)
+	if err != nil {
+		return nil, err
+	}
+	named, err := nodes.Names(ctx, r)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]RootMatching, 0, len(carried))
+	at := map[roots.ID]int{}
+	for _, c := range carried {
+		m, err := in.matchingOf(ctx, r, c, named)
+		if err != nil {
+			return nil, err
+		}
+		at[c.RootID] = len(out)
+		out = append(out, m)
+	}
+	for _, id := range ids {
+		if i, ok := at[homes[id]]; ok {
+			out[i].Works++
+			if _, ok := held[id]; ok {
+				out[i].Matched++
+			}
+		}
+	}
+	return out, nil
+}
+
+// matchingOf is carried root c before its Works are counted, with the
+// name of the Node its comparison waits for.
+func (in *Intake) matchingOf(ctx context.Context, r storage.Reader[file], c db.IntakeRoot, named []nodes.Named) (RootMatching, error) {
+	root, err := roots.Get(ctx, r, c.RootID)
+	if err != nil {
+		return RootMatching{}, err
+	}
+	m := RootMatching{Root: root, Compared: !c.ComparedAt.IsZero()}
+	if !m.Compared && !in.cfg.Roster.InStep(root.Node) {
+		if i := slices.IndexFunc(named, func(n nodes.Named) bool { return n.ID == root.Node }); i >= 0 {
+			m.Waiting = named[i].Name
+		}
+	}
+	return m, nil
+}
+
+// unsentIn is each Account run brought in that a Reset link reaches,
+// one never signed in, with an email and not disabled, that wasn't sent
+// one.
+func unsentIn(ctx context.Context, r storage.Reader[file], id RunID) ([]identity.AccountID, error) {
+	got, err := db.New(r).ListUnsent(ctx, id.UUID)
+	if err != nil {
+		return nil, err
+	}
+	var out []identity.AccountID
+	for _, g := range got {
+		a := identity.AccountID{UUID: *g}
+		c, err := identity.Contact(ctx, r, a)
+		if err != nil {
+			return nil, err
+		}
+		if !c.SignedIn && c.Email != "" && !c.Disabled {
+			out = append(out, a)
+		}
+	}
+	return out, nil
 }
 
 func views(s Snapshot, m Mappings, rows []Row) ([]FolderView, []ProfileView, []PersonView) {
@@ -415,4 +562,43 @@ func fetchedOf(rows []Row) map[RowKey]*intake.Reason {
 		}
 	}
 	return out
+}
+
+// ResetLinks issues a Reset link to each person run brought in who could
+// get one and wasn't sent one, and sends them in the background,
+// recording each outcome on its row.
+func (in *Intake) ResetLinks(ctx context.Context, by identity.Admin, id RunID) (identity.ResetLinks, error) {
+	var ids []identity.AccountID
+	err := in.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[file]) error {
+		run, err := getIn(ctx, r, id)
+		if err != nil {
+			return err
+		}
+		if run.State != BroughtIn {
+			return ErrNotBrought
+		}
+		ids, err = unsentIn(ctx, r, id)
+		return err
+	})
+	if err != nil {
+		return identity.ResetLinks{}, err
+	}
+	b, err := in.cfg.Owners.Identity.IssueResetLinks(ctx, by, ids)
+	if err != nil {
+		return identity.ResetLinks{}, err
+	}
+	if !b.Mail {
+		return b, nil
+	}
+	in.cfg.Owners.Identity.SendResetLinks(b, func(ctx context.Context, l identity.IssuedLink, out mail.Outcome) {
+		err := in.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
+			return db.New(tx).SetSent(ctx, db.SetSentParams{Sent: new(string(out.Kind)), RunID: id.UUID, TargetID: &l.Account.UUID})
+		})
+		if err != nil {
+			in.cfg.Log.Warn("a Reset link's outcome isn't recorded", "error", err)
+			return
+		}
+		in.cfg.Changed.Publish(ctx, Changed{Run: id.UUID, State: BroughtIn})
+	})
+	return b, nil
 }

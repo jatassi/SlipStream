@@ -13,10 +13,12 @@ import (
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/intake"
 	"github.com/jatassi/slipstream/internal/intake/engine"
+	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/roots"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/targets"
+	"github.com/jatassi/slipstream/internal/works"
 )
 
 type Guide interface {
@@ -45,6 +47,8 @@ var (
 	runStarted       = api.NewCode(http.StatusConflict, "run_started", "The run is bringing in or brought in, so it can't change")
 	runNotReady      = api.NewCode(http.StatusConflict, "run_not_ready", "The run's preview isn't ready yet")
 	nodeNotReady     = api.NewCode(http.StatusConflict, "node_not_ready", "The Node isn't Ready")
+	runNotBrought    = api.NewCode(http.StatusConflict, "run_not_brought_in", "Reset links go out once the run is brought in")
+	addressUnset     = api.NewCode(http.StatusConflict, "address_unset", "Set SlipStream's address first, so links point somewhere people can reach")
 	mappingInvalid   = api.NewCode(http.StatusUnprocessableEntity, "mapping_invalid", "A mapping names something the run or SlipStream doesn't have")
 	emailTaken       = api.NewCarryingMembers[emailProblem](http.StatusConflict, "email_taken", "An Account already has this email")
 	emailRepeated    = api.NewCarryingMembers[emailProblem](http.StatusConflict, "email_repeated", "Two people have this email")
@@ -66,12 +70,20 @@ func answer(err error) error {
 		return runNotReady
 	case errors.Is(err, engine.ErrNodeAway):
 		return nodeNotReady
+	case errors.Is(err, engine.ErrNotBrought):
+		return runNotBrought
+	case errors.Is(err, engine.ErrReconciling):
+		return api.Reconciling
+	case errors.Is(err, jobs.ErrUpdating):
+		return api.Updating
+	case errors.Is(err, identity.ErrAddressUnset):
+		return addressUnset
 	}
 	if e, ok := errors.AsType[*engine.EmailError](err); ok {
 		p := emailProblem{Person: int64(e.Person), Username: e.Username, Email: e.Email}
 		switch e.Problem {
 		case engine.EmailTaken:
-			return emailTaken.Explained("An Account already uses "+e.Email+". Choose This is you, or enter another email.", p)
+			return emailTaken.Explained("You use "+e.Email+". Choose This is you, or enter another email.", p)
 		case engine.EmailRepeated:
 			return emailRepeated.Explained("Two people have "+e.Email+".", p)
 		case engine.EmailInvalid:
@@ -156,30 +168,63 @@ type plex struct {
 }
 
 type run struct {
-	ID         string           `json:"id" format:"uuid"`
-	Source     string           `json:"source" enum:"slipstream-v1"`
-	Node       string           `json:"node" format:"uuid"`
-	Path       string           `json:"path"`
-	State      string           `json:"state" enum:"reading,refused,fetching,ready,bringing-in,brought-in"`
-	SnapshotAt *time.Time       `json:"snapshotAt,omitempty" doc:"When the snapshot was taken; absent while reading"`
-	Refusal    *refusal         `json:"refusal,omitempty" doc:"Why the file isn't read; only while refused"`
-	Progress   *engine.Progress `json:"progress,omitempty" doc:"Records read so far; only while fetching"`
-	Counts     []count          `json:"counts" nullable:"false"`
-	Folders    []folder         `json:"folders" nullable:"false" doc:"SlipStream v1's library folders; empty until ready"`
-	Profiles   []profile        `json:"profiles" nullable:"false" doc:"SlipStream v1's quality profiles; empty until ready"`
-	People     []person         `json:"people" nullable:"false" doc:"SlipStream v1's users; empty until ready"`
-	Plex       *plex            `json:"plex,omitempty" doc:"SlipStream v1's Plex server, which Connect Plex chooses"`
+	ID            string           `json:"id" format:"uuid"`
+	Source        string           `json:"source" enum:"slipstream-v1"`
+	Node          string           `json:"node" format:"uuid"`
+	Path          string           `json:"path"`
+	State         string           `json:"state" enum:"reading,refused,fetching,ready,bringing-in,brought-in"`
+	SnapshotAt    *time.Time       `json:"snapshotAt,omitempty" doc:"When the snapshot was taken; absent while reading"`
+	Refusal       *refusal         `json:"refusal,omitempty" doc:"Why the file isn't read; only while refused"`
+	Progress      *engine.Progress `json:"progress,omitempty" doc:"Records read so far; only while fetching"`
+	Counts        []count          `json:"counts" nullable:"false"`
+	Folders       []folder         `json:"folders" nullable:"false" doc:"SlipStream v1's library folders; empty until ready"`
+	Profiles      []profile        `json:"profiles" nullable:"false" doc:"SlipStream v1's quality profiles; empty until ready"`
+	People        []person         `json:"people" nullable:"false" doc:"SlipStream v1's users; empty until ready"`
+	Plex          *plex            `json:"plex,omitempty" doc:"SlipStream v1's Plex server, which Connect Plex chooses"`
+	NotResponding string           `json:"notResponding,omitempty" doc:"The metadata source that didn't answer the last read while fetching, such as TMDB; SlipStream retries automatically"`
+	Kinds         []kindProgress   `json:"kinds" nullable:"false" doc:"Rows brought in so far per kind, once bringing in started"`
+	Roots         []rootMatching   `json:"roots" nullable:"false" doc:"How matching files goes on each library root, once brought in"`
+	Unsent        int              `json:"unsent" doc:"People brought in a Reset link reaches who weren't sent one"`
+}
+
+type kindProgress struct {
+	Kind  string `json:"kind"`
+	Done  int    `json:"done"`
+	Total int    `json:"total"`
+}
+
+type rootMatching struct {
+	Root        string `json:"root" format:"uuid"`
+	Path        string `json:"path"`
+	ContentType string `json:"contentType"`
+	Works       int    `json:"works" doc:"Works brought in to the root"`
+	Matched     int    `json:"matched" doc:"Of them, those with files"`
+	Compared    bool   `json:"compared" doc:"The root's first comparison after the run finished"`
+	Waiting     string `json:"waiting,omitempty" doc:"The Node the comparison waits for while it isn't Ready"`
 }
 
 type intakeRunOutput struct{ Body run }
 
 func idOf(u storage.UUID) string { return u.String() }
 
-func runOf(v engine.View) run {
+func runOf(v engine.View, source func(works.TypeID) string) run {
 	r := v.Run
 	out := run{
 		ID: idOf(r.ID.UUID), Source: string(r.Source), Node: idOf(r.Node.UUID), Path: r.Path, State: string(r.State),
-		Counts: []count{}, Folders: []folder{}, Profiles: []profile{}, People: []person{},
+		Counts: []count{}, Folders: []folder{}, Profiles: []profile{}, People: []person{}, Kinds: []kindProgress{}, Roots: []rootMatching{},
+		Unsent: v.Unsent,
+	}
+	if v.Waiting != "" {
+		out.NotResponding = source(v.Waiting)
+	}
+	for _, k := range v.Kinds {
+		out.Kinds = append(out.Kinds, kindProgress{Kind: string(k.Kind), Done: k.Done, Total: k.Total})
+	}
+	for _, m := range v.Roots {
+		out.Roots = append(out.Roots, rootMatching{
+			Root: idOf(m.Root.ID.UUID), Path: m.Root.Path, ContentType: string(m.Root.ContentType), Works: m.Works, Matched: m.Matched,
+			Compared: m.Compared, Waiting: m.Waiting,
+		})
 	}
 	if !r.SnapshotAt.IsZero() {
 		at := r.SnapshotAt.Time().UTC()
@@ -327,6 +372,59 @@ func afterOf(s string) engine.RowKey {
 
 type handlers struct{ g Guide }
 
+// source names t's metadata source, such as TMDB.
+func (h handlers) source(t works.TypeID) string {
+	d, _ := open(h.g).Describe(t)
+	return d.Source
+}
+
+type resetLink struct {
+	Account   string    `json:"account" format:"uuid"`
+	Name      string    `json:"name"`
+	Email     string    `json:"email" format:"email"`
+	URL       string    `json:"url" format:"uri"`
+	ExpiresAt time.Time `json:"expiresAt"`
+}
+
+type intakeResetLinksOutput struct {
+	Body struct {
+		Batch    string      `json:"batch" format:"uuid" doc:"The batch identity.reset-link-sent names as each email settles"`
+		Mail     bool        `json:"mail" doc:"Mail is set up, so the links are emailed one at a time; false: copy them only"`
+		Lifetime int64       `json:"lifetime" doc:"How long each link works, in seconds"`
+		Links    []resetLink `json:"links" nullable:"false" doc:"Shown only in this response"`
+	}
+}
+
+func (h handlers) startIntakeRun(ctx context.Context, by identity.Admin, in *intakeRunIDInput) (*intakeRunOutput, error) {
+	id, err := uuidOf(in.ID, runNotFound)
+	if err != nil {
+		return nil, err
+	}
+	v, err := open(h.g).Start(ctx, by, engine.RunID{UUID: id})
+	if err != nil {
+		return nil, answer(err)
+	}
+	return &intakeRunOutput{Body: runOf(v, h.source)}, nil
+}
+
+func (h handlers) sendIntakeResetLinks(ctx context.Context, by identity.Admin, in *intakeRunIDInput) (*intakeResetLinksOutput, error) {
+	id, err := uuidOf(in.ID, runNotFound)
+	if err != nil {
+		return nil, err
+	}
+	b, err := open(h.g).ResetLinks(ctx, by, engine.RunID{UUID: id})
+	if err != nil {
+		return nil, answer(err)
+	}
+	out := &intakeResetLinksOutput{}
+	out.Body.Batch, out.Body.Mail, out.Body.Lifetime = b.ID.String(), b.Mail, int64(b.Lifetime.Seconds())
+	out.Body.Links = make([]resetLink, len(b.Links))
+	for i, l := range b.Links {
+		out.Body.Links[i] = resetLink{Account: l.Account.String(), Name: l.Name, Email: l.Email, URL: l.URL, ExpiresAt: l.ExpiresAt}
+	}
+	return out, nil
+}
+
 func (h handlers) getIntakeFound(ctx context.Context, by identity.Admin, _ *intakeSourceInput) (*intakeFoundOutput, error) {
 	found, err := open(h.g).Found(ctx, by)
 	if err != nil {
@@ -349,7 +447,7 @@ func (h handlers) createIntakeRun(ctx context.Context, by identity.Admin, in *cr
 	if err != nil {
 		return nil, answer(err)
 	}
-	return &intakeRunOutput{Body: runOf(engine.View{Run: created})}, nil
+	return &intakeRunOutput{Body: runOf(engine.View{Run: created}, h.source)}, nil
 }
 
 func (h handlers) getCurrentIntakeRun(ctx context.Context, by identity.Admin, _ *struct{}) (*intakeRunOutput, error) {
@@ -360,7 +458,7 @@ func (h handlers) getCurrentIntakeRun(ctx context.Context, by identity.Admin, _ 
 	if !ok {
 		return nil, runNotFound
 	}
-	return &intakeRunOutput{Body: runOf(v)}, nil
+	return &intakeRunOutput{Body: runOf(v, h.source)}, nil
 }
 
 func (h handlers) listIntakeRows(ctx context.Context, by identity.Admin, in *intakeRowsInput) (*intakeRowsOutput, error) {
@@ -405,7 +503,7 @@ func (h handlers) patchIntakeRun(ctx context.Context, by identity.Admin, in *pat
 	if err != nil {
 		return nil, answer(err)
 	}
-	return &intakeRunOutput{Body: runOf(v)}, nil
+	return &intakeRunOutput{Body: runOf(v, h.source)}, nil
 }
 
 func (h handlers) discardIntakeRun(ctx context.Context, by identity.Admin, in *intakeRunIDInput) (*struct{}, error) {
@@ -464,6 +562,24 @@ func Routes(r *api.Router, g Guide) {
 		Status:  http.StatusOK,
 		Errors:  []*api.Code{runNotFound, runStarted, runNotReady, mappingInvalid, emailTaken.Code, emailRepeated.Code, emailInvalid.Code},
 	}, h.patchIntakeRun)
+
+	api.Register(o, api.Admin, api.Op{
+		ID:      "startIntakeRun",
+		Method:  http.MethodPost,
+		Path:    "/intake/runs/{id}/start",
+		Summary: "Start bringing in a ready run; a run already bringing in changes nothing",
+		Status:  http.StatusOK,
+		Errors:  []*api.Code{runNotFound, runNotReady, api.Reconciling, api.Updating, emailTaken.Code, emailRepeated.Code, emailInvalid.Code},
+	}, h.startIntakeRun)
+
+	api.Register(o, api.Admin, api.Op{
+		ID:      "sendIntakeResetLinks",
+		Method:  http.MethodPost,
+		Path:    "/intake/runs/{id}/reset-links",
+		Summary: "Issue a Reset link to each person the run brought in who wasn't sent one, and email them in the background",
+		Status:  http.StatusOK,
+		Errors:  []*api.Code{runNotFound, runNotBrought, addressUnset},
+	}, h.sendIntakeResetLinks)
 
 	api.Register(o, api.Admin, api.Op{
 		ID:      "discardIntakeRun",

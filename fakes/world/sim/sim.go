@@ -59,8 +59,10 @@ type options struct {
 	probe    bool
 	walk     bool
 	metadata bool
-	listed   func(*site.Release)
-	edits    []func(name string, e *node.Env)
+	// firstSetup leaves the Controller's first setup open.
+	firstSetup bool
+	listed     func(*site.Release)
+	edits      []func(name string, e *node.Env)
 	// keepsLink reports whether the Node named name starts on the link
 	// listener of its last start, as an installed Node's config fixes it.
 	keepsLink []func(name string) bool
@@ -73,6 +75,10 @@ func Build(version string) Option { return func(o *options) { o.version = versio
 // WithProbe serves and holds roletest's Probe on every Node, assigned to
 // every Node beyond its Roles.
 func WithProbe() Option { return func(o *options) { o.probe = true } }
+
+// FirstSetupOpen leaves the Controller's first setup open once it is
+// claimed, as the Admin who claimed it sees it.
+func FirstSetupOpen() Option { return func(o *options) { o.firstSetup = true } }
 
 // WithNames resolves each name to its address for every Node's dials, as
 // DNS would.
@@ -215,8 +221,12 @@ func Launch(t *testing.T, s scenario.Scenario, opts ...Option) *World {
 				n.spec.Name, ready[i].Version, w.nodes[0].spec.Name, ready[0].Version)
 		}
 	}
+	steps := setup.Steps
+	if w.opts.firstSetup {
+		steps = setup.StepsOpen
+	}
 	var err error
-	if w.claims, err = setup.Steps(t.Context(), w.client, s, ready); err != nil {
+	if w.claims, err = steps(t.Context(), w.client, s, ready); err != nil {
 		t.Fatal(err)
 	}
 	if w.walk != nil {

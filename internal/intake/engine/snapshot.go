@@ -58,6 +58,9 @@ type Limit struct {
 	Person intake.PersonID
 	Type   works.TypeID
 	Quota  *int64
+	// Profile is the v1 quality profile the Member's Requests of the type
+	// wanted, nil for the type's default.
+	Profile *intake.ProfileID
 }
 
 type Request struct {

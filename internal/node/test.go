@@ -89,6 +89,9 @@ type Test struct {
 	// BroughtIn stands in for the Intake's read of which Requests it
 	// brought in.
 	BroughtIn requests.BroughtInFunc
+	// BeforeIntakeBatch sees each batch of an Intake run's kind before its
+	// Write. An error stops the run there, as a crash would.
+	BeforeIntakeBatch func(ctx context.Context, kind string) error
 	// OpenIn stands in for the Media Servers' Open in on the Controller,
 	// in the Work a Member reads and the email Ready to watch sends.
 	OpenIn func(ctx context.Context, who identity.AccountID, w works.WorkID) ([]mediaservers.OpenIn, error)

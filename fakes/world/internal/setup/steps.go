@@ -39,6 +39,16 @@ type Claims struct {
 // Holdings can be adopted after that, which sends it one more intent, so
 // 9c then waits on the Admin's event stream until that one is applied.
 func Steps(ctx context.Context, c *http.Client, s scenario.Scenario, ready []node.Ready) (Claims, error) {
+	return steps(ctx, c, s, ready, true)
+}
+
+// StepsOpen is Steps leaving the Controller's first setup open, as an
+// Admin who claimed it and hasn't finished it would.
+func StepsOpen(ctx context.Context, c *http.Client, s scenario.Scenario, ready []node.Ready) (Claims, error) {
+	return steps(ctx, c, s, ready, false)
+}
+
+func steps(ctx context.Context, c *http.Client, s scenario.Scenario, ready []node.Ready, finish bool) (Claims, error) {
 	claims := Claims{Members: make([]Member, len(s.Nodes))}
 	var (
 		controller string
@@ -49,7 +59,7 @@ func Steps(ctx context.Context, c *http.Client, s scenario.Scenario, ready []nod
 		switch n.Setup {
 		case scenario.SetupController:
 			controller = url(ready[i])
-			claims.APIKey, claims.Members[i].ID, err = claimController(ctx, c, s, ready[i])
+			claims.APIKey, claims.Members[i].ID, err = claimController(ctx, c, s, ready[i], finish)
 		case scenario.SetupJoin:
 			claims.Members[i].ID, err = join(ctx, c, controller, claims.APIKey, ready[i])
 		case scenario.SetupNone:
@@ -129,7 +139,7 @@ func TCPOnly(ctx context.Context, c *http.Client, s scenario.Scenario, ready []n
 	return nil
 }
 
-func claimController(ctx context.Context, c *http.Client, s scenario.Scenario, ready node.Ready) (apiKey, id string, err error) {
+func claimController(ctx context.Context, c *http.Client, s scenario.Scenario, ready node.Ready, finish bool) (apiKey, id string, err error) {
 	base := url(ready)
 	admin := s.Admin
 	session, err := nodeapi.ClaimController(ctx, c, base, ready.SetupCode, nodeapi.Admin{Email: admin.Email, DisplayName: admin.DisplayName, PIN: admin.PIN})
@@ -139,8 +149,10 @@ func claimController(ctx context.Context, c *http.Client, s scenario.Scenario, r
 	if apiKey, err = nodeapi.RegenerateAPIKey(ctx, c, base, session); err != nil {
 		return "", "", err
 	}
-	if err := nodeapi.FinishFirstRun(ctx, c, base, apiKey); err != nil {
-		return "", "", err
+	if finish {
+		if err := nodeapi.FinishFirstRun(ctx, c, base, apiKey); err != nil {
+			return "", "", err
+		}
 	}
 	rows, err := nodeapi.ListNodes(ctx, c, base, apiKey)
 	if err != nil {

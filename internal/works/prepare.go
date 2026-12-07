@@ -53,11 +53,26 @@ func (w *Works) Prepare(ctx context.Context, t TypeID, key Key, purpose Purpose)
 	case !errors.Is(err, storage.ErrNoRows):
 		return Prepared{}, err
 	}
+	return w.record(ctx, t, reg, key, purpose)
+}
+
+// Record is t's record under key read from the source for purpose, even
+// when the library holds the Work, for a caller that reads its tree and
+// detail.
+func (w *Works) Record(ctx context.Context, t TypeID, key Key, purpose Purpose) (Prepared, error) {
+	reg, err := w.open(ctx, t)
+	if err != nil {
+		return Prepared{}, err
+	}
+	return w.record(ctx, t, reg, key, purpose)
+}
+
+func (w *Works) record(ctx context.Context, t TypeID, reg registered, key Key, purpose Purpose) (Prepared, error) {
 	rec, err := w.fetch(ctx, t, reg, key, Fetching{Purpose: purpose})
 	if err != nil {
 		return Prepared{}, err
 	}
-	p.rec, p.label = &rec, rec.Label
+	p := Prepared{t: t, key: key, reg: reg, rec: &rec, label: rec.Label}
 	for _, a := range rec.Artwork {
 		if a.Level == "" && a.Item == "" && a.Kind == reg.desc.Art.Poster {
 			p.poster = a.Ref

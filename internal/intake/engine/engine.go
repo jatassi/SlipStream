@@ -14,18 +14,20 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/jatassi/slipstream/internal/intake"
 	"log/slog"
 	"slices"
 	"sync"
 	"time"
 
 	"github.com/jatassi/slipstream/internal/identity"
+	"github.com/jatassi/slipstream/internal/intake"
 	"github.com/jatassi/slipstream/internal/intake/engine/internal/db"
+	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/pb/slipstream/intake/v1/intakev1connect"
 	"github.com/jatassi/slipstream/internal/role"
+	"github.com/jatassi/slipstream/internal/setting"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/storing"
 	"github.com/jatassi/slipstream/internal/works"
@@ -128,7 +130,11 @@ type Publisher interface {
 // Works.
 type Catalog interface {
 	Prepare(ctx context.Context, t works.TypeID, key works.Key, purpose works.Purpose) (works.Prepared, error)
+	// Record reads the record even when the library holds the Work.
+	Record(ctx context.Context, t works.TypeID, key works.Key, purpose works.Purpose) (works.Prepared, error)
 	Describe(t works.TypeID) (works.Description, bool)
+	AddedMany(ctx context.Context, ps []works.Prepared)
+	SetAddDefaultsIn(ctx context.Context, tx *storage.Tx[file], t works.TypeID, p setting.Patch) error
 }
 
 // Roster is the Nodes a file may be found on.
@@ -149,6 +155,9 @@ type Config struct {
 	Folders storing.Folders
 	Remote  storing.Remote
 	Roster  Roster
+	Owners  Owners
+	// Gate is read in the Write that starts bringing in.
+	Gate    jobs.Gate
 	Changed Publisher
 	// Parallel is how many records are read at once.
 	Parallel int
@@ -156,6 +165,9 @@ type Config struct {
 	// answer.
 	Retry time.Duration
 	Log   *slog.Logger
+	// BeforeBatch, when set, sees each batch of kind before its Write. An
+	// error stops the run there, as a crash would.
+	BeforeBatch func(ctx context.Context, kind string) error
 }
 
 type Intake struct {
@@ -164,10 +176,13 @@ type Intake struct {
 
 	mu       sync.Mutex
 	progress map[RunID]Progress
+	// waiting is the Content Type of each fetching run whose source
+	// didn't answer its last read.
+	waiting map[RunID]works.TypeID
 }
 
 func New(cfg Config) *Intake {
-	return &Intake{cfg: cfg, wake: make(chan struct{}, 1), progress: map[RunID]Progress{}}
+	return &Intake{cfg: cfg, wake: make(chan struct{}, 1), progress: map[RunID]Progress{}, waiting: map[RunID]works.TypeID{}}
 }
 
 // Describe is t's Description, false for a type the binary doesn't

@@ -25,7 +25,11 @@ export type BrowserProps = {
   /** "" opens on Places. */
   readonly startPath: string;
   readonly check: FolderCheck;
-  /** Limits the places to what the purpose may browse, such as an import's roots and download folders. */
+  /**
+   * Limits the places to what the purpose may browse, such as an import's
+   * roots and download folders. A database is a file: choosing one picks it,
+   * and no folder is judged or used.
+   */
   readonly purpose?: BrowseFoldersPurpose | undefined;
   readonly onPick: (path: string) => void;
   readonly close: () => void;
@@ -250,7 +254,11 @@ export function useBrowser(props: BrowserProps): Browser {
   const { dispatch, focusField, ...navigation } = useNavigation(props);
   const { state, listing } = navigation;
   const { current } = listing;
-  const judging = useVerdict(check, nodeId, current?.path ?? "");
+  const judging = useVerdict(
+    check,
+    nodeId,
+    props.purpose === "database" ? "" : (current?.path ?? ""),
+  );
   const folder = useNewFolder({
     nodeId,
     nodeName,
@@ -261,6 +269,15 @@ export function useBrowser(props: BrowserProps): Browser {
   });
   const browser: Omit<Browser, "onKeyDown"> = {
     ...navigation,
+    choose: (index) => {
+      const row = navigation.rows[index];
+      if (row?.kind === "file") {
+        onPick(row.file.path);
+        close();
+      } else {
+        navigation.choose(index);
+      }
+    },
     ...edits(dispatch, focusField, field, current?.path),
     judging,
     making: folder.busy,

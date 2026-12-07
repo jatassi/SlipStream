@@ -31,6 +31,7 @@ import (
 	"github.com/jatassi/slipstream/internal/intake/engine"
 	"github.com/jatassi/slipstream/internal/intake/noding"
 	"github.com/jatassi/slipstream/internal/intakeapi"
+	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/mail"
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/pb/slipstream/intake/v1/intakev1connect"
@@ -102,6 +103,7 @@ func (l located) Locate(_ context.Context, req *storagev1.LocateRequest) (*stora
 type server struct {
 	*ownertest.Owner
 	lib     *storage.DB[storage.Library]
+	in      *engine.Intake
 	works   *works.Works
 	fx      *contenttypetest.Fixture
 	changed changes
@@ -190,6 +192,7 @@ func serve(t *testing.T) *server {
 		Retry:    time.Hour,
 		Log:      slog.New(slog.DiscardHandler),
 	})
+	s.in = in
 	ctx, stop := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() { done <- in.Run(ctx) }()
@@ -268,7 +271,7 @@ func TestAV1DatabaseIsPreviewedRowByRow(t *testing.T) {
 		`"folders":[{"id":1,"path":` + quoted(s.movies) + `,"contentType":"fixture","works":2,"root":"id3","found":1},` +
 		`{"id":2,"path":` + quoted(s.shows) + `,"contentType":"other","works":1,"root":null,"found":0}],` +
 		`"profiles":[{"id":1,"name":"HD","contentType":"fixture","works":1,"profile":"id4"},{"id":2,"name":"Any","contentType":"fixture","works":1,"profile":"id4"},` +
-		`{"id":3,"name":"HD","contentType":"other","works":1,"profile":"id5"}],` + people + `,"plex":{"id":"plex-server-1","name":"Plex"}}` + "\n"
+		`{"id":3,"name":"HD","contentType":"other","works":1,"profile":"id5"}],` + people + `,"plex":{"id":"plex-server-1","name":"Plex"},"kinds":[],"roots":[],"unsent":0}` + "\n"
 	if got := s.current(t); got != want {
 		t.Fatalf("getCurrentIntakeRun =\n%s\nwant\n%s", got, want)
 	}
@@ -314,7 +317,7 @@ func TestAPatchRemapsTheRunAndReplans(t *testing.T) {
 		want       string
 	}{
 		{"an email an Account has", `{"people":[{"id":3,"email":"ada@example.test"}]}`, http.StatusConflict,
-			problem(409, "email_taken", "An Account already has this email", "An Account already uses ada@example.test. Choose This is you, or enter another email.", "3", "theo", "ada@example.test")},
+			problem(409, "email_taken", "An Account already has this email", "You use ada@example.test. Choose This is you, or enter another email.", "3", "theo", "ada@example.test")},
 		{"one email for two people", `{"people":[{"id":3,"email":"maya@example.com"}]}`, http.StatusConflict,
 			problem(409, "email_repeated", "Two people have this email", "Two people have maya@example.com.", "3", "theo", "maya@example.com")},
 		{"no email", `{"people":[{"id":4,"email":"june"}]}`, http.StatusUnprocessableEntity,
@@ -390,6 +393,27 @@ func TestADiscardedRunAndItsSnapshotAreGone(t *testing.T) {
 	}
 }
 
+func TestTheV1StepShowsOverAnEmptyLibraryAndASkipDiscardsItsRun(t *testing.T) {
+	s := serve(t)
+	all := make([]firstrun.Step, 0, len(firstrun.IDs()))
+	for _, id := range firstrun.IDs()[:len(firstrun.IDs())-1] {
+		all = append(all, firstrun.Step{ID: id})
+	}
+	hub := live.NewHub([]live.Event{firstrun.ChangedEvent})
+	t.Cleanup(hub.Close)
+	fr := firstrun.New(firstrun.Config{Library: s.lib, Steps: append(all, s.in.Step()), Hub: hub, Changed: discard[firstrun.Changed]{}, Log: slog.New(slog.DiscardHandler)})
+	view, err := fr.View(t.Context())
+	if last := view.Steps[len(view.Steps)-1]; err != nil || last != (firstrun.StepView{ID: firstrun.SlipStreamV1ID, State: firstrun.StateTodo}) {
+		t.Fatalf("the last step = %+v, %v; want slipstream-v1 todo", last, err)
+	}
+	s.start(t, s.v1)
+	if _, err := fr.Set(t.Context(), firstrun.SlipStreamV1ID, firstrun.OutcomeSkipped); err != nil {
+		t.Fatal(err)
+	}
+	s.Expect(t, http.MethodGet, "/api/v1/intake/runs/current", "", http.StatusNotFound,
+		`{"status":404,"code":"intake_run_not_found","title":"No Intake run has that id"}`)
+}
+
 func TestAFileThatIsntV1IsRefusedWithWhatToDo(t *testing.T) {
 	s := serve(t)
 	other := filepath.Join(s.home, "notes.db")
@@ -419,7 +443,7 @@ func TestAFileThatIsntV1IsRefusedWithWhatToDo(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			s.start(t, tt.path)
 			want := `{"id":"id1","source":"slipstream-v1","node":"id2","path":` + quoted(tt.path) + `,"state":"refused",` +
-				`"refusal":{"code":"` + tt.code + `","text":"` + tt.text + `"},"counts":[],"folders":[],"profiles":[],"people":[]}` + "\n"
+				`"refusal":{"code":"` + tt.code + `","text":"` + tt.text + `"},"counts":[],"folders":[],"profiles":[],"people":[],"kinds":[],"roots":[],"unsent":0}` + "\n"
 			if got := s.current(t); got != want {
 				t.Fatalf("getCurrentIntakeRun =\n%s\nwant\n%s", got, want)
 			}

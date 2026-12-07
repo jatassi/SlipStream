@@ -8,21 +8,26 @@ import { toast } from "../ui/toast";
 import { PlaceActions, PlaceForm, useSaving } from "./place-form";
 import { placeRefusal } from "./refused";
 import { DefaultChoice, TypeSelect } from "./type-fields";
-import { usePlace } from "./use-place";
+import { type Place, usePlace } from "./use-place";
+
+const nowhere: Place = { nodeId: "", path: "" };
 
 export function AddRootForm({
   contentType,
+  place = nowhere,
   onSaved,
   onCancel,
 }: {
   contentType: string;
+  /** Where the form starts, such as a folder another program kept. */
+  place?: Place;
   onSaved: (root: RootsRoot) => void;
   onCancel: () => void;
 }) {
   const { contentTypes } = useListContentTypesSuspense().data;
   const [type, setType] = useState(contentType);
   const [makeDefault, setMakeDefault] = useState(false);
-  const editing = usePlace({ nodeId: "", path: "" });
+  const editing = usePlace(place);
   const adding = useSaving(
     async () => {
       const made = await createRoot({ contentType: type, ...editing.place, makeDefault });

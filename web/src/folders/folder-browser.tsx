@@ -34,7 +34,7 @@ const rowHeights = { desktop: { one: 44, two: 60 }, phone: { one: 54, two: 64 } 
 export function FolderBrowser({ open, onOpenChange, ...props }: FolderBrowserProps) {
   const shell = useShell();
   const field = useRef<HTMLInputElement>(null);
-  const title = `Choose a folder on ${props.nodeName}`;
+  const title = `Choose a ${props.purpose === "database" ? "file" : "folder"} on ${props.nodeName}`;
   const body = (
     <Body
       {...props}

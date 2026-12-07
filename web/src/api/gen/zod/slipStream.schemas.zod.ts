@@ -4730,6 +4730,7 @@ export const FirstrunStepID = zod.enum([
   "trash",
   "targets",
   "remote-access",
+  "slipstream-v1",
 ]);
 
 export type FirstrunStepID = zod.input<typeof FirstrunStepID>;
@@ -10168,6 +10169,15 @@ export const IntakeFoundOutputBody = zod.object({
 export type IntakeFoundOutputBody = zod.input<typeof IntakeFoundOutputBody>;
 export type IntakeFoundOutputBodyOutput = zod.output<typeof IntakeFoundOutputBody>;
 
+export const IntakeKindProgress = zod.object({
+  done: zod.int(),
+  kind: zod.string(),
+  total: zod.int(),
+});
+
+export type IntakeKindProgress = zod.input<typeof IntakeKindProgress>;
+export type IntakeKindProgressOutput = zod.output<typeof IntakeKindProgress>;
+
 export const intakeLeaveChoiceKindMax = 64;
 
 export const intakeLeaveChoiceSourceIdMax = 512;
@@ -10257,6 +10267,45 @@ export const IntakeRefusal = zod.object({
 export type IntakeRefusal = zod.input<typeof IntakeRefusal>;
 export type IntakeRefusalOutput = zod.output<typeof IntakeRefusal>;
 
+export const IntakeResetLink = zod.object({
+  account: zod.uuid(),
+  email: zod.email(),
+  expiresAt: zod.iso.datetime({ offset: true }),
+  name: zod.string(),
+  url: zod.url(),
+});
+
+export type IntakeResetLink = zod.input<typeof IntakeResetLink>;
+export type IntakeResetLinkOutput = zod.output<typeof IntakeResetLink>;
+
+export const IntakeResetLinksOutputBody = zod.object({
+  batch: zod.uuid().describe("The batch identity.reset-link-sent names as each email settles"),
+  lifetime: zod.int().describe("How long each link works, in seconds"),
+  links: zod.array(IntakeResetLink).describe("Shown only in this response"),
+  mail: zod
+    .boolean()
+    .describe("Mail is set up, so the links are emailed one at a time; false: copy them only"),
+});
+
+export type IntakeResetLinksOutputBody = zod.input<typeof IntakeResetLinksOutputBody>;
+export type IntakeResetLinksOutputBodyOutput = zod.output<typeof IntakeResetLinksOutputBody>;
+
+export const IntakeRootMatching = zod.object({
+  compared: zod.boolean().describe("The root's first comparison after the run finished"),
+  contentType: zod.string(),
+  matched: zod.int().describe("Of them, those with files"),
+  path: zod.string(),
+  root: zod.uuid(),
+  waiting: zod
+    .string()
+    .exactOptional()
+    .describe("The Node the comparison waits for while it isn't Ready"),
+  works: zod.int().describe("Works brought in to the root"),
+});
+
+export type IntakeRootMatching = zod.input<typeof IntakeRootMatching>;
+export type IntakeRootMatchingOutput = zod.output<typeof IntakeRootMatching>;
+
 export const IntakeRow = zod.object({
   folder: zod
     .string()
@@ -10286,7 +10335,16 @@ export const IntakeRun = zod.object({
   counts: zod.array(IntakeCount),
   folders: zod.array(IntakeFolder).describe("SlipStream v1's library folders; empty until ready"),
   id: zod.uuid(),
+  kinds: zod
+    .array(IntakeKindProgress)
+    .describe("Rows brought in so far per kind, once bringing in started"),
   node: zod.uuid(),
+  notResponding: zod
+    .string()
+    .exactOptional()
+    .describe(
+      "The metadata source that didn't answer the last read while fetching, such as TMDB; SlipStream retries automatically",
+    ),
   path: zod.string(),
   people: zod.array(IntakePerson).describe("SlipStream v1's users; empty until ready"),
   plex: IntakePlex.exactOptional().describe(
@@ -10297,12 +10355,16 @@ export const IntakeRun = zod.object({
     .describe("SlipStream v1's quality profiles; empty until ready"),
   progress: EngineProgress.exactOptional().describe("Records read so far; only while fetching"),
   refusal: IntakeRefusal.exactOptional().describe("Why the file isn't read; only while refused"),
+  roots: zod
+    .array(IntakeRootMatching)
+    .describe("How matching files goes on each library root, once brought in"),
   snapshotAt: zod.iso
     .datetime({ offset: true })
     .exactOptional()
     .describe("When the snapshot was taken; absent while reading"),
   source: zod.enum(["slipstream-v1"]),
   state: zod.enum(["reading", "refused", "fetching", "ready", "bringing-in", "brought-in"]),
+  unsent: zod.int().describe("People brought in a Reset link reaches who weren't sent one"),
 });
 
 export type IntakeRun = zod.input<typeof IntakeRun>;
@@ -20060,7 +20122,16 @@ export type UpdatesFailedRow = zod.input<typeof UpdatesFailedRow>;
 export type UpdatesFailedRowOutput = zod.output<typeof UpdatesFailedRow>;
 
 export const UpdatesJob = zod.object({
-  kind: zod.enum(["search", "import", "move", "transfer", "conversion", "subtitle-search", "task"]),
+  kind: zod.enum([
+    "search",
+    "import",
+    "move",
+    "transfer",
+    "conversion",
+    "subtitle-search",
+    "task",
+    "intake",
+  ]),
   label: zod.string().describe("Such as The Office S02E03"),
   node: zod.string().describe("The Node it runs on"),
 });
