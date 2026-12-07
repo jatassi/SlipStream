@@ -221,14 +221,20 @@ type Imported struct {
 }
 
 // Import saves c in tx with no Test: on, at settings version 1 and with
-// no poll, so its first poll shows whether it works. It fails with
-// ErrNameTaken or *AddressTakenError.
+// no poll, so its first poll shows whether it works. A name another client
+// has gets " (2)". It fails with ErrNameTaken when that name is taken too,
+// or with *AddressTakenError. Its caller calls Saved once tx commits.
 func Import(ctx context.Context, tx *storage.Tx[file], sealer *secret.Sealer, c Imported, now storage.Time) (ClientID, error) {
 	e := External{
 		ID: ClientID{UUID: storage.NewUUID()}, Node: c.Node, Kind: c.Kind, Name: c.Name, Address: c.Address,
 		Username: c.Username, Label: c.Label, On: true, importDelay: new(int64(c.ImportDelay / time.Second)),
 	}
-	if err := free(ctx, tx, e); err != nil {
+	err := free(ctx, tx, e)
+	if errors.Is(err, ErrNameTaken) {
+		e.Name += " (2)"
+		err = free(ctx, tx, e)
+	}
+	if err != nil {
 		return ClientID{}, err
 	}
 	p, err := rowOf(sealer, e, c.Secrets)
@@ -241,6 +247,16 @@ func Import(ctx context.Context, tx *storage.Tx[file], sealer *secret.Sealer, c 
 		DaemonHost: p.DaemonHost, DaemonPort: p.DaemonPort, CheckEverySeconds: p.CheckEverySeconds,
 		ImportDelaySeconds: p.ImportDelaySeconds, IsOn: p.IsOn, CreatedAt: now,
 	})
+}
+
+// AddressHeldIn is whether any client SlipStream has, on any Node, uses
+// address a, read in r.
+func AddressHeldIn(ctx context.Context, r storage.Reader[file], a clients.Address) (bool, error) {
+	_, err := db.New(r).AddressHolder(ctx, db.AddressHolderParams{AddressKey: a.Key()})
+	if errors.Is(err, storage.ErrNoRows) {
+		return false, nil
+	}
+	return err == nil, err
 }
 
 // free is nil unless another client than e has e's name or address.

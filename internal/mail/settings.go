@@ -91,52 +91,74 @@ func ReadSettings(ctx context.Context, r storage.Reader[storage.Library]) (Setti
 func (m *Mail) Update(ctx context.Context, p Patch) (Settings, error) {
 	var out Settings
 	err := m.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
-		q := db.New(tx)
-		row, err := q.GetSettings(ctx)
+		row, err := db.New(tx).GetSettings(ctx)
 		if err != nil {
 			return err
 		}
-		set := func(dst *string, v *string) {
-			if v != nil {
-				*dst = *v
-			}
-		}
-		set(&row.Host, p.Host)
-		set(&row.Username, p.Username)
-		set(&row.FromAddress, p.FromAddress)
-		set(&row.FromName, p.FromName)
-		if p.Port != nil {
-			row.Port = int64(*p.Port)
-		}
-		if p.Security != nil {
-			row.Security = string(*p.Security)
-		}
-		if p.Password != nil {
-			row.PasswordSealed = secret.Sealed{}
-			if *p.Password != "" {
-				row.PasswordSealed = m.cfg.Sealer.Seal([]byte(*p.Password), passwordColumn.Single())
-			}
-		}
-		row.SavedAt = storage.Now()
-		out = settingsOf(row)
-		return q.SaveSettings(ctx, db.SaveSettingsParams{
-			Host:           row.Host,
-			Port:           row.Port,
-			Security:       row.Security,
-			Username:       row.Username,
-			PasswordSealed: row.PasswordSealed,
-			FromAddress:    row.FromAddress,
-			FromName:       row.FromName,
-			SavedAt:        row.SavedAt,
-		})
+		out, err = m.store(ctx, tx, row, p)
+		return err
 	})
 	if err != nil {
 		return Settings{}, err
 	}
+	m.Saved(ctx)
+	return out, nil
+}
+
+// SetUpIn stores p as Update does, inside the caller's Write, only while
+// no host is set, and says whether it stored. Its caller calls Saved once
+// tx commits.
+func (m *Mail) SetUpIn(ctx context.Context, tx *storage.Tx[storage.Library], p Patch) (bool, error) {
+	row, err := db.New(tx).GetSettings(ctx)
+	if err != nil || row.Host != "" {
+		return false, err
+	}
+	_, err = m.store(ctx, tx, row, p)
+	return err == nil, err
+}
+
+// Saved resumes what waits on mail, once a Write that stored the setting
+// commits.
+func (m *Mail) Saved(ctx context.Context) {
 	if m.cfg.Saved != nil {
 		m.cfg.Saved(ctx)
 	}
-	return out, nil
+}
+
+// store writes p over row, the stored setting, in tx.
+func (m *Mail) store(ctx context.Context, tx *storage.Tx[storage.Library], row db.MailSetting, p Patch) (Settings, error) {
+	set := func(dst *string, v *string) {
+		if v != nil {
+			*dst = *v
+		}
+	}
+	set(&row.Host, p.Host)
+	set(&row.Username, p.Username)
+	set(&row.FromAddress, p.FromAddress)
+	set(&row.FromName, p.FromName)
+	if p.Port != nil {
+		row.Port = int64(*p.Port)
+	}
+	if p.Security != nil {
+		row.Security = string(*p.Security)
+	}
+	if p.Password != nil {
+		row.PasswordSealed = secret.Sealed{}
+		if *p.Password != "" {
+			row.PasswordSealed = m.cfg.Sealer.Seal([]byte(*p.Password), passwordColumn.Single())
+		}
+	}
+	row.SavedAt = storage.Now()
+	return settingsOf(row), db.New(tx).SaveSettings(ctx, db.SaveSettingsParams{
+		Host:           row.Host,
+		Port:           row.Port,
+		Security:       row.Security,
+		Username:       row.Username,
+		PasswordSealed: row.PasswordSealed,
+		FromAddress:    row.FromAddress,
+		FromName:       row.FromName,
+		SavedAt:        row.SavedAt,
+	})
 }
 
 func (m *Mail) Send(ctx context.Context, msg Message) (Outcome, error) {

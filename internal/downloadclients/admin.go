@@ -331,7 +331,7 @@ func (c *Clients) CreateClient(ctx context.Context, d Draft) (ExternalCard, erro
 	if err != nil {
 		return ExternalCard{}, err
 	}
-	c.saveDone(e.ID, e.Node)
+	c.Saved([]ClientID{e.ID}, e.Node)
 	return c.ClientCard(ctx, e.ID)
 }
 
@@ -385,7 +385,7 @@ func (c *Clients) EditClient(ctx context.Context, id ClientID, ed Edit) (Externa
 	if err != nil {
 		return ExternalCard{}, err
 	}
-	c.saveDone(id, was.Node, now.Node)
+	c.Saved([]ClientID{id}, was.Node, now.Node)
 	return c.ClientCard(ctx, id)
 }
 
@@ -538,7 +538,7 @@ func (c *Clients) DeleteClient(ctx context.Context, id ClientID, stopTracking bo
 	if err != nil {
 		return err
 	}
-	c.saveDone(id, node)
+	c.Saved([]ClientID{id}, node)
 	c.committed(nil, parted)
 	return nil
 }
@@ -564,10 +564,13 @@ func (c *Clients) notImporting(ctx context.Context, r storage.Reader[file], e Ex
 	return nil
 }
 
-func (c *Clients) saveDone(id ClientID, nodes ...role.NodeID) {
+// Saved tells nodes, the Admins and the Grabs that clients ids changed,
+// once the Write that changed them commits, as after Import and
+// SetGrabsToIn.
+func (c *Clients) Saved(ids []ClientID, nodes ...role.NodeID) {
 	nodes = slices.Compact(nodes)
 	c.cfg.Touch(nodes...)
-	c.clientsChanged([]ClientID{id}, nodes...)
+	c.clientsChanged(ids, nodes...)
 	c.cfg.Rerouted()
 }
 
