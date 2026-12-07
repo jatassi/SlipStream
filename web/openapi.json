@@ -7881,7 +7881,8 @@
           "downloads",
           "trash",
           "targets",
-          "remote-access"
+          "remote-access",
+          "slipstream-v1"
         ],
         "type": "string"
       },
@@ -41367,7 +41368,8 @@
               "transfer",
               "conversion",
               "subtitle-search",
-              "task"
+              "task",
+              "intake"
             ],
             "type": "string"
           },

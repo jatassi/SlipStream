@@ -4730,6 +4730,7 @@ export const FirstrunStepID = zod.enum([
   "trash",
   "targets",
   "remote-access",
+  "slipstream-v1",
 ]);
 
 export type FirstrunStepID = zod.input<typeof FirstrunStepID>;
@@ -20060,7 +20061,16 @@ export type UpdatesFailedRow = zod.input<typeof UpdatesFailedRow>;
 export type UpdatesFailedRowOutput = zod.output<typeof UpdatesFailedRow>;
 
 export const UpdatesJob = zod.object({
-  kind: zod.enum(["search", "import", "move", "transfer", "conversion", "subtitle-search", "task"]),
+  kind: zod.enum([
+    "search",
+    "import",
+    "move",
+    "transfer",
+    "conversion",
+    "subtitle-search",
+    "task",
+    "intake",
+  ]),
   label: zod.string().describe("Such as The Office S02E03"),
   node: zod.string().describe("The Node it runs on"),
 });

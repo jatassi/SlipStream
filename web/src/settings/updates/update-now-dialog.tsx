@@ -22,6 +22,7 @@ const kindWords: Record<UpdatesJobKind, string> = {
   conversion: "Conversion",
   "subtitle-search": "Subtitle search",
   task: "Task",
+  intake: "Bring in",
 };
 
 const streams = { one: "stream is", many: "streams are" };

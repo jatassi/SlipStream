@@ -22,12 +22,13 @@ export function ProgressBar({
   reading,
 }: {
   label: string;
-  value: number;
+  /** null while the amount isn't known yet, which only a live bar shows. */
+  value: number | null;
   motion: Motion;
   /** Words on the right above the bar, such as the percent and the time left. */
   reading?: string;
 }) {
-  if (motion === "live") {
+  if (motion === "live" || value === null) {
     return (
       <span className="block w-full">
         <Progress value={value} aria-label={label} {...(reading !== undefined && { reading })} />

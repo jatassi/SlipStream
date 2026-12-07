@@ -31,6 +31,7 @@ import (
 	"github.com/jatassi/slipstream/internal/intake/engine"
 	"github.com/jatassi/slipstream/internal/intake/noding"
 	"github.com/jatassi/slipstream/internal/intakeapi"
+	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/mail"
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/pb/slipstream/intake/v1/intakev1connect"
@@ -102,6 +103,7 @@ func (l located) Locate(_ context.Context, req *storagev1.LocateRequest) (*stora
 type server struct {
 	*ownertest.Owner
 	lib     *storage.DB[storage.Library]
+	in      *engine.Intake
 	works   *works.Works
 	fx      *contenttypetest.Fixture
 	changed changes
@@ -190,6 +192,7 @@ func serve(t *testing.T) *server {
 		Retry:    time.Hour,
 		Log:      slog.New(slog.DiscardHandler),
 	})
+	s.in = in
 	ctx, stop := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() { done <- in.Run(ctx) }()
@@ -388,6 +391,27 @@ func TestADiscardedRunAndItsSnapshotAreGone(t *testing.T) {
 	if err != nil || len(entries) != 1 {
 		t.Fatalf("the intake folder holds %v (%v), want only the new run's snapshot", entries, err)
 	}
+}
+
+func TestTheV1StepShowsOverAnEmptyLibraryAndASkipDiscardsItsRun(t *testing.T) {
+	s := serve(t)
+	all := make([]firstrun.Step, 0, len(firstrun.IDs()))
+	for _, id := range firstrun.IDs()[:len(firstrun.IDs())-1] {
+		all = append(all, firstrun.Step{ID: id})
+	}
+	hub := live.NewHub([]live.Event{firstrun.ChangedEvent})
+	t.Cleanup(hub.Close)
+	fr := firstrun.New(firstrun.Config{Library: s.lib, Steps: append(all, s.in.Step()), Hub: hub, Changed: discard[firstrun.Changed]{}, Log: slog.New(slog.DiscardHandler)})
+	view, err := fr.View(t.Context())
+	if last := view.Steps[len(view.Steps)-1]; err != nil || last != (firstrun.StepView{ID: firstrun.SlipStreamV1ID, State: firstrun.StateTodo}) {
+		t.Fatalf("the last step = %+v, %v; want slipstream-v1 todo", last, err)
+	}
+	s.start(t, s.v1)
+	if _, err := fr.Set(t.Context(), firstrun.SlipStreamV1ID, firstrun.OutcomeSkipped); err != nil {
+		t.Fatal(err)
+	}
+	s.Expect(t, http.MethodGet, "/api/v1/intake/runs/current", "", http.StatusNotFound,
+		`{"status":404,"code":"intake_run_not_found","title":"No Intake run has that id"}`)
 }
 
 func TestAFileThatIsntV1IsRefusedWithWhatToDo(t *testing.T) {

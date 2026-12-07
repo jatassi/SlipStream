@@ -16,9 +16,18 @@ export type StepNav = {
 
 /**
  * Back, Skip and the step's way on. Continue stores the step done unless the
- * screen brings its own primary, such as Add a passkey.
+ * screen brings its own primary, such as Add a passkey, or `false` for none.
+ * A step only its own primary leaves shows no Skip.
  */
-export function StepFooter({ nav, primary }: { nav: StepNav; primary?: ReactNode }) {
+export function StepFooter({
+  nav,
+  primary,
+  skippable = true,
+}: {
+  nav: StepNav;
+  primary?: ReactNode;
+  skippable?: boolean;
+}) {
   const skip = useAttempt(nav.skip);
   const go = useAttempt(nav.complete);
   const moving = skip.busy || go.busy;
@@ -33,9 +42,11 @@ export function StepFooter({ nav, primary }: { nav: StepNav; primary?: ReactNode
           </Button>
         )}
         <span className="flex-1" />
-        <Button busy={skip.busy} disabled={go.busy} onClick={skip.run}>
-          Skip
-        </Button>
+        {skippable && (
+          <Button busy={skip.busy} disabled={go.busy} onClick={skip.run}>
+            Skip
+          </Button>
+        )}
         {primary ?? (
           <Button look="primary" busy={go.busy} disabled={skip.busy} onClick={go.run}>
             Continue

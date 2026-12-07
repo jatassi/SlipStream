@@ -98,6 +98,8 @@ function RowLine({ row: shown }: { row: Row }) {
           }
         />
       );
+    case "file":
+      return <Line icon="file-import" title={shown.file.name} />;
     case "suggestion":
       return <Line icon="folder" title={<Data>{shown.path}</Data>} trailing={opens} />;
     case "hidden":

@@ -16,6 +16,7 @@ func firstRunSteps(lib *libraryDB, h *half) []firstrun.Step {
 		h.trash.Step(),
 		h.targets.TargetsStep(),
 		h.reachability.Step(),
+		h.intake.Step(),
 	}
 }
 

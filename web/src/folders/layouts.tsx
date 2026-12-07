@@ -50,7 +50,7 @@ export function DesktopBody(parts: Parts) {
           </Button>
         )}
         <Button onClick={close}>Cancel</Button>
-        <UseButton {...parts} />
+        {parts.purpose !== "database" && <UseButton {...parts} />}
       </div>
     </div>
   );
@@ -65,7 +65,7 @@ export function PhoneBody(parts: Parts) {
       <ListArea {...parts} className="min-h-0 flex-1" />
       <Footnotes browser={browser} />
       <VerdictLine id={verdictId} judging={browser.judging} name={browser.name} />
-      <UseButton {...parts} className="w-full" />
+      {parts.purpose !== "database" && <UseButton {...parts} className="w-full" />}
     </div>
   );
 }

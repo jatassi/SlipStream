@@ -3,20 +3,25 @@ import type { ComponentType } from "react";
 
 import type { FirstrunStepID, FirstrunStepState } from "../../api/gen/model";
 import { getListDownloadClientsSuspenseQueryOptions } from "../../api/gen/query/downloadclients/downloadclients";
-import { getGetAddressSuspenseQueryOptions } from "../../api/gen/query/identity/identity";
+import {
+  getGetAddressSuspenseQueryOptions,
+  getGetIdentitySettingsSuspenseQueryOptions,
+} from "../../api/gen/query/identity/identity";
+import { getGetIntakeFoundSuspenseQueryOptions } from "../../api/gen/query/intake/intake";
+import { getGetMailSettingsSuspenseQueryOptions } from "../../api/gen/query/mail/mail";
 import { getGetMetadataSettingsSuspenseQueryOptions } from "../../api/gen/query/metadata/metadata";
 import { getListNodesSuspenseQueryOptions } from "../../api/gen/query/nodes/nodes";
 import {
   getListRootsSuspenseQueryOptions,
   getListVolumesSuspenseQueryOptions,
 } from "../../api/gen/query/roots/roots";
+// oxlint-disable-next-line import/max-dependencies -- the table names every step's screen and what it reads
+import { getGetNodeConfigSuspenseQueryOptions } from "../../api/gen/query/system/system";
 import {
   getListProfilesSuspenseQueryOptions,
   getListQualitiesSuspenseQueryOptions,
   getListTargetsSuspenseQueryOptions,
 } from "../../api/gen/query/targets/targets";
-import { getGetNodeConfigSuspenseQueryOptions } from "../../api/gen/query/system/system";
-// oxlint-disable-next-line import/max-dependencies -- the table names every step's screen and what it reads
 import { getListContentTypesSuspenseQueryOptions } from "../../api/gen/query/works/works";
 import { getListCustomFormatsSuspenseQueryOptions } from "../../api/gen/query/formats/formats";
 import { ensureQuery, freshQuery } from "../../api/query-client";
@@ -32,6 +37,8 @@ import { RootsStep } from "./roots-step";
 import { TargetsStep } from "./targets-step";
 import { loadTrashApps } from "../../trash/api";
 import { TrashStep } from "./trash-step";
+import { intakeRunQuery } from "../../intake/run";
+import { SlipStreamV1Step } from "./v1-step";
 
 export type StepBodyProps = { readonly step: FirstrunStepState; readonly nav: StepNav };
 
@@ -67,6 +74,47 @@ async function loadTrash(queryClient: QueryClient) {
     freshQuery(queryClient, getListTargetsSuspenseQueryOptions()),
     ensureQuery(queryClient, getListQualitiesSuspenseQueryOptions()),
   ]);
+}
+
+// The step reads its run, then what that run's face shows: the found files
+// before one is chosen, every mapping's choices once ready, and the
+// Reset link settings on the report.
+async function loadV1(queryClient: QueryClient) {
+  const [run] = await Promise.all([
+    queryClient.query(intakeRunQuery),
+    ensureQuery(queryClient, getListContentTypesSuspenseQueryOptions()),
+  ]);
+  const found = () =>
+    freshQuery(queryClient, getGetIntakeFoundSuspenseQueryOptions({ source: "slipstream-v1" }));
+  if (run === null) {
+    await found();
+    return;
+  }
+  switch (run.state) {
+    case "reading":
+    case "refused":
+      await found();
+      break;
+    case "ready":
+      await Promise.all([
+        freshQuery(queryClient, getListRootsSuspenseQueryOptions()),
+        ensureQuery(queryClient, getListNodesSuspenseQueryOptions()),
+        freshQuery(queryClient, getListProfilesSuspenseQueryOptions()),
+      ]);
+      break;
+    case "brought-in":
+      await Promise.all([
+        freshQuery(queryClient, getGetAddressSuspenseQueryOptions()),
+        freshQuery(queryClient, getGetMailSettingsSuspenseQueryOptions()),
+        freshQuery(queryClient, getGetIdentitySettingsSuspenseQueryOptions()),
+      ]);
+      break;
+    case "fetching":
+    case "bringing-in":
+      break;
+    default:
+      run.state satisfies never;
+  }
 }
 
 /** A screen for every step the server can list, so a step without one fails the build. */
@@ -178,5 +226,13 @@ export const screens = {
     settings: "/nodes/remote-access",
     load: nothing,
     Body: RemoteAccessStep,
+  },
+  "slipstream-v1": {
+    name: "SlipStream v1",
+    title: "Bring in SlipStream v1",
+    why: "Bring in your movies, series, people, Requests and connections from SlipStream v1. Your files stay where they are, and SlipStream v1 keeps working until you stop it.",
+    settings: "/accounts",
+    load: loadV1,
+    Body: SlipStreamV1Step,
   },
 } satisfies { readonly [S in FirstrunStepID]: StepScreen };
