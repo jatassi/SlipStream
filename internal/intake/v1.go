@@ -15,58 +15,61 @@ import (
 	"github.com/jatassi/slipstream/internal/works"
 )
 
-// V1Defaults is module's v1 add defaults among values that stay behind:
-// its default root and Profile, which first setup chose, and its default
-// download client and indexer, which SlipStream has no setting for.
-func V1Defaults(module string, values map[string]string) []Setting {
+// V1Defaults is module's v1 add defaults among values that stay behind,
+// labelled for works, such as "movies": its default root and Profile,
+// which first setup chose, and its default download client and indexer,
+// which SlipStream has no setting for.
+func V1Defaults(module, works string, values map[string]string) []Setting {
 	var out []Setting
 	for _, d := range []struct {
-		key    string
-		reason Code
+		key, label string
+		reason     Code
 	}{
-		{"default_root_folder_", FirstRun},
-		{"default_quality_profile_", FirstRun},
-		{"default_download_client_", NoSetting},
-		{"default_indexer_", NoSetting},
+		{"default_root_folder_", "Default library root for ", FirstRun},
+		{"default_quality_profile_", "Default Profile for ", FirstRun},
+		{"default_download_client_", "Default download client for ", NoSetting},
+		{"default_indexer_", "Default indexer for ", NoSetting},
 	} {
 		if _, ok := values[d.key+module]; ok {
-			out = append(out, V1Stays(d.key+module, Because(d.reason)))
+			out = append(out, V1Stays(d.key+module, d.label+works, Because(d.reason)))
 		}
 	}
 	return out
 }
 
-// V1Stays is the v1 setting source, staying behind for r.
-func V1Stays(source string, r *Reason) Setting {
-	return Setting{SourceID: source, Label: source, Stays: r}
+// V1Stays is the v1 setting source, shown as label, staying behind for r.
+func V1Stays(source, label string, r *Reason) Setting {
+	return Setting{SourceID: source, Label: label, Stays: r}
 }
 
-// V1Takes is the v1 setting source as section's key = value for t.
-func V1Takes(source string, section Section, t works.TypeID, key string, value any) Setting {
+// V1Takes is the v1 setting source, shown as label, as section's key =
+// value for t.
+func V1Takes(source, label string, section Section, t works.TypeID, key string, value any) Setting {
 	raw, err := json.Marshal(value)
 	if err != nil {
 		panic(err)
 	}
-	return Setting{SourceID: source, Label: source, Section: section, Type: t, Patch: setting.Patch{key: raw}}
+	return Setting{SourceID: source, Label: label, Section: section, Type: t, Patch: setting.Patch{key: raw}}
 }
 
 // V1Limit is t's default weekly Request limit from v1's value raw of
-// source: 0 is No limit, and one above MaxLimit becomes MaxLimit, noted.
-func V1Limit(source string, t works.TypeID, raw string) Setting {
+// source, shown as label: 0 is No limit, and one above MaxLimit becomes
+// MaxLimit, noted.
+func V1Limit(source, label string, t works.TypeID, raw string) Setting {
 	n, err := strconv.ParseInt(raw, 10, 64)
 	if err != nil || n < 0 {
-		return V1Stays(source, Because(NoSetting))
+		return V1Stays(source, label, Because(NoSetting))
 	}
 	key := "requests.limit." + string(t)
 	switch {
 	case n == 0:
-		return V1Takes(source, SectionRequests, t, key, setting.LimitValue{NoLimit: true})
+		return V1Takes(source, label, SectionRequests, t, key, setting.LimitValue{NoLimit: true})
 	case n > MaxLimit:
-		s := V1Takes(source, SectionRequests, t, key, setting.LimitValue{Count: MaxLimit})
+		s := V1Takes(source, label, SectionRequests, t, key, setting.LimitValue{Count: MaxLimit})
 		s.Note = Because(Range, "sentence", fmt.Sprintf("The default limit of %d became %d, the most SlipStream allows.", n, MaxLimit))
 		return s
 	}
-	return V1Takes(source, SectionRequests, t, key, setting.LimitValue{Count: n})
+	return V1Takes(source, label, SectionRequests, t, key, setting.LimitValue{Count: n})
 }
 
 // MonitorKeys sets each Item of Work id in on to its value, by key, in
@@ -93,13 +96,14 @@ func MonitorKeys(ctx context.Context, tx *storage.Tx[storage.Library], id works.
 	return nil
 }
 
-// V1Names is v1's naming of type t from source as one Setting: v1's
+// V1Names is v1's naming of type t from source as one Setting shown as
+// label: v1's
 // naming settings by setting_key, with its rename, colon replacement and,
 // when multi, multi-episode style. folder is v1's Work folder template,
 // levels each other folder field's, and files each file field's, read
 // through naming.FromTRaSH as app's. It stays behind when FromTRaSH or
 // declaration d can't read a template.
-func V1Names(source string, t works.TypeID, d naming.Declaration, app formats.Dialect, v1 map[string]string, multi bool,
+func V1Names(source, label string, t works.TypeID, d naming.Declaration, app formats.Dialect, v1 map[string]string, multi bool,
 	folder string, levels, files map[string]string,
 ) Setting {
 	templates := map[string]string{"folder": naming.FolderFromTRaSH(folder)}
@@ -107,7 +111,7 @@ func V1Names(source string, t works.TypeID, d naming.Declaration, app formats.Di
 	for field, text := range files {
 		_, file, err := naming.FromTRaSH(app, folder, text)
 		if err != nil {
-			return V1Stays(source, Because(Range, "sentence", "SlipStream can't read SlipStream v1's file name "+text+": "+err.Error()+"."))
+			return V1Stays(source, label, Because(Range, "sentence", "SlipStream can't read SlipStream v1's file name "+text+": "+err.Error()+"."))
 		}
 		templates[field] = file
 	}
@@ -120,7 +124,7 @@ func V1Names(source string, t works.TypeID, d naming.Declaration, app formats.Di
 		if refused, ok := errors.AsType[*naming.RefusedError](err); ok {
 			sentence = refused.Problems[0].Sentence
 		}
-		return V1Stays(source, Because(Range, "sentence", sentence))
+		return V1Stays(source, label, Because(Range, "sentence", sentence))
 	}
 	prefix := string(t) + ".naming."
 	patch := setting.Patch{}
@@ -142,5 +146,5 @@ func V1Names(source string, t works.TypeID, d naming.Declaration, app formats.Di
 	for field, text := range templates {
 		put(field, text)
 	}
-	return Setting{SourceID: source, Label: source, Section: SectionNaming, Type: t, Patch: patch}
+	return Setting{SourceID: source, Label: label, Section: SectionNaming, Type: t, Patch: patch}
 }

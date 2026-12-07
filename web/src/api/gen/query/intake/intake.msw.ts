@@ -103,6 +103,7 @@ export const getCreateIntakeRunResponseMock = (
   roots: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     compared: faker.datatype.boolean(),
     contentType: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
     matched: faker.number.int(),
     path: faker.string.alpha({ length: { min: 10, max: 20 } }),
     root: faker.string.uuid(),
@@ -111,6 +112,7 @@ export const getCreateIntakeRunResponseMock = (
       : {}),
     works: faker.number.int(),
   })),
+  sent: faker.number.int(),
   ...(faker.datatype.boolean()
     ? { snapshotAt: faker.date.past().toISOString().slice(0, 19) + "Z" }
     : {}),
@@ -206,6 +208,7 @@ export const getGetCurrentIntakeRunResponseMock = (
   roots: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     compared: faker.datatype.boolean(),
     contentType: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
     matched: faker.number.int(),
     path: faker.string.alpha({ length: { min: 10, max: 20 } }),
     root: faker.string.uuid(),
@@ -214,6 +217,7 @@ export const getGetCurrentIntakeRunResponseMock = (
       : {}),
     works: faker.number.int(),
   })),
+  sent: faker.number.int(),
   ...(faker.datatype.boolean()
     ? { snapshotAt: faker.date.past().toISOString().slice(0, 19) + "Z" }
     : {}),
@@ -309,6 +313,7 @@ export const getPatchIntakeRunResponseMock = (
   roots: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     compared: faker.datatype.boolean(),
     contentType: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
     matched: faker.number.int(),
     path: faker.string.alpha({ length: { min: 10, max: 20 } }),
     root: faker.string.uuid(),
@@ -317,6 +322,7 @@ export const getPatchIntakeRunResponseMock = (
       : {}),
     works: faker.number.int(),
   })),
+  sent: faker.number.int(),
   ...(faker.datatype.boolean()
     ? { snapshotAt: faker.date.past().toISOString().slice(0, 19) + "Z" }
     : {}),
@@ -454,6 +460,7 @@ export const getStartIntakeRunResponseMock = (
   roots: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(() => ({
     compared: faker.datatype.boolean(),
     contentType: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
     matched: faker.number.int(),
     path: faker.string.alpha({ length: { min: 10, max: 20 } }),
     root: faker.string.uuid(),
@@ -462,6 +469,7 @@ export const getStartIntakeRunResponseMock = (
       : {}),
     works: faker.number.int(),
   })),
+  sent: faker.number.int(),
   ...(faker.datatype.boolean()
     ? { snapshotAt: faker.date.past().toISOString().slice(0, 19) + "Z" }
     : {}),

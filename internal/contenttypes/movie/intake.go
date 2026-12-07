@@ -81,17 +81,17 @@ func (v1Part) Settings(ctx context.Context, db *v1db.DB) ([]intake.Setting, erro
 	}
 	var out []intake.Setting
 	if v, ok := values["addflow_movie_search_on_add"]; ok {
-		out = append(out, intake.V1Takes("addflow_movie_search_on_add", intake.SectionAddDefaults, t, string(t)+".add.search", v == "true"))
+		out = append(out, intake.V1Takes("addflow_movie_search_on_add", "Search after adding a movie", intake.SectionAddDefaults, t, string(t)+".add.search", v == "true"))
 	}
 	if v, ok := values["requests_default_movie_quota"]; ok {
-		out = append(out, intake.V1Limit("requests_default_movie_quota", t, v))
+		out = append(out, intake.V1Limit("requests_default_movie_quota", "Movie Requests a week", t, v))
 	}
-	out = append(out, intake.V1Defaults("movie", values)...)
+	out = append(out, intake.V1Defaults("movie", "movies", values)...)
 	v1, err := db.Naming(ctx, "movie")
 	if err != nil {
 		return nil, err
 	}
-	return append(out, intake.V1Names("module_naming_settings.movie", t, declaration, Def.TRaSH(), v1, false,
+	return append(out, intake.V1Names("module_naming_settings.movie", "Movie file and folder names", t, declaration, Def.TRaSH(), v1, false,
 		v1["movie-folder"], nil, map[string]string{"file.standard": v1["movie-file"]})), nil
 }
 

@@ -32,6 +32,12 @@ func (r *Roots) Words(ctx context.Context) (map[ID]string, error) {
 // WordsIn is Words read in rd, naming only the Nodes not removed: a
 // Library scan unit's label.
 func (r *Roots) WordsIn(ctx context.Context, rd storage.Reader[file]) (map[ID]string, error) {
+	return WordsWith(ctx, rd, r.cfg.Describe)
+}
+
+// WordsWith is WordsIn for a reader that holds no Roots, naming each
+// Content Type through describe.
+func WordsWith(ctx context.Context, rd storage.Reader[file], describe func(works.TypeID) (works.Description, bool)) (map[ID]string, error) {
 	all, err := All(ctx, rd)
 	if err != nil {
 		return nil, err
@@ -44,10 +50,14 @@ func (r *Roots) WordsIn(ctx context.Context, rd storage.Reader[file]) (map[ID]st
 	for _, n := range live {
 		names[n.ID] = n
 	}
-	return r.wordsOf(all, names), nil
+	return wordsOf(all, names, describe), nil
 }
 
 func (r *Roots) wordsOf(all []Root, names map[role.NodeID]nodes.Named) map[ID]string {
+	return wordsOf(all, names, r.cfg.Describe)
+}
+
+func wordsOf(all []Root, names map[role.NodeID]nodes.Named, describe func(works.TypeID) (works.Description, bool)) map[ID]string {
 	type typeOn struct {
 		t    works.TypeID
 		node role.NodeID
@@ -59,7 +69,7 @@ func (r *Roots) wordsOf(all []Root, names map[role.NodeID]nodes.Named) map[ID]st
 	out := make(map[ID]string, len(all))
 	for _, root := range all {
 		node := names[root.Node].Name
-		d, _ := r.cfg.Describe(root.ContentType)
+		d, _ := describe(root.ContentType)
 		out[root.ID] = d.Work.Many + " library root on " + node
 		if twins[typeOn{root.ContentType, root.Node}] > 1 {
 			out[root.ID] = d.Work.Many + " library root at " + root.Path + " on " + node

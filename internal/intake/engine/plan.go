@@ -152,10 +152,11 @@ func (p *planner) mail() {
 		}
 		k := RowKey{KindMail, c.SourceID}
 		host, _ := c.Settings["server"].(string)
+		label := "Mail server (" + host + ")"
 		if p.f.MailSet {
-			p.add(k, host, Have, nil)
+			p.add(k, label, Have, nil)
 		} else {
-			p.choose(k, host)
+			p.choose(k, label)
 		}
 		return
 	}

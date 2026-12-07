@@ -87,6 +87,10 @@ SELECT target_id FROM intake_row
 WHERE run_id = sqlc.arg(run_id) AND kind = 'account' AND outcome = 'bring' AND target_id IS NOT NULL AND coalesce(sent, '') <> 'sent'
 ORDER BY source_key;
 
+-- name: CountSent :one
+SELECT count(*) FROM intake_row
+WHERE run_id = sqlc.arg(run_id) AND kind = 'account' AND sent = 'sent';
+
 -- name: PutRoot :exec
 INSERT INTO intake_root (root_id, from_at) VALUES (sqlc.arg(root_id), sqlc.arg(from_at))
 ON CONFLICT (root_id) DO NOTHING;

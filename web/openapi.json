@@ -18467,6 +18467,10 @@
           "contentType": {
             "type": "string"
           },
+          "label": {
+            "description": "The root in words, such as Movies library root on den",
+            "type": "string"
+          },
           "matched": {
             "description": "Of them, those with files",
             "format": "int64",
@@ -18491,6 +18495,7 @@
         },
         "required": [
           "root",
+          "label",
           "path",
           "contentType",
           "works",
@@ -18627,6 +18632,11 @@
             },
             "type": "array"
           },
+          "sent": {
+            "description": "People brought in whose Reset link email went out",
+            "format": "int64",
+            "type": "integer"
+          },
           "snapshotAt": {
             "description": "When the snapshot was taken; absent while reading",
             "format": "date-time",
@@ -18667,7 +18677,8 @@
           "people",
           "kinds",
           "roots",
-          "unsent"
+          "unsent",
+          "sent"
         ],
         "type": "object"
       },

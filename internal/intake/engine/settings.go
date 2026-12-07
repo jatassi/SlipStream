@@ -63,17 +63,17 @@ func (r reader) settings(ctx context.Context, claimed map[string]bool) ([]intake
 		}
 	}
 	return append(out,
-		take("import_settings.minimum_file_size_mb", intake.SectionImports, imports.SmallestVideo.Key, smallest*setting.MB, func(raw json.RawMessage) error {
+		take("import_settings.minimum_file_size_mb", imports.SmallestVideo.Label, intake.SectionImports, imports.SmallestVideo.Key, smallest*setting.MB, func(raw json.RawMessage) error {
 			_, err := imports.SmallestVideo.ParseJSON(raw)
 			return err
 		}),
-		take("import_settings.video_extensions", intake.SectionImports, imports.VideoExtensions.Key, exts, func(raw json.RawMessage) error {
+		take("import_settings.video_extensions", imports.VideoExtensions.Label, intake.SectionImports, imports.VideoExtensions.Key, exts, func(raw json.RawMessage) error {
 			_, err := imports.VideoExtensions.ParseJSON(raw)
 			return err
 		}),
-		none("import_settings.validation_level"),
-		none("import_settings.match_conflict_behavior"),
-		none("import_settings.unknown_media_behavior"),
+		none("import_settings.validation_level", "Import validation level"),
+		none("import_settings.match_conflict_behavior", "When an import matches two movies or series"),
+		none("import_settings.unknown_media_behavior", "Files that match nothing on import"),
 	), nil
 }
 
@@ -89,7 +89,7 @@ func untyped(key, value string) ([]intake.Setting, error) {
 		}
 		return []intake.Setting{
 			off(key+".enabled", grabs.RSSOn),
-			take(key+".intervalMin", intake.SectionGrabs, grabs.RSSEvery.Key, int64(time.Duration(v.IntervalMin)*time.Minute/time.Second), func(raw json.RawMessage) error {
+			take(key+".intervalMin", grabs.RSSEvery.Label, intake.SectionGrabs, grabs.RSSEvery.Key, int64(time.Duration(v.IntervalMin)*time.Minute/time.Second), func(raw json.RawMessage) error {
 				_, err := grabs.RSSEvery.ParseJSON(raw)
 				return err
 			}),
@@ -103,11 +103,11 @@ func untyped(key, value string) ([]intake.Setting, error) {
 		}
 		return []intake.Setting{
 			off(key+".enabled", grabs.BacklogOn),
-			take(key+".intervalHours", intake.SectionGrabs, grabs.BacklogEvery.Key, int64(time.Duration(v.IntervalHours)*time.Hour/time.Second), func(raw json.RawMessage) error {
+			take(key+".intervalHours", grabs.BacklogEvery.Label, intake.SectionGrabs, grabs.BacklogEvery.Key, int64(time.Duration(v.IntervalHours)*time.Hour/time.Second), func(raw json.RawMessage) error {
 				_, err := grabs.BacklogEvery.ParseJSON(raw)
 				return err
 			}),
-			none(key + ".backoffThreshold"),
+			none(key+".backoffThreshold", "Failed searches before automatic search backs off"),
 		}, nil
 	case "history_retention":
 		var v struct {
@@ -118,35 +118,66 @@ func untyped(key, value string) ([]intake.Setting, error) {
 			return nil, fmt.Errorf("v1's %s: %w", key, err)
 		}
 		if !v.Enabled {
-			return []intake.Setting{none(key)}, nil
+			return []intake.Setting{none(key, history.KeepFor.Label)}, nil
 		}
-		return []intake.Setting{take(key, intake.SectionHistory, history.KeepFor.Key, int64(time.Duration(v.Days)*24*time.Hour/time.Second), func(raw json.RawMessage) error {
+		return []intake.Setting{take(key, history.KeepFor.Label, intake.SectionHistory, history.KeepFor.Key, int64(time.Duration(v.Days)*24*time.Hour/time.Second), func(raw json.RawMessage) error {
 			_, err := history.KeepFor.ParseJSON(raw)
 			return err
 		})}, nil
 	case "requests_search_rate_limit":
 		n, err := strconv.ParseInt(value, 10, 64)
 		if err != nil {
-			return []intake.Setting{none(key)}, nil //nolint:nilerr // a value v1 never wrote has no counterpart
+			return []intake.Setting{none(key, requests.Searches.Label)}, nil //nolint:nilerr // a value v1 never wrote has no counterpart
 		}
-		return []intake.Setting{take(key, intake.SectionRequests, requests.Searches.Key, n, func(raw json.RawMessage) error {
+		return []intake.Setting{take(key, requests.Searches.Label, intake.SectionRequests, requests.Searches.Key, n, func(raw json.RawMessage) error {
 			_, err := requests.Searches.ParseJSON(raw)
 			return err
 		})}, nil
 	case "requests_portal_enabled":
-		return []intake.Setting{take(key, intake.SectionRequests, requests.Open.Key, value == "true", func(json.RawMessage) error { return nil })}, nil
+		return []intake.Setting{take(key, requests.Open.Label, intake.SectionRequests, requests.Open.Key, value == "true", func(json.RawMessage) error { return nil })}, nil
 	}
-	return []intake.Setting{none(key)}, nil
+	return []intake.Setting{none(key, labelOf(key))}, nil
+}
+
+// v1Labels is what each v1 setting with no counterpart means.
+var v1Labels = map[string]string{
+	"api_key":                         "API key",
+	"jwt_secret":                      "Sign-in secret",
+	"portal_jwt_secret":               "Requests sign-in secret",
+	"server_port":                     "Server port",
+	"log_level":                       "Log level",
+	"log_compress":                    "Compress old logs",
+	"log_max_age_days":                "Keep logs for",
+	"log_max_backups":                 "Old logs to keep",
+	"log_max_size_mb":                 "Largest log file",
+	"external_access_enabled":         "External access",
+	"update_auto_install":             "Install updates automatically",
+	"webauthn_rp_id":                  "Passkey domain",
+	"webauthn_rp_display_name":        "Passkey name",
+	"webauthn_rp_origins":             "Passkey addresses",
+	"requests_admin_notify_new":       "Tell Admins about new Requests",
+	"requests_default_season_quota":   "Season Requests a week",
+	"requests_default_episode_quota":  "Episode Requests a week",
+	"requests_default_root_folder_id": "Library root for Requests",
+}
+
+// labelOf is what v1's setting key means, or key for one SlipStream
+// doesn't know.
+func labelOf(key string) string {
+	if l, ok := v1Labels[key]; ok {
+		return l
+	}
+	return key
 }
 
 // take is a setting Section takes as key = value, staying behind with
 // range's refusal when check refuses it.
-func take(source string, section intake.Section, key string, value any, check func(json.RawMessage) error) intake.Setting {
+func take(source, label string, section intake.Section, key string, value any, check func(json.RawMessage) error) intake.Setting {
 	raw, err := json.Marshal(value)
 	if err != nil {
 		panic(err)
 	}
-	s := intake.Setting{SourceID: source, Label: source, Section: section, Patch: setting.Patch{key: raw}}
+	s := intake.Setting{SourceID: source, Label: label, Section: section, Patch: setting.Patch{key: raw}}
 	if err := check(raw); err != nil {
 		sentence := err.Error()
 		if rerr, ok := errors.AsType[*setting.RangeError](err); ok {
@@ -159,9 +190,9 @@ func take(source string, section intake.Section, key string, value any, check fu
 
 // off writes switch s off, whatever v1 had.
 func off(source string, s setting.Switch) intake.Setting {
-	return intake.Setting{SourceID: source, Label: source, Section: intake.SectionGrabs, Patch: setting.Patch{s.Key: json.RawMessage("false")}}
+	return intake.Setting{SourceID: source, Label: s.Label + ", turned off", Section: intake.SectionGrabs, Patch: setting.Patch{s.Key: json.RawMessage("false")}}
 }
 
-func none(source string) intake.Setting {
-	return intake.Setting{SourceID: source, Label: source, Stays: intake.Because(intake.NoSetting)}
+func none(source, label string) intake.Setting {
+	return intake.Setting{SourceID: source, Label: label, Stays: intake.Because(intake.NoSetting)}
 }

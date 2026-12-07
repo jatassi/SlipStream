@@ -10293,6 +10293,7 @@ export type IntakeResetLinksOutputBodyOutput = zod.output<typeof IntakeResetLink
 export const IntakeRootMatching = zod.object({
   compared: zod.boolean().describe("The root's first comparison after the run finished"),
   contentType: zod.string(),
+  label: zod.string().describe("The root in words, such as Movies library root on den"),
   matched: zod.int().describe("Of them, those with files"),
   path: zod.string(),
   root: zod.uuid(),
@@ -10358,6 +10359,7 @@ export const IntakeRun = zod.object({
   roots: zod
     .array(IntakeRootMatching)
     .describe("How matching files goes on each library root, once brought in"),
+  sent: zod.int().describe("People brought in whose Reset link email went out"),
   snapshotAt: zod.iso
     .datetime({ offset: true })
     .exactOptional()

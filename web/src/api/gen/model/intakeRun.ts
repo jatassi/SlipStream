@@ -33,6 +33,8 @@ export interface IntakeRun {
   refusal?: IntakeRefusal;
   /** How matching files goes on each library root, once brought in */
   roots: IntakeRootMatching[];
+  /** People brought in whose Reset link email went out */
+  sent: number;
   /** When the snapshot was taken; absent while reading */
   snapshotAt?: string;
   source: IntakeRunSource;

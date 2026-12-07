@@ -93,6 +93,18 @@ func (q *Queries) CountRows(ctx context.Context, runID storage.UUID) ([]CountRow
 	return items, nil
 }
 
+const countSent = `-- name: CountSent :one
+SELECT count(*) FROM intake_row
+WHERE run_id = ?1 AND kind = 'account' AND sent = 'sent'
+`
+
+func (q *Queries) CountSent(ctx context.Context, runID storage.UUID) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countSent, runID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const deleteRows = `-- name: DeleteRows :exec
 DELETE FROM intake_row WHERE run_id = ?1
 `
