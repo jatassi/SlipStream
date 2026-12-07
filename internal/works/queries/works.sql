@@ -104,3 +104,6 @@ VALUES (sqlc.arg(work_id), sqlc.arg(level_id), sqlc.arg(item_id), sqlc.arg(kind)
 -- name: UpdateArtwork :exec
 UPDATE works_artwork SET source = sqlc.arg(source), path = sqlc.arg(path)
 WHERE work_id = sqlc.arg(work_id) AND level_id IS sqlc.arg(level_id) AND item_id IS sqlc.arg(item_id) AND kind = sqlc.arg(kind);
+
+-- name: HoldsAny :one
+SELECT EXISTS (SELECT 1 FROM works_work);
