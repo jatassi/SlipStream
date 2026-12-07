@@ -1,6 +1,13 @@
+import { usePrefetchQuery } from "@tanstack/react-query";
+
 import type { IntakeRun } from "../../api/gen/model";
+import {
+  getGetAddressSuspenseQueryOptions,
+  getGetIdentitySettingsSuspenseQueryOptions,
+} from "../../api/gen/query/identity/identity";
+import { getGetMailSettingsSuspenseQueryOptions } from "../../api/gen/query/mail/mail";
 import { useListContentTypesSuspense } from "../../api/gen/query/works/works";
-import { amount, broughtWords, counted, nounOf, tally } from "../../intake/words";
+import { amount, broughtWords, counted, nounOf } from "../../intake/words";
 import { ProgressBar, percentOf } from "../../ui/progress";
 import { Section } from "../../ui/section";
 import { StepFooter, type StepNav } from "./frame";
@@ -9,15 +16,22 @@ import { V1NextSteps } from "./v1-next-steps";
 import { V1ResetLinks } from "./v1-reset-links";
 import { V1StaysBehind } from "./v1-rows";
 
-/** A line per kind being brought in, and how far execute got. */
+/**
+ * A line per kind with how many of its rows came over so far. It loads what
+ * the report reads, so the report replaces it without a skeleton.
+ */
 export function V1BringingIn({ run, nav }: { run: IntakeRun; nav: StepNav }) {
   const types = useListContentTypesSuspense().data.contentTypes;
-  const brought = [...tally(run.counts, "bring")];
+  usePrefetchQuery(getGetAddressSuspenseQueryOptions());
+  usePrefetchQuery(getGetMailSettingsSuspenseQueryOptions());
+  usePrefetchQuery(getGetIdentitySettingsSuspenseQueryOptions());
   return (
     <>
       <ul aria-label="Bringing in" className="flex flex-col gap-1">
-        {brought.map(([kind, n]) => (
-          <li key={kind}>Bringing in {counted(n, nounOf(kind, types))}</li>
+        {run.kinds.map(({ kind, done, total }) => (
+          <li key={kind}>
+            Bringing in {amount(done)} of {counted(total, nounOf(kind, types))}
+          </li>
         ))}
       </ul>
       {run.progress !== undefined && (

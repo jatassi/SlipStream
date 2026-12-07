@@ -98,11 +98,15 @@ test("the preview leads with what comes over, and a refused email shows under it
   expect(server.sent).toContainEqual({ what: "start" });
 });
 
-test("bringing in counts each kind, and Skip is refused with why", async () => {
+test("bringing in counts each kind as it comes over, and Skip is refused with why", async () => {
   open(
     {
       run: v1Run("bringing-in", {
         counts: [{ kind: "work:cinema", outcome: "bring", n: 1204 }],
+        kinds: [
+          { kind: "account", done: 2, total: 2 },
+          { kind: "work:cinema", done: 300, total: 1204 },
+        ],
       }),
     },
     [
@@ -115,7 +119,8 @@ test("bringing in counts each kind, and Skip is refused with why", async () => {
       ),
     ],
   );
-  await expect.element(page.getByText("Bringing in 1,204 films")).toBeVisible();
+  await expect.element(page.getByText("Bringing in 2 of 2 people")).toBeVisible();
+  await expect.element(page.getByText("Bringing in 300 of 1,204 films")).toBeVisible();
   await expect.element(page.getByText("You can leave this page.")).toBeVisible();
   await userEvent.click(page.getByRole("button", { name: "Skip" }));
   await expect
