@@ -55,6 +55,9 @@ func (f Folders) Browse(ctx context.Context, node role.NodeID, path string, show
 	for _, f := range res.GetFolders() {
 		l.Folders = append(l.Folders, Folder{Name: f.GetName(), Path: f.GetPath(), Readable: f.GetReadable()})
 	}
+	for _, f := range res.GetFiles() {
+		l.Files = append(l.Files, DatabaseFile{Name: f.GetName(), Path: f.GetPath()})
+	}
 	for _, p := range res.GetPlaces() {
 		place := Place{Name: p.GetName(), Path: p.GetPath(), Free: p.GetFree(), Total: p.GetTotal()}
 		if p.GetKind() != storagev1.VolumeKind_VOLUME_KIND_UNSPECIFIED {

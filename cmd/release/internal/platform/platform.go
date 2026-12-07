@@ -80,7 +80,7 @@ var Tests = []Test{
 	{Package: "internal/proctree", Run: "^TestAKilledTreeLeavesNoChild$"},
 	{Package: "internal/relaying", Run: "^TestListenersBindEachFamily$"},
 	{Package: "internal/secret", Run: "^(TestNoRowNoFileCreatesTheKey|TestCreatingTheKeySyncsItsDirectory)$"},
-	{Package: "internal/storage", Run: "^(TestSynctestWaitsForSQLiteWaitingOutALock|TestConcurrentWritesAllCommit)$"},
+	{Package: "internal/storage", Run: "^(TestSynctestWaitsForSQLiteWaitingOutALock|TestConcurrentWritesAllCommit|TestCopyForeignNeverWritesTheSourceFolder)$"},
 	{
 		Package: "internal/storing",
 		Run: "^(TestOSDisk.*|TestLongPath|TestUNCPath|TestStableFSName|TestNetworkFSName|TestNetworkMagic|TestStableMagic|" +

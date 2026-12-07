@@ -82,7 +82,7 @@ func UserUnitPath(k Kind, l Layout) (string, error) {
 		return "", fmt.Errorf("a user service is for a tarball or AppImage install, and this is a %s install", k)
 	}
 	if dir := l.Getenv("XDG_CONFIG_HOME"); l.isAbs(dir) {
-		return l.join(dir, "systemd", "user", UnitName), nil
+		return l.Join(dir, "systemd", "user", UnitName), nil
 	}
-	return l.under("HOME", ".config", "systemd", "user", UnitName)
+	return l.Under("HOME", ".config", "systemd", "user", UnitName)
 }

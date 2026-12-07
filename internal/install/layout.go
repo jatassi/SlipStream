@@ -32,12 +32,14 @@ func (l Layout) Getenv(name string) string {
 	return v
 }
 
-func (l Layout) under(name string, elems ...string) (string, error) {
+// Under is elems joined under the folder the environment variable name
+// holds, which must be an absolute path in l's OS.
+func (l Layout) Under(name string, elems ...string) (string, error) {
 	dir := l.Getenv(name)
 	if !l.isAbs(dir) {
 		return "", fmt.Errorf("%s is %q, not an absolute path", name, dir)
 	}
-	return l.join(append([]string{dir}, elems...)...), nil
+	return l.Join(append([]string{dir}, elems...)...), nil
 }
 
 func (l Layout) toSlash(p string) string {
@@ -54,11 +56,14 @@ func (l Layout) fromSlash(p string) string {
 	return p
 }
 
-func (l Layout) join(elems ...string) string {
+// Join joins elems with l's OS separator, taking either separator in
+// them on Windows.
+func (l Layout) Join(elems ...string) string {
+	slashed := make([]string, len(elems))
 	for i, e := range elems {
-		elems[i] = l.toSlash(e)
+		slashed[i] = l.toSlash(e)
 	}
-	return l.fromSlash(path.Join(elems...))
+	return l.fromSlash(path.Join(slashed...))
 }
 
 func (l Layout) dir(p string) string { return l.fromSlash(path.Dir(l.toSlash(p))) }

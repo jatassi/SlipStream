@@ -139,6 +139,9 @@ type Folder struct {
 	Readable   bool
 }
 
+// DatabaseFile is a file Browse lists for PurposeDatabase.
+type DatabaseFile struct{ Name, Path string }
+
 // Listing is a Browse answer: a folder, or the Node's places for an empty
 // path.
 type Listing struct {
@@ -147,6 +150,8 @@ type Listing struct {
 	Volume       *Volume
 	// Folders are in natural, case-insensitive order.
 	Folders []Folder
+	// Files are the .db files for PurposeDatabase, in the same order.
+	Files   []DatabaseFile
 	Hidden  int
 	Places  []Place
 	Service bool

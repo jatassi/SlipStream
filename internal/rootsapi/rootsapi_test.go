@@ -481,6 +481,17 @@ func TestFoldersOnANode(t *testing.T) {
 		fmt.Sprint(l.Folders) != "[{Season 2 true} {Season 10 true}]" {
 		t.Fatalf("browseFolders %s = %d %s", dir, code, reply)
 	}
+	if !strings.Contains(reply, `"files":[]`) {
+		t.Errorf("browseFolders %s lists files without purpose database: %s", dir, reply)
+	}
+	db := filepath.Join(dir, "slipstream.db")
+	if err := os.WriteFile(db, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	code, reply = s.Call(t, http.MethodGet, folders+"?purpose=database&path="+url.QueryEscape(dir), "")
+	if want := `"files":[{"name":"slipstream.db","path":` + strconv.Quote(db) + `}]`; code != http.StatusOK || !strings.Contains(reply, want) {
+		t.Fatalf("browseFolders for a database = %d %s, want %s", code, reply, want)
+	}
 	code, reply = s.Call(t, http.MethodGet, folders, "")
 	if code != http.StatusOK || !strings.Contains(reply, `"places":[{`) {
 		t.Fatalf("browseFolders of the places = %d %s", code, reply)
