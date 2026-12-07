@@ -10293,6 +10293,7 @@ export type IntakeResetLinksOutputBodyOutput = zod.output<typeof IntakeResetLink
 export const IntakeRootMatching = zod.object({
   compared: zod.boolean().describe("The root's first comparison after the run finished"),
   contentType: zod.string(),
+  label: zod.string().describe("The root in words, such as Movies library root on den"),
   matched: zod.int().describe("Of them, those with files"),
   path: zod.string(),
   root: zod.uuid(),
@@ -10358,6 +10359,7 @@ export const IntakeRun = zod.object({
   roots: zod
     .array(IntakeRootMatching)
     .describe("How matching files goes on each library root, once brought in"),
+  sent: zod.int().describe("People brought in whose Reset link email went out"),
   snapshotAt: zod.iso
     .datetime({ offset: true })
     .exactOptional()
@@ -16464,6 +16466,9 @@ export type RootsStopped = zod.input<typeof RootsStopped>;
 export type RootsStoppedOutput = zod.output<typeof RootsStopped>;
 
 export const RootsScan = zod.object({
+  held: zod
+    .boolean()
+    .describe("First setup's SlipStream v1 step holds its scans, and summary says until when"),
   lastAt: zod.iso
     .datetime({ offset: true })
     .nullable()
@@ -16491,6 +16496,7 @@ export const RootsRoot = zod.object({
   default: zod.boolean().describe("Where its Content Type's new Works go"),
   fileBytes: zod.int().describe("The bytes of its files"),
   id: zod.uuid(),
+  label: zod.string().describe("The root in words, such as Movies library root on den"),
   nodeId: zod.uuid().describe("The Storage Node whose disk holds it"),
   path: zod.string().describe("The folder as its Node cleaned it"),
   rehome: RootsProgress.exactOptional().describe(

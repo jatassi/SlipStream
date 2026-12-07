@@ -8,16 +8,19 @@ import "time"
 // time or number is NULL.
 type Description struct {
 	// Settings are upserted into v1's settings table, such as api_key.
-	Settings      map[string]string
-	Users         []User
-	Profiles      []Profile
-	Roots         []Root
-	Movies        []Movie
-	Series        []Series
-	Clients       []Client
-	Prowlarr      *Prowlarr
-	Notifications []Notification
-	Requests      []Request
+	Settings map[string]string
+	// MinimumFileSizeMB is import_settings.minimum_file_size_mb; nil keeps
+	// v1's 100.
+	MinimumFileSizeMB *int
+	Users             []User
+	Profiles          []Profile
+	Roots             []Root
+	Movies            []Movie
+	Series            []Series
+	Clients           []Client
+	Prowlarr          *Prowlarr
+	Notifications     []Notification
+	Requests          []Request
 }
 
 // Module is v1's module_type.

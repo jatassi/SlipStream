@@ -12,6 +12,7 @@ import (
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/identity"
 	"github.com/jatassi/slipstream/internal/media"
+	"github.com/jatassi/slipstream/internal/nodes"
 	storagev1 "github.com/jatassi/slipstream/internal/pb/slipstream/storage/v1"
 	"github.com/jatassi/slipstream/internal/pb/slipstream/storage/v1/storagev1connect"
 	"github.com/jatassi/slipstream/internal/role"
@@ -80,6 +81,7 @@ func Config(tb testing.TB, lib *storage.DB[storage.Library], types ...works.Type
 		},
 		Changed:  discard{},
 		Describe: func(works.TypeID) (works.Description, bool) { return works.Description{}, false },
+		Names:    func(context.Context) (map[role.NodeID]nodes.Named, error) { return nil, nil },
 		Volumes:  discardVolumes{},
 		Cadence:  func() {},
 		Log:      slog.New(slog.DiscardHandler),

@@ -74,12 +74,8 @@ function Found({
       {found.map(({ node, path }) => (
         <ListRow
           key={`${node.node} ${path}`}
-          wrap
-          title={
-            <>
-              Found on {node.name}: <Data>{path}</Data>
-            </>
-          }
+          title={`Found on ${node.name}:`}
+          detail={<Data className="block wrap-anywhere text-muted">{path}</Data>}
           trailing={
             <Button
               size="small"

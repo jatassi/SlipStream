@@ -184,6 +184,9 @@ func (w writer) settings(d Description) error {
 			return err
 		}
 	}
+	if d.MinimumFileSizeMB != nil {
+		return w.exec(`UPDATE import_settings SET minimum_file_size_mb = ?`, *d.MinimumFileSizeMB)
+	}
 	return nil
 }
 

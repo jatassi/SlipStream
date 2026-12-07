@@ -32,10 +32,13 @@ function TypeRow({
         {root === undefined ? (
           <span className="text-small text-muted">No folder yet</span>
         ) : (
-          <span className="text-small text-muted">
-            <Data className="wrap-anywhere text-muted">{root.path}</Data> on{" "}
-            {nodes.find((node) => node.id === root.nodeId)?.name ?? root.nodeId}
-          </span>
+          <>
+            <span className="text-small text-muted">
+              <Data className="wrap-anywhere text-muted">{root.path}</Data> on{" "}
+              {nodes.find((node) => node.id === root.nodeId)?.name ?? root.nodeId}
+            </span>
+            {root.scan.held && <span className="text-small text-muted">{root.scan.summary}</span>}
+          </>
         )}
       </div>
       {root === undefined && (

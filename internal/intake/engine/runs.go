@@ -166,8 +166,8 @@ type View struct {
 	// Roots is how matching goes on each root, once brought in.
 	Roots []RootMatching
 	// Unsent is how many people brought in could get a Reset link and
-	// weren't sent one.
-	Unsent int
+	// weren't sent one, and Sent how many were.
+	Unsent, Sent int
 }
 
 type KindProgress struct {
@@ -178,7 +178,9 @@ type KindProgress struct {
 // RootMatching is a root's first comparison after a run: of the Works
 // brought in to it, how many have files.
 type RootMatching struct {
-	Root           roots.Root
+	Root roots.Root
+	// Label is the root's words, such as "Movies library root on den".
+	Label          string
 	Works, Matched int
 	Compared       bool
 	// Waiting is the root's Node while it isn't Ready and the comparison
@@ -283,7 +285,12 @@ func (in *Intake) progressIn(ctx context.Context, r storage.Reader[file], v *Vie
 		return err
 	}
 	unsent, err := unsentIn(ctx, r, v.Run.ID)
+	if err != nil {
+		return err
+	}
 	v.Unsent = len(unsent)
+	sent, err := q.CountSent(ctx, v.Run.ID.UUID)
+	v.Sent = int(sent)
 	return err
 }
 
@@ -313,6 +320,10 @@ func (in *Intake) matchingIn(ctx context.Context, r storage.Reader[file]) ([]Roo
 	if err != nil {
 		return nil, err
 	}
+	words, err := roots.WordsWith(ctx, r, in.cfg.Catalog.Describe)
+	if err != nil {
+		return nil, err
+	}
 	out := make([]RootMatching, 0, len(carried))
 	at := map[roots.ID]int{}
 	for _, c := range carried {
@@ -320,6 +331,7 @@ func (in *Intake) matchingIn(ctx context.Context, r storage.Reader[file]) ([]Roo
 		if err != nil {
 			return nil, err
 		}
+		m.Label = words[c.RootID]
 		at[c.RootID] = len(out)
 		out = append(out, m)
 	}

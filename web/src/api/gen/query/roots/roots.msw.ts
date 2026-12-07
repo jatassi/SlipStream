@@ -137,12 +137,14 @@ export const getListRootsResponseMock = (
     default: faker.datatype.boolean(),
     fileBytes: faker.number.int(),
     id: faker.string.uuid(),
+    label: faker.string.alpha({ length: { min: 10, max: 20 } }),
     nodeId: faker.string.uuid(),
     path: faker.string.alpha({ length: { min: 10, max: 20 } }),
     ...(faker.datatype.boolean()
       ? { rehome: { checked: faker.number.int(), total: faker.number.int() } }
       : {}),
     scan: {
+      held: faker.datatype.boolean(),
       lastAt: faker.helpers.arrayElement([
         faker.date.past().toISOString().slice(0, 19) + "Z",
         null,
@@ -188,12 +190,14 @@ export const getCreateRootResponseMock = (
   default: faker.datatype.boolean(),
   fileBytes: faker.number.int(),
   id: faker.string.uuid(),
+  label: faker.string.alpha({ length: { min: 10, max: 20 } }),
   nodeId: faker.string.uuid(),
   path: faker.string.alpha({ length: { min: 10, max: 20 } }),
   ...(faker.datatype.boolean()
     ? { rehome: { checked: faker.number.int(), total: faker.number.int() } }
     : {}),
   scan: {
+    held: faker.datatype.boolean(),
     lastAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
     running: faker.helpers.arrayElement([
       {
@@ -313,12 +317,14 @@ export const getRehomeRootResponseMock = (
   default: faker.datatype.boolean(),
   fileBytes: faker.number.int(),
   id: faker.string.uuid(),
+  label: faker.string.alpha({ length: { min: 10, max: 20 } }),
   nodeId: faker.string.uuid(),
   path: faker.string.alpha({ length: { min: 10, max: 20 } }),
   ...(faker.datatype.boolean()
     ? { rehome: { checked: faker.number.int(), total: faker.number.int() } }
     : {}),
   scan: {
+    held: faker.datatype.boolean(),
     lastAt: faker.helpers.arrayElement([faker.date.past().toISOString().slice(0, 19) + "Z", null]),
     running: faker.helpers.arrayElement([
       {

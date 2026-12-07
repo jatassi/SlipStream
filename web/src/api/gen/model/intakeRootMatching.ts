@@ -2,6 +2,8 @@ export interface IntakeRootMatching {
   /** The root's first comparison after the run finished */
   compared: boolean;
   contentType: string;
+  /** The root in words, such as Movies library root on den */
+  label: string;
   /** Of them, those with files */
   matched: number;
   path: string;

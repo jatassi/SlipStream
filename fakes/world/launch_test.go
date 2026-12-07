@@ -616,7 +616,7 @@ func TestTheE2EBinaryCensusListsItsEndpointsAtTheirDefaults(t *testing.T) {
 	t.Cleanup(func() { _ = os.RemoveAll(dir) })
 	var stderr strings.Builder
 	cmd := exec.CommandContext(worldtest.Context(t), testbin.E2E(t), "config", "--data-dir", dir)
-	cmd.Env = nodeenv.Environ("")
+	cmd.Env = nodeenv.Environ("", "")
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
 	if err != nil {

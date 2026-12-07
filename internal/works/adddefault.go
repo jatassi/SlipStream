@@ -273,7 +273,7 @@ func monitorSetting(t TypeID, d Description) addSetting {
 	}
 	c := setting.Choice[Preset]{Key: key, Label: d.Item.Many + " to monitor", Default: PresetAll}
 	for _, p := range presets {
-		c.Options = append(c.Options, setting.Option[Preset]{Value: p, Label: presetLabel(p, d)})
+		c.Options = append(c.Options, setting.Option[Preset]{Value: p, Label: d.PresetLabel(p)})
 	}
 	return addSetting{
 		key: key,
@@ -288,8 +288,8 @@ func monitorSetting(t TypeID, d Description) addSetting {
 	}
 }
 
-// presetLabel names p for d's Works, from its outermost level's noun.
-func presetLabel(p Preset, d Description) string {
+// PresetLabel names p for d's Works, from its outermost level's noun.
+func (d Description) PresetLabel(p Preset) string {
 	level := d.Work.One
 	if len(d.Levels) > 0 {
 		level = d.Levels[0].One

@@ -18467,6 +18467,10 @@
           "contentType": {
             "type": "string"
           },
+          "label": {
+            "description": "The root in words, such as Movies library root on den",
+            "type": "string"
+          },
           "matched": {
             "description": "Of them, those with files",
             "format": "int64",
@@ -18491,6 +18495,7 @@
         },
         "required": [
           "root",
+          "label",
           "path",
           "contentType",
           "works",
@@ -18627,6 +18632,11 @@
             },
             "type": "array"
           },
+          "sent": {
+            "description": "People brought in whose Reset link email went out",
+            "format": "int64",
+            "type": "integer"
+          },
           "snapshotAt": {
             "description": "When the snapshot was taken; absent while reading",
             "format": "date-time",
@@ -18667,7 +18677,8 @@
           "people",
           "kinds",
           "roots",
-          "unsent"
+          "unsent",
+          "sent"
         ],
         "type": "object"
       },
@@ -31330,6 +31341,10 @@
             "format": "uuid",
             "type": "string"
           },
+          "label": {
+            "description": "The root in words, such as Movies library root on den",
+            "type": "string"
+          },
           "nodeId": {
             "description": "The Storage Node whose disk holds it",
             "format": "uuid",
@@ -31377,6 +31392,7 @@
           "contentType",
           "nodeId",
           "path",
+          "label",
           "default",
           "state",
           "works",
@@ -31513,6 +31529,10 @@
       "RootsScan": {
         "additionalProperties": false,
         "properties": {
+          "held": {
+            "description": "First setup's SlipStream v1 step holds its scans, and summary says until when",
+            "type": "boolean"
+          },
           "lastAt": {
             "description": "When the last library scan of its folder finished; null until one has",
             "format": "date-time",
@@ -31552,7 +31572,8 @@
           "lastAt",
           "summary",
           "stopped",
-          "running"
+          "running",
+          "held"
         ],
         "type": "object"
       },

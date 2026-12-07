@@ -485,6 +485,28 @@ func (w *world) broughtIn(t *testing.T) {
 	if r := rows[i]; r.Reason.Code != "write_failed" || !strings.HasSuffix(r.Reason.Text, ". Everything else came over.") {
 		t.Errorf("the failing connection stays with %+v, want write_failed ending Everything else came over.", r.Reason)
 	}
+	w.searchesOff(t)
+}
+
+// searchesOff checks RSS sync and Backlog search read Off, though v1
+// never saved either.
+func (w *world) searchesOff(t *testing.T) {
+	t.Helper()
+	fields := decode[struct {
+		Settings []struct {
+			Key   string          `json:"key"`
+			Value json.RawMessage `json:"value"`
+		} `json:"settings"`
+	}](t, w.call(t, http.MethodGet, "/api/v1/search-settings", nil), http.StatusOK).Settings
+	got := map[string]string{}
+	for _, f := range fields {
+		if f.Key == "search.rssOn" || f.Key == "search.backlogOn" {
+			got[f.Key] = string(f.Value)
+		}
+	}
+	if want := map[string]string{"search.rssOn": "false", "search.backlogOn": "false"}; !maps.Equal(got, want) {
+		t.Errorf("after the bring-in automatic search reads %v, want %v", got, want)
+	}
 }
 
 func (w *world) grabbed(t *testing.T) []string {

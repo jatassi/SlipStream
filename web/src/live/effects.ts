@@ -38,6 +38,12 @@ const everyAccount = everyPath(/^\/api\/v1\/accounts\/[^/]+(\/sessions)?$/u);
 const everySignupLink = everyPath(/^\/api\/v1\/signup-links\/[^/]+$/u);
 const everyNaming = everyPath(/^\/api\/v1\/naming(\/|$)/u);
 const everyIntakeRun = everyPath(/^\/api\/v1\/intake\/runs\//u);
+const refreshIntake = (
+  _data: unknown,
+  { refresh }: { refresh: (filters: typeof everyIntakeRun) => void },
+) => {
+  refresh(everyIntakeRun);
+};
 
 export const effects = withCalendar(
   withHome({
@@ -53,6 +59,10 @@ export const effects = withCalendar(
     ...conversionEffects,
     ...requestEffects,
     ...portalEffects,
+    // A brought-in run's matching moves with files, scans and Nodes.
+    "files.changed": both(libraryEffects["files.changed"], refreshIntake),
+    "roots.changed": both(systemEffects["roots.changed"], refreshIntake),
+    "nodes.changed": both(systemEffects["nodes.changed"], refreshIntake),
     "works.content-types-changed": both(
       libraryEffects["works.content-types-changed"],
       portalEffects["works.content-types-changed"],

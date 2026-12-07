@@ -244,6 +244,7 @@ func launch(ctx context.Context, opts Options, fakes []fake.Spec) (_ *Run, err e
 		r.bindSink,
 		r.buildReleases,
 		r.writeFolders,
+		r.writeV1,
 		r.drawRelayOffsets,
 		r.serveFakes,
 		r.setFaults,
@@ -407,7 +408,7 @@ func (r *Run) trust(roots []byte) error {
 
 func (r *Run) probeBinary(ctx context.Context, _ *unwind) error {
 	var err error
-	if r.probe, err = r.resolve(ctx, r.binary.Path, "", filepath.Join(r.scratchDir, ".probe"), nodeenv.Environ(r.caFile)); err != nil {
+	if r.probe, err = r.resolve(ctx, r.binary.Path, "", filepath.Join(r.scratchDir, ".probe"), nodeenv.Environ(r.caFile, "")); err != nil {
 		return err
 	}
 	for _, id := range r.scenario.ContentTypes() {
@@ -444,11 +445,20 @@ func (r *Run) buildReleases(ctx context.Context, _ *unwind) error {
 	return nil
 }
 
-// writeFolders encodes the files of the Scenario's library folders with
-// the bundled tools, once per machine, and copies them into the media dir
-// before any root exists.
+// writeFolders encodes the files of the Scenario's library folders and
+// v1 roots with the bundled tools, once per machine, and copies them into
+// the media dir before any root exists.
 func (r *Run) writeFolders(ctx context.Context, _ *unwind) error {
-	if r.scenario.Library == nil || len(r.scenario.Library.Folders) == 0 {
+	var folders []scenario.LibraryFolder
+	if r.scenario.Library != nil {
+		folders = r.scenario.Library.Folders
+	}
+	if r.scenario.V1 != nil {
+		for _, root := range r.scenario.V1.Roots {
+			folders = append(folders, scenario.LibraryFolder{Folder: root.Folder, Files: root.Files})
+		}
+	}
+	if len(folders) == 0 {
 		return nil
 	}
 	cache, err := releases.CacheDir()
@@ -459,7 +469,10 @@ func (r *Run) writeFolders(ctx context.Context, _ *unwind) error {
 	if err != nil {
 		return err
 	}
-	for _, f := range r.scenario.Library.Folders {
+	for _, f := range folders {
+		if err := os.MkdirAll(filepath.Join(r.mediaDir(), f.Folder), 0o750); err != nil {
+			return fmt.Errorf("library folder %s: %w", f.Folder, err)
+		}
 		for _, m := range f.Files {
 			if err := b.Write(ctx, m, filepath.Join(r.mediaDir(), f.Folder, filepath.FromSlash(m.Path))); err != nil {
 				return fmt.Errorf("library folder %s: %w", f.Folder, err)
@@ -566,7 +579,7 @@ func (r *Run) prepareNodes(ctx context.Context, _ *unwind) error {
 	listen := setup.ListenKeys(r.probe)
 	for i, n := range r.nodes {
 		name := n.spec.Name
-		env := nodeenv.Environ(r.caFile)
+		env := nodeenv.Environ(r.caFile, r.v1Home(name))
 		if offset, ok := r.relayOffsets[name]; ok {
 			env = append(env, relayEnv(offset)...)
 		}
@@ -596,7 +609,7 @@ func (r *Run) prepareNodes(ctx context.Context, _ *unwind) error {
 		if err != nil {
 			return err
 		}
-		if err := r.admit(name, resolved, nodeenv.World(r.caFile)); err != nil {
+		if err := r.admit(name, resolved, nodeenv.World(r.caFile, r.v1Home(name))); err != nil {
 			return err
 		}
 	}
@@ -864,7 +877,7 @@ func (r *Run) pinPorts(ctx context.Context, _ *unwind) error {
 		if err != nil {
 			return err
 		}
-		if err := r.admit(name, resolved, nodeenv.World(r.caFile)); err != nil {
+		if err := r.admit(name, resolved, nodeenv.World(r.caFile, r.v1Home(name))); err != nil {
 			return err
 		}
 	}

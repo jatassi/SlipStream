@@ -35,7 +35,7 @@ func TestAdmitRefuses(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			r := &Run{used: map[string]bool{}}
-			err := r.admit("home", node.Resolved{Keys: []node.Key{seed, c.key}, Census: []string{}}, nodeenv.World("/runs/r1/ca.pem"))
+			err := r.admit("home", node.Resolved{Keys: []node.Key{seed, c.key}, Census: []string{}}, nodeenv.World("/runs/r1/ca.pem", ""))
 			if err == nil || err.Error() != c.want {
 				t.Fatalf("err = %v, want %s", err, c.want)
 			}
@@ -64,7 +64,11 @@ func TestEveryDivergenceIsUsedByTheCatalog(t *testing.T) {
 		}
 		endpoints := fakeEndpoints(s)
 		for i := range s.Nodes {
-			use(t, used, "catalog "+name+" node "+s.Nodes[i].Name, settings(configKeys(t, s, i, listen, endpoints), nodeenv.World("ca.pem")))
+			home := ""
+			if s.V1 != nil && s.V1.Node == s.Nodes[i].Name {
+				home = "v1-home"
+			}
+			use(t, used, "catalog "+name+" node "+s.Nodes[i].Name, settings(configKeys(t, s, i, listen, endpoints), nodeenv.World("ca.pem", home)))
 		}
 		if slices.ContainsFunc(s.Nodes, func(n scenario.Node) bool { return n.Setup == scenario.SetupController }) {
 			use(t, used, "catalog "+name, databaseSettings(setup.TCPPeers))
@@ -76,7 +80,7 @@ func TestEveryDivergenceIsUsedByTheCatalog(t *testing.T) {
 	}
 	endpoints := fakeEndpoints(network)
 	for i := range network.Nodes {
-		use(t, used, "the network home node "+network.Nodes[i].Name, settings(configKeys(t, network, i, listen, endpoints), nodeenv.World("ca.pem")))
+		use(t, used, "the network home node "+network.Nodes[i].Name, settings(configKeys(t, network, i, listen, endpoints), nodeenv.World("ca.pem", "")))
 	}
 	var all []string
 	for _, d := range divergences {

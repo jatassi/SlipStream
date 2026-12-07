@@ -141,6 +141,13 @@ func TestAHeldLibraryScanSkipsOwnedAndReadsNothing(t *testing.T) {
 	if keys, pending := w.keys(t), w.entries(t, false); len(keys) != 0 || len(pending) != 0 {
 		t.Errorf("a held scan left Works %v and Pending imports %v, want none", keys, pending)
 	}
+	lines, err := w.im.Lines(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if l := lines[w.root.ID]; !l.Held || l.Summary != heldSkip {
+		t.Errorf("the held root's line is %+v, want held with %q", l, heldSkip)
+	}
 }
 
 func TestTheHoldsEndStartsTheFirstScanOfEachReadyRoot(t *testing.T) {

@@ -20,6 +20,7 @@ const stopped: RootsScan = {
     "Library scan stopped because 1,912 of 2,000 files are gone. Check the disk or share it is on, then scan again.",
   stopped: { gone: 1912, of: 2000 },
   running: null,
+  held: false,
 };
 
 const rowOf = (root: RootsRoot) => page.getByRole("row").filter({ hasText: root.path });
@@ -36,6 +37,14 @@ const menuItems = async (root: RootsRoot) => {
 };
 
 const rowActions = ["Edit", "Move root…", "Delete"];
+
+test("a root whose scans first setup holds says until when", async () => {
+  const held = "Library scan waits until you bring in SlipStream v1 or skip that step.";
+  serveRoots({ roots: [{ ...filmsRoot, scan: { ...notScanned, held: true, summary: held } }] });
+  openRoots();
+  await expect.element(rowOf(filmsRoot).getByText(held)).toBeVisible();
+});
+
 test("a root never scanned says so, and a scanned root says when and what the scan found", async () => {
   serveRoots({ roots: [filmsRoot, { ...archiveRoot, scan: scanned }] });
   openRoots();

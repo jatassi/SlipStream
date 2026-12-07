@@ -11,17 +11,20 @@ function useNextSteps(run: IntakeRun): Step[] {
   const pending = useCounts()?.pendingImports ?? 0;
   const noEmail = run.people.filter((person) => !person.you && person.email === "").length;
   const steps: Step[] = [
-    { words: "Turn on automatic search when SlipStream v1 is stopped", href: "/tasks" },
+    {
+      words: "Turn on automatic search when SlipStream v1 is stopped.",
+      href: "/settings/automatic-search",
+    },
   ];
   if (run.plex !== undefined) {
-    steps.push({ words: "Connect Plex", href: "/settings/media-servers" });
+    steps.push({ words: "Connect Plex.", href: "/settings/media-servers" });
   }
   if ((stays.get("indexer") ?? 0) > 0) {
-    steps.push({ words: "Add your indexers in Indexers", href: "/settings/indexers" });
+    steps.push({ words: "Add your indexers in Indexers.", href: "/settings/indexers" });
   }
   if (pending > 0) {
     steps.push({
-      words: `${counted(pending, { one: "folder waits", many: "folders wait" })} in Pending imports`,
+      words: `${counted(pending, { one: "folder waits", many: "folders wait" })} in Pending imports.`,
       href: "/library/pending",
     });
   }

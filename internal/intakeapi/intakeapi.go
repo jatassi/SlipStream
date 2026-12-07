@@ -185,6 +185,7 @@ type run struct {
 	Kinds         []kindProgress   `json:"kinds" nullable:"false" doc:"Rows brought in so far per kind, once bringing in started"`
 	Roots         []rootMatching   `json:"roots" nullable:"false" doc:"How matching files goes on each library root, once brought in"`
 	Unsent        int              `json:"unsent" doc:"People brought in a Reset link reaches who weren't sent one"`
+	Sent          int              `json:"sent" doc:"People brought in whose Reset link email went out"`
 }
 
 type kindProgress struct {
@@ -195,6 +196,7 @@ type kindProgress struct {
 
 type rootMatching struct {
 	Root        string `json:"root" format:"uuid"`
+	Label       string `json:"label" doc:"The root in words, such as Movies library root on den"`
 	Path        string `json:"path"`
 	ContentType string `json:"contentType"`
 	Works       int    `json:"works" doc:"Works brought in to the root"`
@@ -212,7 +214,7 @@ func runOf(v engine.View, source func(works.TypeID) string) run {
 	out := run{
 		ID: idOf(r.ID.UUID), Source: string(r.Source), Node: idOf(r.Node.UUID), Path: r.Path, State: string(r.State),
 		Counts: []count{}, Folders: []folder{}, Profiles: []profile{}, People: []person{}, Kinds: []kindProgress{}, Roots: []rootMatching{},
-		Unsent: v.Unsent,
+		Unsent: v.Unsent, Sent: v.Sent,
 	}
 	if v.Waiting != "" {
 		out.NotResponding = source(v.Waiting)
@@ -222,7 +224,7 @@ func runOf(v engine.View, source func(works.TypeID) string) run {
 	}
 	for _, m := range v.Roots {
 		out.Roots = append(out.Roots, rootMatching{
-			Root: idOf(m.Root.ID.UUID), Path: m.Root.Path, ContentType: string(m.Root.ContentType), Works: m.Works, Matched: m.Matched,
+			Root: idOf(m.Root.ID.UUID), Label: m.Label, Path: m.Root.Path, ContentType: string(m.Root.ContentType), Works: m.Works, Matched: m.Matched,
 			Compared: m.Compared, Waiting: m.Waiting,
 		})
 	}

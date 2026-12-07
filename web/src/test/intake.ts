@@ -30,6 +30,7 @@ export const v1Run = (state: IntakeRun["state"], over: Partial<IntakeRun> = {}):
   kinds: [],
   roots: [],
   unsent: 0,
+  sent: 0,
   ...over,
 });
 

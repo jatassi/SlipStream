@@ -32,19 +32,25 @@ type Played struct {
 	Windows bool
 }
 
-// Playing is the client of kind on each Node the Scenario gives one, each
-// downloading into that Node's folder under dir.
+// Playing is the client of kind on each Node the Scenario gives one, and
+// SlipStream v1's, each downloading into its Node's folder under dir.
 func Playing(s scenario.Scenario, kind, dir string) []Played {
 	var out []Played
+	play := func(node string, c scenario.DownloadClient) {
+		if c.Kind != kind {
+			return
+		}
+		at := Folder(dir, node)
+		folder := cmp.Or(c.Folder, at)
+		out = append(out, Played{Node: node, DownloadClient: c, Dir: at, Folder: folder, Windows: len(folder) >= 2 && folder[1] == ':'})
+	}
 	for _, n := range s.Nodes {
 		for _, c := range n.DownloadClients {
-			if c.Kind != kind {
-				continue
-			}
-			at := Folder(dir, n.Name)
-			folder := cmp.Or(c.Folder, at)
-			out = append(out, Played{Node: n.Name, DownloadClient: c, Dir: at, Folder: folder, Windows: len(folder) >= 2 && folder[1] == ':'})
+			play(n.Name, c)
 		}
+	}
+	if s.V1 != nil && s.V1.DownloadClient != nil {
+		play(s.V1.Node, *s.V1.DownloadClient)
 	}
 	return out
 }

@@ -152,30 +152,33 @@ func (v1Part) Settings(ctx context.Context, db *v1db.DB) ([]intake.Setting, erro
 		return nil, err
 	}
 	var out []intake.Setting
-	word := func(source, key string, words map[string]string) {
+	word := func(source, label, key string, words map[string]string, named func(string) string) {
 		v, ok := values[source]
 		switch {
 		case !ok:
 		case words[v] == "":
-			out = append(out, intake.V1Stays(source, intake.Because(intake.NoSetting)))
+			out = append(out, intake.V1Stays(source, label, intake.Because(intake.NoSetting)))
 		default:
-			out = append(out, intake.V1Takes(source, intake.SectionAddDefaults, t, key, words[v]))
+			out = append(out, intake.V1Takes(source, label, intake.SectionAddDefaults, t, key, words[v], named(words[v])))
 		}
 	}
-	word("addflow_series_search_on_add", string(t)+".add.search", v1Searches)
-	word("addflow_series_monitor_on_add", string(t)+".add.monitor", v1Presets)
+	word("addflow_series_search_on_add", "Search after adding a series", string(t)+".add.search", v1Searches,
+		func(v string) string { return Description.ScopeLabel(works.SearchScope(v)) })
+	word("addflow_series_monitor_on_add", "Episodes to monitor when adding a series", string(t)+".add.monitor", v1Presets,
+		func(v string) string { return Description.PresetLabel(works.Preset(v)) })
 	if v, ok := values["addflow_series_include_specials"]; ok {
-		out = append(out, intake.V1Takes("addflow_series_include_specials", intake.SectionAddDefaults, t, string(t)+".add.asides", v == "true"))
+		out = append(out, intake.V1Takes("addflow_series_include_specials", "Include specials when adding a series", intake.SectionAddDefaults, t, string(t)+".add.asides", v == "true",
+			intake.OnOff(v == "true")))
 	}
 	if v, ok := values["requests_default_tv_quota"]; ok {
-		out = append(out, intake.V1Limit("requests_default_tv_quota", t, v))
+		out = append(out, intake.V1Limit("requests_default_tv_quota", "Series Requests a week", t, v))
 	}
-	out = append(out, intake.V1Defaults("tv", values)...)
+	out = append(out, intake.V1Defaults("tv", "series", values)...)
 	v1, err := db.Naming(ctx, "tv")
 	if err != nil {
 		return nil, err
 	}
-	return append(out, intake.V1Names("module_naming_settings.tv", t, declaration, Def.TRaSH(), v1, true,
+	return append(out, intake.V1Names("module_naming_settings.tv", "Series file and folder names", t, declaration, Def.TRaSH(), v1, true,
 		v1["series-folder"], map[string]string{"levels.1": v1["season-folder"], "aside": v1["specials-folder"]},
 		map[string]string{"file." + standard: v1["episode-file.standard"], "file." + daily: v1["episode-file.daily"], "file." + absolute: v1["episode-file.anime"]})), nil
 }

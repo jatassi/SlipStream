@@ -2,6 +2,8 @@ import type { RootsRunning } from "./rootsRunning.ts";
 import type { RootsStopped } from "./rootsStopped.ts";
 
 export interface RootsScan {
+  /** First setup's SlipStream v1 step holds its scans, and summary says until when */
+  held: boolean;
   /**
    * When the last library scan of its folder finished; null until one has
    * @nullable
