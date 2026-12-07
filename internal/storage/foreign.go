@@ -27,8 +27,9 @@ var (
 // opens read-only, or immutable when no -wal is beside it, so the program
 // that owns it is stopped. The copy is VACUUM INTO dst+".part", which
 // takes what is still in the WAL, then quick_check on the copy, then a
-// rename. Any earlier dst+".part" is removed first.
-func CopyForeign(ctx context.Context, src, dst string) (err error) {
+// rename. Any earlier dst+".part" is removed first. t times the read
+// of src.
+func CopyForeign(ctx context.Context, src, dst string, t Timings) (err error) {
 	part := dst + ".part"
 	if err := removeIfThere(part); err != nil {
 		return err
@@ -42,7 +43,7 @@ func CopyForeign(ctx context.Context, src, dst string) (err error) {
 	if err != nil {
 		return err
 	}
-	if err := foreignVacuum(ctx, src, immutable, part); err != nil {
+	if err := foreignVacuum(ctx, src, immutable, part, t); err != nil {
 		return err
 	}
 	if err := foreignCheck(ctx, part); err != nil {
@@ -85,11 +86,11 @@ func exists(p string) (bool, error) {
 	return true, nil
 }
 
-func foreignVacuum(ctx context.Context, src string, immutable bool, part string) (err error) {
+func foreignVacuum(ctx context.Context, src string, immutable bool, part string, t Timings) (err error) {
 	if _, err := os.Stat(src); err != nil {
 		return fmt.Errorf("open the database: %w", err)
 	}
-	name := dsn(src, policy{}, DefaultTimings(), roleForeign)
+	name := dsn(src, policy{}, t, roleForeign)
 	if immutable {
 		name += "&immutable=1"
 	}

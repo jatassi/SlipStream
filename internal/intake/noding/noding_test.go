@@ -3,6 +3,8 @@ package noding_test
 import (
 	"bytes"
 	"database/sql"
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -71,12 +73,12 @@ func TestTheControllerPullsWhatTheNodeTook(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(taken, "left-from-before.db"), nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	svc, err := noding.New(taken, layout, "jack")
+	svc, err := noding.New(taken, layout, "jack", storage.DefaultTimings())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if es, err := os.ReadDir(taken); err != nil || len(es) != 0 {
-		t.Fatalf("the taken folder at start holds %v, %v; want nothing", es, err)
+	if _, err := os.Stat(filepath.Join(taken, "left-from-before.db")); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("the snapshot left from before is still there: %v", err)
 	}
 
 	f, err := svc.Find(t.Context(), &intakev1.FindRequest{})
@@ -121,7 +123,7 @@ func TestTheControllerPullsWhatTheNodeTook(t *testing.T) {
 }
 
 func TestTakeRefusesAFileItCantSnapshot(t *testing.T) {
-	svc, err := noding.New(t.TempDir(), install.Layout{GOOS: runtime.GOOS}, "jack")
+	svc, err := noding.New(t.TempDir(), install.Layout{GOOS: runtime.GOOS}, "jack", storage.DefaultTimings())
 	if err != nil {
 		t.Fatal(err)
 	}

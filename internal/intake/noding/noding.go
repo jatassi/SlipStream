@@ -27,19 +27,18 @@ type Service struct {
 	dir     string
 	layout  install.Layout
 	account string
+	timings storage.Timings
 }
 
-// New serves IntakeService over the folder dir, which it empties: a
-// snapshot a Node took before it started again is stale. layout is the
-// Node's process facts and account the account SlipStream runs as.
-func New(dir string, layout install.Layout, account string) (*Service, error) {
+// New serves IntakeService over the folder dir, which it removes: a
+// snapshot a Node took before it started again is stale. The first Take
+// makes dir again. layout is the Node's process facts, account the
+// account SlipStream runs as and t the Node's storage Timings.
+func New(dir string, layout install.Layout, account string, t storage.Timings) (*Service, error) {
 	if err := os.RemoveAll(dir); err != nil {
 		return nil, fmt.Errorf("empty the taken folder: %w", err)
 	}
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return nil, fmt.Errorf("make the taken folder: %w", err)
-	}
-	return &Service{dir: dir, layout: layout, account: account}, nil
+	return &Service{dir: dir, layout: layout, account: account, timings: t}, nil
 }
 
 // V1Places is where SlipStream v1 keeps slipstream.db on l's OS by
@@ -85,7 +84,10 @@ func (s *Service) Take(ctx context.Context, req *intakev1.TakeRequest) (*intakev
 	if !filepath.IsAbs(req.GetPath()) {
 		return nil, rpc.Errorf(rpc.CodeInvalidArgument, "%q isn't an absolute path", req.GetPath())
 	}
-	if err := storage.CopyForeign(ctx, req.GetPath(), dst); err != nil {
+	if err := os.MkdirAll(s.dir, 0o700); err != nil {
+		return nil, fmt.Errorf("make the taken folder: %w", err)
+	}
+	if err := storage.CopyForeign(ctx, req.GetPath(), dst, s.timings); err != nil {
 		return nil, takeError(err)
 	}
 	info, err := os.Stat(dst)
