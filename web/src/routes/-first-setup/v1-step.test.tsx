@@ -77,7 +77,7 @@ test("Fetching says how many records are looked up", async () => {
   await expect.element(page.getByText("Looking up your films… 1,200 of 3,400")).toBeVisible();
 });
 
-test("the preview leads with what comes over, and a refused email shows under its field", async () => {
+test("the preview leads with what comes over, names each person's email once, and a refused email shows under its field", async () => {
   const { server } = open({ run: readyRun, refuseEmail: 3 });
   await expect
     .element(
@@ -87,6 +87,14 @@ test("the preview leads with what comes over, and a refused email shows under it
     )
     .toBeVisible();
   await expect.element(page.getByText("/data/films, 1,204 films.")).toBeVisible();
+  const people = page.getByRole("table", { name: "People" });
+  await expect.element(people.getByText("ada@example.test")).toBeVisible();
+  expect(people.getByText("This is you").elements()).toHaveLength(1);
+  const shown = people
+    .getByText(/^Email for /u)
+    .elements()
+    .filter((label) => label.getBoundingClientRect().width > 1);
+  expect(shown).toHaveLength(0);
   const email = page.getByRole("textbox", { name: "Email for theo" });
   await userEvent.fill(email, "ada@example.test");
   await userEvent.click(page.getByRole("button", { name: "Bring in" }));

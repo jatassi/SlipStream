@@ -15,9 +15,12 @@ export function TextField({
   description,
   data = false,
   action,
+  labelHidden = false,
   ...input
 }: InputProps & {
   label: string;
+  /** Keeps the label for screen readers only, where a column header already names the field. */
+  labelHidden?: boolean;
   format?: (value: string) => string;
   description?: string | undefined;
   /** Sets the value in Data, for a value someone copies or compares, such as a path. */
@@ -27,7 +30,7 @@ export function TextField({
 }) {
   const field = useFieldContext<string>();
   return (
-    <Field label={label} help={description} error={errorText(field.state.meta.errors)}>
+    <Field label={labelHidden ? <span className="sr-only">{label}</span> : label} help={description} error={errorText(field.state.meta.errors)}>
       <div className="flex items-center gap-2">
         <Input
           {...input}

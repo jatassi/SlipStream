@@ -1,10 +1,18 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
+
 import { isApiError } from "../../api/errors";
 import type { IntakePerson, IntakeRun, PatchIntakeRunInputBody } from "../../api/gen/model";
+import { sessionQuery } from "../../session/session";
 import { Checkbox } from "../../ui/checkbox";
 import { useAppForm } from "../../ui/form";
 import { Section } from "../../ui/section";
 import { type Column, Table } from "../../ui/table";
 import { Failure, type Patch, useSaving } from "./v1-saving";
+
+/** The signed-in Admin's own email, which the row marked This is you keeps. */
+function YourEmail() {
+  return <span>{useSuspenseQuery(sessionQuery).data?.account.email}</span>;
+}
 
 /** A person's email, saved as it is left; a refusal shows under it. */
 function EmailCell({ person, patch }: { person: IntakePerson; patch: Patch }) {
@@ -22,7 +30,7 @@ function EmailCell({ person, patch }: { person: IntakePerson; patch: Patch }) {
     },
   });
   if (person.you) {
-    return <span>This is you</span>;
+    return <YourEmail />;
   }
   return (
     <form
@@ -45,6 +53,7 @@ function EmailCell({ person, patch }: { person: IntakePerson; patch: Patch }) {
         {(field) => (
           <field.TextField
             label={`Email for ${person.username}`}
+            labelHidden
             type="email"
             autoComplete="off"
             spellCheck={false}
