@@ -1,0 +1,8 @@
+{{define "subject"}}Set your PIN for {{.ServerName}}{{end}}
+{{define "body"}}{{.AdminName}} moved SlipStream to a new version. Your Requests came with you. Sign in with this email and a 4-digit PIN you choose. The link works once, until {{.Expires}}.
+
+{{button "Set your PIN" .URL}}{{end}}
+{{define "footer"}}
+If the button doesn't work, open this address: {{.URL}}
+
+If you didn't expect this email, you can ignore it. Nothing changes until the link is used.{{end}}

@@ -4,7 +4,7 @@ import { page, userEvent } from "vitest/browser";
 
 import type { IdentityLinkView } from "../api/gen/model";
 import { iPhonePasskey, passkeysAt, passkeysHere, recorder, stubPasskeys } from "../test/account";
-import { problem } from "../test/handlers";
+import { grace, problem } from "../test/handlers";
 import { graceSignedIn, linkServer, liveLink } from "../test/links";
 import { renderApp } from "../test/render-app";
 import { whenWords } from "../ui/time-words";
@@ -154,6 +154,18 @@ test("a Reset link sets a new PIN, shows the passkeys to delete, offers a new on
     { method: "POST", url: "/api/v1/reset-links/by-token/tok-1/pin", body: { pin: "1357" } },
     { method: "DELETE", url: "/api/v1/passkeys/p-iphone", body: null },
   ]);
+});
+
+test("a Reset link to an Account with no PIN reads Set your PIN and signs nobody out", async () => {
+  renderApp({
+    path: "/reset#token=tok-1",
+    handlers: linkServer("reset-links", [liveLink(grace.email, true)]).handlers,
+  });
+  await expect.element(page.getByRole("heading", { name: "Set your PIN" })).toBeVisible();
+  await expect
+    .element(page.getByText("Choose a four-digit PIN for grace@example.test."))
+    .toBeVisible();
+  await expect.element(page.getByText(/signs you out/u)).not.toBeInTheDocument();
 });
 
 test("a confirm link changes the email and says so", async () => {

@@ -11,6 +11,7 @@ import type { StepProps } from "./steps";
 export type Flow = {
   readonly token: string;
   readonly email: string;
+  readonly setPin: boolean;
   readonly support: PasskeySupport;
   readonly passkeys: readonly IdentityPasskey[];
   readonly linkDied: () => void;
@@ -45,10 +46,16 @@ export function NewPin({ flow, next }: StepProps<Flow>) {
         void form.handleSubmit();
       }}
     >
-      <p>
-        Choose a new four-digit PIN for <span className="text-text">{flow.email}</span>. Saving it
-        signs you out on every device.
-      </p>
+      {flow.setPin ? (
+        <p>
+          Choose a four-digit PIN for <span className="text-text">{flow.email}</span>.
+        </p>
+      ) : (
+        <p>
+          Choose a new four-digit PIN for <span className="text-text">{flow.email}</span>. Saving it
+          signs you out on every device.
+        </p>
+      )}
       <form.AppForm>
         <form.AppField name="pin">{(field) => <field.NewPinPad />}</form.AppField>
         <form.FormAlert />
