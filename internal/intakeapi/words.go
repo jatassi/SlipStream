@@ -58,7 +58,7 @@ func words(r intake.Reason, describe Describer) string {
 	case intake.Slots:
 		return "SlipStream keeps one file per Target in each Profile."
 	case intake.Anime:
-		return "Set Episode order to Absolute on the series to keep it."
+		return a["sentence"]
 	case intake.Provider:
 		return fmt.Sprintf("SlipStream doesn't send to %s.", a["provider"])
 	case intake.Client:

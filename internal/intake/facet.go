@@ -92,9 +92,9 @@ type Work struct {
 	// Own is the part's own reading of the Work's monitoring, which only
 	// its Monitor reads.
 	Own []byte
-	// Stays is the part's reason the Work stays behind whatever the
-	// mappings, nil when it may come over.
-	Stays *Reason
+	// Note is what of the Work stays behind while the Work comes over,
+	// such as v1's anime format, nil for nothing.
+	Note *Reason
 }
 
 // Section is the owner whose settings a Setting patches.
@@ -120,7 +120,13 @@ type Setting struct {
 	Patch    setting.Patch
 	// Stays is why it stays behind, nil when Section takes it.
 	Stays *Reason
+	// Note is how Patch changed v1's value, such as a limit lowered to
+	// MaxLimit, nil when it carries the value as v1 had it.
+	Note *Reason
 }
+
+// MaxLimit is the largest weekly Request limit SlipStream keeps.
+const MaxLimit = 100
 
 // Entity is what a v1 Request asks for: Kind is v1's entity_type (movie,
 // series, season or episode), with its Aired numbers.

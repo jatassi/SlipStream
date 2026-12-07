@@ -375,7 +375,7 @@ func (in *Intake) fetch(ctx context.Context, run Run, s Snapshot) (map[RowKey]*i
 	answers := in.prepareAll(ctx, run, keysOf(s))
 	out := map[RowKey]*intake.Reason{}
 	for _, w := range s.Works {
-		if w.Stays != nil || w.Key == "" {
+		if w.Key == "" {
 			continue
 		}
 		r, err := verdict(typeKey{w.Type, w.Key}, answers)
@@ -421,9 +421,7 @@ func keysOf(s Snapshot) []typeKey {
 		}
 	}
 	for _, w := range s.Works {
-		if w.Stays == nil {
-			want(typeKey{w.Type, w.Key})
-		}
+		want(typeKey{w.Type, w.Key})
 	}
 	for _, q := range s.Requests {
 		want(typeKey{q.Type, q.Key})

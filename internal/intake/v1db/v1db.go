@@ -3,6 +3,7 @@
 package v1db
 
 import (
+	"context"
 	"fmt"
 	"path"
 	"strings"
@@ -87,4 +88,39 @@ func Slashed(p string) string {
 		return "/" + path.Clean(p[1:])
 	}
 	return path.Clean(p)
+}
+
+// Values is the value of each of keys v1's settings table holds.
+func (db *DB) Values(ctx context.Context, keys ...string) (map[string]string, error) {
+	q := `SELECT key, coalesce(value, '') FROM settings WHERE key IN (?` + strings.Repeat(", ?", len(keys)-1) + `)`
+	args := make([]any, len(keys))
+	for i, k := range keys {
+		args[i] = k
+	}
+	return db.pairs(ctx, q, args...)
+}
+
+// Naming is v1's naming settings of module by setting_key.
+func (db *DB) Naming(ctx context.Context, module string) (map[string]string, error) {
+	return db.pairs(ctx, `SELECT setting_key, setting_value FROM module_naming_settings WHERE module_type = ?`, module)
+}
+
+func (db *DB) pairs(ctx context.Context, q string, args ...any) (map[string]string, error) {
+	rows, err := db.Query(ctx, q, args...)
+	if err != nil {
+		return nil, fmt.Errorf("read v1's settings: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	out := map[string]string{}
+	for rows.Next() {
+		var k, v string
+		if err := rows.Scan(&k, &v); err != nil {
+			return nil, fmt.Errorf("read v1's settings: %w", err)
+		}
+		out[k] = v
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("read v1's settings: %w", err)
+	}
+	return out, nil
 }

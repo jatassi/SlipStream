@@ -90,9 +90,6 @@ var (
 	approved = map[string]bool{"approved": true, "searching": true, "downloading": true, "failed": true, "available": true}
 )
 
-// maxLimit is the largest weekly Request limit SlipStream keeps.
-const maxLimit = 100
-
 // Plan is one row per row of s: brought in, already held, or staying
 // behind with its reason, and only one of these.
 func Plan(s Snapshot, f Facts, m Mappings) []Row {
@@ -125,20 +122,24 @@ func (p *planner) add(k RowKey, label string, o Outcome, r *intake.Reason) {
 }
 
 // choose is a row that comes over unless the Admin leaves it behind.
-func (p *planner) choose(k RowKey, label string, stays *intake.Reason) {
+func (p *planner) choose(k RowKey, label string) { p.chooseWith(k, label, nil, nil) }
+
+// chooseWith is choose for a row that stays for stays, or comes over
+// with note.
+func (p *planner) chooseWith(k RowKey, label string, stays, note *intake.Reason) {
 	switch {
 	case stays != nil:
 		p.add(k, label, Stay, stays)
 	case p.m.Leave[k.String()]:
 		p.add(k, label, Stay, intake.Because(intake.Left))
 	default:
-		p.add(k, label, Bring, nil)
+		p.add(k, label, Bring, note)
 	}
 }
 
 func (p *planner) settings() {
 	for _, s := range p.s.Settings {
-		p.choose(RowKey{KindSetting, s.SourceID}, s.Label, s.Stays)
+		p.chooseWith(RowKey{KindSetting, s.SourceID}, s.Label, s.Stays, s.Note)
 	}
 }
 
@@ -154,7 +155,7 @@ func (p *planner) mail() {
 		if p.f.MailSet {
 			p.add(k, host, Have, nil)
 		} else {
-			p.choose(k, host, nil)
+			p.choose(k, host)
 		}
 		return
 	}
@@ -171,7 +172,7 @@ func (p *planner) clients() {
 		case p.f.Held[c.SourceID]:
 			p.add(k, c.Name, Have, nil)
 		default:
-			p.choose(k, c.Name, nil)
+			p.choose(k, c.Name)
 		}
 	}
 }
@@ -191,7 +192,7 @@ func (p *planner) connections(mine func(Connection)) {
 			case !adminSends[c.Type]:
 				p.add(k, c.Name, Stay, intake.Because(intake.Provider, "provider", c.Type))
 			default:
-				p.choose(k, c.Name, nil)
+				p.choose(k, c.Name)
 			}
 		}
 	}
@@ -205,7 +206,7 @@ func (p *planner) mine(c Connection) {
 	case !memberSends[c.Type]:
 		p.add(k, c.Name, Stay, intake.Because(intake.Provider, "provider", c.Type))
 	default:
-		p.choose(k, c.Name, nil)
+		p.choose(k, c.Name)
 	}
 }
 
@@ -233,14 +234,12 @@ func (p *planner) works() {
 			p.brought[w.Type] = map[works.Key]bool{}
 		}
 		p.brought[w.Type][w.Key] = true
-		p.rows = append(p.rows, Row{RowKey: k, Label: w.Label, Outcome: Bring, Folder: p.f.Found[k]})
+		p.rows = append(p.rows, Row{RowKey: k, Label: w.Label, Outcome: Bring, Reason: w.Note, Folder: p.f.Found[k]})
 	}
 }
 
 func (p *planner) workStays(k RowKey, w TypedWork) *intake.Reason {
 	switch {
-	case w.Stays != nil:
-		return w.Stays
 	case w.Key == "":
 		return intake.Because(intake.NoKey)
 	case p.f.Fetched[k] != nil:
@@ -286,7 +285,7 @@ func (p *planner) members() {
 		}
 		var note *intake.Reason
 		for _, l := range p.s.Limits {
-			if l.Person == pe.ID && l.Quota != nil && *l.Quota > maxLimit {
+			if l.Person == pe.ID && l.Quota != nil && *l.Quota > intake.MaxLimit {
 				note = intake.Because(intake.Capped, "person", pe.Username, "value", formatInt(*l.Quota))
 			}
 		}

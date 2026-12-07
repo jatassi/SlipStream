@@ -128,6 +128,13 @@ func TestFromTRaSHPlacesTheEditionAndTarget(t *testing.T) {
 			"{Series CleanTitleWithoutYear} {(Series Year)}",
 			"{Series CleanTitleWithoutYear} - S{season:00}E{episode:00} - {Episode CleanTitle:90} - {Edition} {Target} " + facts,
 		},
+		{
+			formats.Sonarr,
+			"{Series Title}",
+			"{Series Title} - S{season:00}E{episode:00} - {Quality Title}",
+			"{Series Title}",
+			"{Series Title} - S{season:00}E{episode:00} - {Edition} {Target} - {Quality Title}",
+		},
 	} {
 		folder, file := fromTRaSH(t, c.app, c.folder, c.file)
 		if folder != c.wantFolder || file != c.wantFile {

@@ -58,7 +58,7 @@ func TestEachV1RowHasItsOutcome(t *testing.T) {
 		code    intake.Code
 	}{
 		{"a Work under a mapped folder", nil, work, engine.Bring, ""},
-		{"a Work its part keeps", func(c *planCase) { c.s.Works[0].Stays = &intake.Reason{Code: intake.Anime} }, work, engine.Stay, intake.Anime},
+		{"a Work whose part notes what stays", func(c *planCase) { c.s.Works[0].Note = &intake.Reason{Code: intake.Anime} }, work, engine.Bring, intake.Anime},
 		{"a Work with no key", func(c *planCase) { c.s.Works[0].Key = "" }, work, engine.Stay, intake.NoKey},
 		{"a Work with no record", func(c *planCase) {
 			c.f.Fetched = map[engine.RowKey]*intake.Reason{work: {Code: intake.NoRecord}}
@@ -107,6 +107,8 @@ func TestEachV1RowHasItsOutcome(t *testing.T) {
 		{"a setting", nil, engine.RowKey{Kind: engine.KindSetting, SourceID: "requests_portal_enabled"}, engine.Bring, ""},
 		{"a setting out of range", func(c *planCase) { c.s.Settings[0].Stays = &intake.Reason{Code: intake.Range} },
 			engine.RowKey{Kind: engine.KindSetting, SourceID: "requests_portal_enabled"}, engine.Stay, intake.Range},
+		{"a setting its part lowered", func(c *planCase) { c.s.Settings[0].Note = &intake.Reason{Code: intake.Range} },
+			engine.RowKey{Kind: engine.KindSetting, SourceID: "requests_portal_enabled"}, engine.Bring, intake.Range},
 		{"an indexer", nil, engine.RowKey{Kind: engine.KindIndexer, SourceID: "prowlarr"}, engine.Stay, intake.Indexers},
 	}
 	for _, tt := range tests {
