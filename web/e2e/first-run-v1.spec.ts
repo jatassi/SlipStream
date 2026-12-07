@@ -34,13 +34,15 @@ async function claim(page: Page, world: World): Promise<void> {
   expect(status).toBe(201);
 }
 
-// The address step saves the address Reset links carry. The steps between
+// The address step saves the address Reset links carry, typed in because a
+// browser on the Node's IP address is offered the machine's name. The steps between
 // it and SlipStream v1 have their own spec, so they're skipped by API, and
 // the Admin's TVDB key is saved as Settings would, since TVDB answers
 // nothing without one.
-async function toTheV1Step(page: Page): Promise<void> {
+async function toTheV1Step(page: Page, world: World): Promise<void> {
   await page.goto("/");
   await expect(heading(page, "Where people reach SlipStream")).toBeVisible();
+  await page.getByRole("textbox", { name: "Address" }).fill(world.node.browserUrl);
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(heading(page, "Where people reach SlipStream")).toBeHidden();
   const steps = [
@@ -154,7 +156,7 @@ test("a new Admin brings in SlipStream v1 from where it was found, sends Reset l
   world,
 }) => {
   await claim(page, world);
-  await toTheV1Step(page);
+  await toTheV1Step(page, world);
   await preview(page);
   await bringInAndSend(page, world);
 
