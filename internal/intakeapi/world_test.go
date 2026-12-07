@@ -189,6 +189,22 @@ func (w *world) open(t *testing.T) {
 	w.run = decode[created](t, w.call(t, http.MethodPost, "/api/v1/intake/runs", map[string]string{"source": "slipstream-v1", "node": w.node, "path": w.v1}), http.StatusCreated).ID
 }
 
+// openWhileTMDBIsDown opens the run while TMDB answers 503, checks the
+// run waits on TMDB while fetching, and brings TMDB back.
+func (w *world) openWhileTMDBIsDown(t *testing.T) {
+	t.Helper()
+	down := fault.Rule{ID: "tmdb-down", Target: "tmdb", Fault: fault.Status{Code: http.StatusServiceUnavailable}}
+	if _, err := w.sim.Faults().Set(down); err != nil {
+		t.Fatal(err)
+	}
+	w.open(t)
+	advance(time.Minute)
+	if cur := w.current(t); cur.State != "fetching" || cur.NotResponding != "TMDB" {
+		t.Fatalf("the run is %s with %q not responding while TMDB is down, want fetching with TMDB", cur.State, cur.NotResponding)
+	}
+	w.sim.Faults().Clear(down.ID)
+}
+
 // mapAll waits for the run to be ready, makes a root of each v1 library
 // folder and maps it there, and gives theo an email.
 func (w *world) mapAll(t *testing.T) {
@@ -408,16 +424,7 @@ func TestBringInV1(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		w := launch(t, nil)
 		v1 := fingerprint(t, filepath.Dir(w.v1))
-		tmdbDown := fault.Rule{ID: "tmdb-down", Target: "tmdb", Fault: fault.Status{Code: http.StatusServiceUnavailable}}
-		if _, err := w.sim.Faults().Set(tmdbDown); err != nil {
-			t.Fatal(err)
-		}
-		w.open(t)
-		advance(time.Minute)
-		if cur := w.current(t); cur.State != "fetching" || cur.NotResponding != "TMDB" {
-			t.Fatalf("the run is %s with %q not responding while TMDB is down, want fetching with TMDB", cur.State, cur.NotResponding)
-		}
-		w.sim.Faults().Clear(tmdbDown.ID)
+		w.openWhileTMDBIsDown(t)
 		w.mapAll(t)
 		advance(time.Hour)
 		if lib, pending := w.library(t), w.imports(t); len(lib) != 0 || len(pending) != 0 {

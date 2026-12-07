@@ -31,7 +31,7 @@ function Fetching({ run, nav }: { run: IntakeRun; nav: StepNav }) {
         motion="live"
       />
       {run.notResponding !== undefined && (
-        <p>{run.notResponding} isn't responding. SlipStream retries automatically.</p>
+        <p>{run.notResponding} isn&apos;t responding. SlipStream retries automatically.</p>
       )}
       <StepFooter nav={nav} primary={false} />
     </>
