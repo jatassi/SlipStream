@@ -134,6 +134,8 @@ func TestFirstSetupRunsFromTheClaimUntilTheAdminFinishesIt(t *testing.T) {
 	opened := firstRunView(true, "address=done", "passkey=todo", "backup=todo", "media=todo", "language=done", "roots=done", "downloads=done", "trash=todo", "targets=todo", "slipstream-v1=todo")
 	worldtest.Expect(t, "getFirstRun after a restart", getFirstRun(), opened)
 	worldtest.Expect(t, "getFirstRun with the API key", keyed(http.MethodGet, "/api/v1/first-run", ""), opened)
+	worldtest.Expect(t, "Skip on SlipStream v1", setStep("slipstream-v1", "skipped"),
+		firstRunView(true, "address=done", "passkey=todo", "backup=todo", "media=todo", "language=done", "roots=done", "downloads=done", "trash=todo", "targets=todo", "slipstream-v1=skipped"))
 
 	worldtest.Expect(t, "finishFirstRun", as(http.MethodPost, "/api/v1/first-run/finish", ""), worldtest.Reply{Status: 204})
 	worldtest.Expect(t, "finishFirstRun again with the API key", keyed(http.MethodPost, "/api/v1/first-run/finish", ""), worldtest.Reply{Status: 204})
