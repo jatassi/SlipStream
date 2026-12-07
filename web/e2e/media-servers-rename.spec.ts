@@ -123,10 +123,11 @@ test("with den stopped, the Controller refreshes Den Jellyfin through its fallba
   const scans = world.fw.capture("jellyfin-scans");
   const after = (await scans.list()).at(-1)?.seq ?? 0;
   await page.getByRole("button", { name: "Refresh libraries" }).click();
-  await page
-    .getByRole("dialog", { name: "Refresh every library on Den Jellyfin?" })
-    .getByRole("button", { name: "Refresh" })
-    .click();
+  const confirm = page.getByRole("dialog", { name: "Refresh every library on Den Jellyfin?" });
+  await confirm.getByRole("button", { name: "Refresh" }).click();
+  // The dialog closes once the refresh is queued, and UI SDK swallows a
+  // press on the page while it is still leaving.
+  await expect(confirm).toBeHidden();
   await openTab(page, "Den Jellyfin", "Changes");
   const refreshes = page
     .getByRole("list", { name: "Changes on Den Jellyfin" })
