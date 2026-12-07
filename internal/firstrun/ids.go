@@ -13,9 +13,10 @@ const (
 	TrashID        StepID = "trash"
 	TargetsID      StepID = "targets"
 	RemoteAccessID StepID = "remote-access"
+	SlipStreamV1ID StepID = "slipstream-v1"
 )
 
 // IDs is every step, in order.
 func IDs() []StepID {
-	return []StepID{AddressID, PasskeyID, BackupID, MediaID, LanguageID, RootsID, DownloadsID, TrashID, TargetsID, RemoteAccessID}
+	return []StepID{AddressID, PasskeyID, BackupID, MediaID, LanguageID, RootsID, DownloadsID, TrashID, TargetsID, RemoteAccessID, SlipStreamV1ID}
 }

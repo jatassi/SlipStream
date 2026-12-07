@@ -1146,7 +1146,6 @@ func (n *Node) startController(ctx context.Context) error {
 	if h.health, err = n.openHealth(ctx, lib.db, h); err != nil {
 		return err
 	}
-	h.firstRun = n.openFirstRun(lib, h)
 	h.intake = engine.New(engine.Config{
 		Library: lib.db,
 		Dir:     n.env.DataDir.IntakeDir(),
@@ -1165,6 +1164,7 @@ func (n *Node) startController(ctx context.Context) error {
 		Retry:    intakeRetry,
 		Log:      n.rootLog.With("subsystem", "intake"),
 	})
+	h.firstRun = n.openFirstRun(lib, h)
 	n.setHalf(h)
 	n.claimed.Go("nodes", side.Run)
 	n.claimed.Go("roots", homes.Run)
