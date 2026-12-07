@@ -144,6 +144,8 @@ async function bringInAndSend(page: Page, world: World): Promise<void> {
     expect(data.subject).toBe(`Set your PIN for ${new URL(world.node.browserUrl).hostname}`);
     expect(data.text).toMatch(new RegExp(`${world.node.browserUrl}/reset#token=[\\w-]+`, "u"));
   }
+  await expect(page.getByText("Sent 2 of 2 emails.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Download the list" })).toBeVisible();
 }
 
 test("a new Admin brings in SlipStream v1 from where it was found, sends Reset links and adds the folder v1 never listed", async ({

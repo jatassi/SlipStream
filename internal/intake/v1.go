@@ -16,10 +16,10 @@ import (
 )
 
 // V1Defaults is module's v1 add defaults among values that stay behind,
-// labelled for works, such as "movies": its default root and Profile,
+// labeled for nouns, such as "movies": its default root and Profile,
 // which first setup chose, and its default download client and indexer,
 // which SlipStream has no setting for.
-func V1Defaults(module, works string, values map[string]string) []Setting {
+func V1Defaults(module, nouns string, values map[string]string) []Setting {
 	var out []Setting
 	for _, d := range []struct {
 		key, label string
@@ -31,7 +31,7 @@ func V1Defaults(module, works string, values map[string]string) []Setting {
 		{"default_indexer_", "Default indexer for ", NoSetting},
 	} {
 		if _, ok := values[d.key+module]; ok {
-			out = append(out, V1Stays(d.key+module, d.label+works, Because(d.reason)))
+			out = append(out, V1Stays(d.key+module, d.label+nouns, Because(d.reason)))
 		}
 	}
 	return out

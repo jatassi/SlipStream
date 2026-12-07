@@ -141,7 +141,7 @@ Steps:
   $FW exec $RUN --proof first-run/first-setup-slipstream-v1 -- $PW cli -s={runId}-admin-desktop snapshot 'getByRole("main")' --filename={runDir}/proof/first-run/first-setup-slipstream-v1/ready.aria.yml
   ```
 
-- **Bring it in and send Reset links.** `Bring in` ends on `Brought in 2 movies, 1 series, 2 people, 2 Requests and 1 notification connection.` `Send Reset links` emails `Set your PIN for home.localhost` to `maya@example.test` and `theo@example.test`, each with a `/reset#token=` link, from v1's Email connection's sender.
+- **Bring it in and send Reset links.** `Bring in` ends on `Brought in 2 movies, 1 series, 2 people, 2 Requests and 1 notification connection.` `Send Reset links` emails `Set your PIN for home.localhost` to `maya@example.test` and `theo@example.test`, each with a `/reset#token=` link, from v1's Email connection's sender. The report then lists each link with `Sent`, `Copy` and `Download the list`, under `Sent 2 of 2 emails.`, and `Matching files` reads `Movies library root on home: 2 of 2 movies matched.` once home's first scan ends. The preview's settings rows carry SlipStream's names, such as `Search after adding a movie` and `Mail server (127.0.0.1)`, and the settings that stay behind are under `Details` with their reasons.
 
   ```sh
   $FW exec $RUN -- $PW cli -s={runId}-admin-desktop click 'getByRole("button", { name: "Bring in", exact: true })'
