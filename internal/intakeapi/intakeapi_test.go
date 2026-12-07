@@ -271,7 +271,7 @@ func TestAV1DatabaseIsPreviewedRowByRow(t *testing.T) {
 		`"folders":[{"id":1,"path":` + quoted(s.movies) + `,"contentType":"fixture","works":2,"root":"id3","found":1},` +
 		`{"id":2,"path":` + quoted(s.shows) + `,"contentType":"other","works":1,"root":null,"found":0}],` +
 		`"profiles":[{"id":1,"name":"HD","contentType":"fixture","works":1,"profile":"id4"},{"id":2,"name":"Any","contentType":"fixture","works":1,"profile":"id4"},` +
-		`{"id":3,"name":"HD","contentType":"other","works":1,"profile":"id5"}],` + people + `,"plex":{"id":"plex-server-1","name":"Plex"},"kinds":[],"roots":[],"unsent":0}` + "\n"
+		`{"id":3,"name":"HD","contentType":"other","works":1,"profile":"id5"}],` + people + `,"plex":{"id":"plex-server-1","name":"Plex"},"kinds":[],"roots":[],"unsent":0,"sent":0}` + "\n"
 	if got := s.current(t); got != want {
 		t.Fatalf("getCurrentIntakeRun =\n%s\nwant\n%s", got, want)
 	}
@@ -443,7 +443,7 @@ func TestAFileThatIsntV1IsRefusedWithWhatToDo(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			s.start(t, tt.path)
 			want := `{"id":"id1","source":"slipstream-v1","node":"id2","path":` + quoted(tt.path) + `,"state":"refused",` +
-				`"refusal":{"code":"` + tt.code + `","text":"` + tt.text + `"},"counts":[],"folders":[],"profiles":[],"people":[],"kinds":[],"roots":[],"unsent":0}` + "\n"
+				`"refusal":{"code":"` + tt.code + `","text":"` + tt.text + `"},"counts":[],"folders":[],"profiles":[],"people":[],"kinds":[],"roots":[],"unsent":0,"sent":0}` + "\n"
 			if got := s.current(t); got != want {
 				t.Fatalf("getCurrentIntakeRun =\n%s\nwant\n%s", got, want)
 			}
