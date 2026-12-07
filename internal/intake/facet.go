@@ -119,8 +119,8 @@ type Setting struct {
 	// setting too long to say in a row.
 	Value   string
 	Section Section
-	Type     works.TypeID
-	Patch    setting.Patch
+	Type    works.TypeID
+	Patch   setting.Patch
 	// Stays is why it stays behind, nil when Section takes it.
 	Stays *Reason
 	// Note is how Patch changed v1's value, such as a limit lowered to

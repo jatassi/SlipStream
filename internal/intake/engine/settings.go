@@ -88,9 +88,9 @@ func untyped(key, value string) ([]intake.Setting, error) {
 		if err := json.Unmarshal([]byte(value), &v); err != nil {
 			return nil, fmt.Errorf("v1's %s: %w", key, err)
 		}
+		every := time.Duration(v.IntervalMin) * time.Minute
 		return []intake.Setting{
-			take(key+".intervalMin", grabs.RSSEvery.Label, intake.SectionGrabs, grabs.RSSEvery.Key, int64(time.Duration(v.IntervalMin)*time.Minute/time.Second),
-				setting.Words(time.Duration(v.IntervalMin)*time.Minute), func(raw json.RawMessage) error {
+			take(key+".intervalMin", grabs.RSSEvery.Label, intake.SectionGrabs, grabs.RSSEvery.Key, int64(every/time.Second), setting.Words(every), func(raw json.RawMessage) error {
 				_, err := grabs.RSSEvery.ParseJSON(raw)
 				return err
 			}),
@@ -102,9 +102,9 @@ func untyped(key, value string) ([]intake.Setting, error) {
 		if err := json.Unmarshal([]byte(value), &v); err != nil {
 			return nil, fmt.Errorf("v1's %s: %w", key, err)
 		}
+		every := time.Duration(v.IntervalHours) * time.Hour
 		return []intake.Setting{
-			take(key+".intervalHours", grabs.BacklogEvery.Label, intake.SectionGrabs, grabs.BacklogEvery.Key, int64(time.Duration(v.IntervalHours)*time.Hour/time.Second),
-				setting.Words(time.Duration(v.IntervalHours)*time.Hour), func(raw json.RawMessage) error {
+			take(key+".intervalHours", grabs.BacklogEvery.Label, intake.SectionGrabs, grabs.BacklogEvery.Key, int64(every/time.Second), setting.Words(every), func(raw json.RawMessage) error {
 				_, err := grabs.BacklogEvery.ParseJSON(raw)
 				return err
 			}),
