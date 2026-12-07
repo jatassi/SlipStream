@@ -14,6 +14,7 @@ import (
 	"github.com/jatassi/slipstream/fakes/contenttypes/music/internal/musicbrainz"
 	"github.com/jatassi/slipstream/internal/contenttype"
 	"github.com/jatassi/slipstream/internal/indexers"
+	"github.com/jatassi/slipstream/internal/intake"
 	"github.com/jatassi/slipstream/internal/metadata"
 	"github.com/jatassi/slipstream/internal/metadata/artwork"
 	"github.com/jatassi/slipstream/internal/newznab"
@@ -84,6 +85,7 @@ func (s *Source) Sources() []artwork.Source { return []artwork.Source{s.covers} 
 type Music struct {
 	release.TitleOnly
 	subtitles.None
+	intake.NoParts
 }
 
 func (*Music) Describe() works.Description { return Description }

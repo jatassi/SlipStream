@@ -16,6 +16,7 @@ import (
 	"github.com/jatassi/slipstream/internal/calendar"
 	"github.com/jatassi/slipstream/internal/contenttype"
 	"github.com/jatassi/slipstream/internal/indexers"
+	"github.com/jatassi/slipstream/internal/intake"
 	"github.com/jatassi/slipstream/internal/metadata"
 	"github.com/jatassi/slipstream/internal/metadata/artwork"
 	"github.com/jatassi/slipstream/internal/metadata/metadatatest"
@@ -115,6 +116,7 @@ type box struct {
 // records. Its scan facet is scanning's empty answer.
 type Fixture struct {
 	scanning.None
+	intake.NoParts
 	// TitleOnly reads a name as one title: the Fixture numbers nothing.
 	release.TitleOnly
 	mu        sync.Mutex
