@@ -92,6 +92,25 @@ test("a Worker restarted while its Logs are open keeps the lines before, a divid
   expect(log.resumes).toEqual([0]);
 });
 
+test("past the Lines kept for the viewer, a restarted Node's log drops its oldest line and no other", async () => {
+  const log = logServer(ten);
+  renderApp({
+    path: logsPage,
+    handlers: [
+      log.handler,
+      ...nodeSystems({ configs: { [homeId]: withViewerLines(12) } }).handlers,
+    ],
+  });
+  await expect.element(line("Line 10")).toBeVisible();
+  log.reset({ reason: "restarted", startedAt: "2026-10-12T10:05:00Z" }, 0);
+  log.send(logRecord(1, { msg: "Started again" }));
+  await expect.element(line("Started again")).toBeVisible();
+  log.send(logRecord(2, { msg: "Serving" }));
+  await expect.element(line("Serving")).toBeVisible();
+  await expect.element(line("Line 1")).not.toBeInTheDocument();
+  expect(rows().all()).toHaveLength(12);
+});
+
 test("a row expands to every attribute, with Copy as JSON", async () => {
   const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
   openLogs([
