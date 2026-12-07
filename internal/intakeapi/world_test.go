@@ -37,18 +37,9 @@ import (
 const (
 	controller = "home"
 	memberPIN  = "1357"
-
-	secretAPIKey = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
-	secretJWT    = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
-	secretHook   = "maya-hook-secret"
-	secretClient = "transmission-secret"
-	secretMail   = "smtp-secret"
 )
 
-var (
-	smtpAt  = netip.MustParseAddrPort("127.0.0.40:2525")
-	secrets = []string{secretAPIKey, secretJWT, secretHook, secretClient, secretMail}
-)
+var smtpAt = netip.MustParseAddrPort("127.0.0.40:2525")
 
 // world is the home Scenario with first setup open, a SlipStream v1
 // install on its Controller whose library folders are the walk's
@@ -61,8 +52,6 @@ type world struct {
 	media   string
 	node    string
 	run     string
-	movies  string
-	series  string
 
 	mu      sync.Mutex
 	answers []string
@@ -88,7 +77,7 @@ func launch(t *testing.T, hook func(ctx context.Context, kind string) error) *wo
 	}))
 	w.box = serveMail(t, w.sim)
 	w.media = w.sim.Manifest().MediaDir
-	if err := fakev1.Build(t.Context(), home, w.v1, fixture(w.media), fakev1.Host()); err != nil {
+	if err := fakev1.Build(t.Context(), home, w.v1, fakev1.Home(w.media, smtpAt), fakev1.Host()); err != nil {
 		t.Fatal(err)
 	}
 	importAnySize(t, w.v1)
@@ -173,8 +162,9 @@ type created struct {
 	ID string `json:"id"`
 }
 
-// prepare makes a root for each shelf, reads the v1 database the Node
-// found and gives theo an email, leaving the run ready.
+// prepare reads the v1 database the Node found, makes a root of each v1
+// library folder and maps it there, and gives theo an email, leaving the
+// run ready.
 func (w *world) prepare(t *testing.T) {
 	t.Helper()
 	type foundNode struct {
@@ -189,15 +179,19 @@ func (w *world) prepare(t *testing.T) {
 		t.Fatalf("found %+v, want %s on the Controller", f.Nodes, w.v1)
 	}
 	w.node = f.Nodes[i].Node
-	w.movies = decode[created](t, w.call(t, http.MethodPost, "/api/v1/roots", map[string]string{"contentType": "movie", "nodeId": w.node, "path": filepath.Join(w.media, "shelf-movies")}), http.StatusCreated).ID
-	w.series = decode[created](t, w.call(t, http.MethodPost, "/api/v1/roots", map[string]string{"contentType": "series", "nodeId": w.node, "path": filepath.Join(w.media, "shelf-series")}), http.StatusCreated).ID
 	w.run = decode[created](t, w.call(t, http.MethodPost, "/api/v1/intake/runs", map[string]string{"source": "slipstream-v1", "node": w.node, "path": w.v1}), http.StatusCreated).ID
 	advance(time.Minute)
-	if got := w.current(t).State; got != "ready" {
-		t.Fatalf("the run is %s after reading, want ready", got)
+	cur := w.current(t)
+	if cur.State != "ready" {
+		t.Fatalf("the run is %s after reading, want ready", cur.State)
+	}
+	var folders []map[string]any
+	for _, f := range cur.Folders {
+		root := decode[created](t, w.call(t, http.MethodPost, "/api/v1/roots", map[string]string{"contentType": f.ContentType, "nodeId": w.node, "path": f.Path}), http.StatusCreated)
+		folders = append(folders, map[string]any{"id": f.ID, "root": root.ID})
 	}
 	decode[current](t, w.call(t, http.MethodPatch, "/api/v1/intake/runs/"+w.run, map[string]any{
-		"folders": []map[string]any{{"id": 1, "root": w.movies}, {"id": 2, "root": w.series}},
+		"folders": folders,
 		"people":  []map[string]any{{"id": 3, "email": "theo@example.test"}},
 	}), http.StatusOK)
 }
@@ -208,7 +202,12 @@ func (w *world) start(t *testing.T) {
 }
 
 type current struct {
-	State string `json:"state"`
+	State   string `json:"state"`
+	Folders []struct {
+		ID          int64  `json:"id"`
+		Path        string `json:"path"`
+		ContentType string `json:"contentType"`
+	} `json:"folders"`
 	Kinds []struct {
 		Kind  string `json:"kind"`
 		Done  int    `json:"done"`
@@ -216,6 +215,7 @@ type current struct {
 	} `json:"kinds"`
 	Roots []struct {
 		Root     string `json:"root"`
+		Path     string `json:"path"`
 		Works    int    `json:"works"`
 		Matched  int    `json:"matched"`
 		Compared bool   `json:"compared"`
@@ -348,83 +348,6 @@ func (w *world) history(t *testing.T) []string {
 	return out
 }
 
-// fixture is a v1 install over the walk's shelves under media: four
-// movies with folders there and one TMDB doesn't have, two series, a
-// Member connection whose Write fails, a Request in every status and
-// entity, and its mail server at smtpAt.
-func fixture(media string) fakev1.Description {
-	at := func(days int) time.Time { return time.Date(2026, 3, 2, 15, 11, 12, 0, time.UTC).AddDate(0, 0, days) }
-	movie := func(title string, year int, tmdb int64, folder, status string) fakev1.Movie {
-		return fakev1.Movie{Title: title, Year: year, TMDB: tmdb, Root: "Movies", Folder: folder, Profile: "HD", Monitored: true, Status: status, Released: at(-3000), Added: at(-300)}
-	}
-	episode := func(n int, monitored bool) fakev1.Episode {
-		return fakev1.Episode{Number: n, Aired: at(-2000), Monitored: monitored, Status: "available"}
-	}
-	return fakev1.Description{
-		Settings: map[string]string{"api_key": secretAPIKey, "portal_jwt_secret": secretJWT, "requests_portal_enabled": "true"},
-		Users: []fakev1.User{
-			{Username: "admin", Admin: true, Created: at(-400)},
-			{Username: "maya@example.test", Created: at(-300), Connections: []fakev1.Connection{
-				{Type: "discord", Name: "Maya's Discord", Enabled: true, OnAvailable: true, Settings: map[string]any{"webhookUrl": "https://discord.example/api/webhooks/1/" + secretHook}},
-				{Type: "discord", Name: "Maya's broken Discord", Enabled: true, OnAvailable: true, Settings: map[string]any{"username": "SlipStream"}},
-			}},
-			{Username: "theo", Disabled: true, Created: at(-200)},
-			{Username: "june", AutoApprove: true, Created: at(-100)},
-			{Username: "deputy", Admin: true, Created: at(-50)},
-		},
-		Profiles: []fakev1.Profile{
-			{Name: "HD", Module: fakev1.ModuleMovie, Cutoff: 11, Allowed: []int{9, 10, 11}, Upgrades: true, Strategy: "balanced"},
-			{Name: "HD", Module: fakev1.ModuleTV, Cutoff: 10, Allowed: []int{8, 9, 10}, Upgrades: true, Strategy: "balanced"},
-		},
-		Roots: []fakev1.Root{
-			{Name: "Movies", Path: filepath.Join(media, "shelf-movies"), Module: fakev1.ModuleMovie},
-			{Name: "Shows", Path: filepath.Join(media, "shelf-series"), Module: fakev1.ModuleTV},
-		},
-		Movies: []fakev1.Movie{
-			movie("Lanterns at Low Tide", 2016, 9000101, "Lanterns at Low Tide (2016) {tmdb-9000101}", "available"),
-			movie("Saltmarsh Radio", 2018, 9000102, "Saltmarsh Radio (2018)", "available"),
-			movie("Nightfall", 2014, 9000104, "Nightfall", "available"),
-			movie("The Quiet Orchard", 2021, 9000001, "The Quiet Orchard (2021)", "missing"),
-			movie("Lost Reel", 2001, 9000999, "Lost Reel (2001)", "missing"),
-		},
-		Series: []fakev1.Series{
-			{Title: "The Tin Signal", Year: 2019, TVDB: 9100201, Root: "Shows", Folder: "The Tin Signal [tvdbid-9100201]", Profile: "HD", Monitored: true,
-				Production: "continuing", Added: at(-250), Seasons: []fakev1.Season{
-					{Number: 1, Monitored: true, Episodes: []fakev1.Episode{episode(1, true), episode(2, false)}},
-					{Number: 2, Monitored: true, Episodes: []fakev1.Episode{episode(5, false), episode(6, true)}},
-				}},
-			{Title: "Brass Meridian", Year: 2015, TVDB: 9100202, Root: "Shows", Folder: "Brass Meridian (2015)", Profile: "HD", Monitored: true,
-				Production: "ended", Added: at(-240), Seasons: []fakev1.Season{{Number: 1, Monitored: true}, {Number: 2, Monitored: false}}},
-		},
-		Clients: []fakev1.Client{
-			{Name: "Transmission", Type: "transmission", Host: "192.168.1.20", Port: 9091, Username: "seed", Password: secretClient,
-				Category: "slipstream", URLBase: "/transmission/", Enabled: true, Cleanup: "leave"},
-		},
-		Notifications: []fakev1.Notification{
-			{Name: "Email", Type: "email", Enabled: true, Settings: map[string]any{
-				"server": smtpAt.Addr().String(), "port": int(smtpAt.Port()), "useTLS": false, "encryption": "never",
-				"password": secretMail, "from": "slipstream@home.test", "to": "ada@example.test",
-			}, Events: map[string]bool{"grab": true}},
-		},
-		Requests: []fakev1.Request{
-			{By: "maya@example.test", Entity: fakev1.EntityMovie, Status: fakev1.StatusPending, TMDB: 9000105, Title: "Copper Kettle", Year: 2012, Created: at(-3)},
-			{By: "maya@example.test", Entity: fakev1.EntitySeries, Status: fakev1.StatusApproved, TVDB: 9100201, Title: "The Tin Signal", Year: 2019, Seasons: []int{1, 2},
-				ApprovedBy: "admin", Approved: at(-200), Created: at(-201)},
-			{By: "theo", Entity: fakev1.EntityMovie, Status: fakev1.StatusDenied, TMDB: 9000103, Title: "Nightfall", Year: 1998, Created: at(-150)},
-			{By: "june", Entity: fakev1.EntityMovie, Status: fakev1.StatusSearching, TMDB: 9000001, Title: "The Quiet Orchard", Year: 2021,
-				Approved: at(-4), Created: at(-4), Followers: []string{"maya@example.test"}},
-			{By: "maya@example.test", Entity: fakev1.EntityMovie, Status: fakev1.StatusDownloading, TMDB: 9000102, Title: "Saltmarsh Radio", Year: 2018,
-				Approved: at(-20), Created: at(-20)},
-			{By: "maya@example.test", Entity: fakev1.EntitySeason, Status: fakev1.StatusFailed, TVDB: 9100202, Title: "Brass Meridian", Year: 2015, Season: 2, Seasons: []int{2},
-				ApprovedBy: "deputy", Approved: at(-6), Created: at(-7)},
-			{By: "deputy", Entity: fakev1.EntityMovie, Status: fakev1.StatusAvailable, TMDB: 9000101, Title: "Lanterns at Low Tide", Year: 2016,
-				ApprovedBy: "deputy", Approved: at(-290), Created: at(-290)},
-			{By: "maya@example.test", Entity: fakev1.EntityEpisode, Status: fakev1.StatusApproved, TVDB: 9100201, Title: "The Tin Signal", Year: 2019, Season: 2, Episode: 5,
-				ApprovedBy: "admin", Approved: at(-10), Created: at(-10)},
-		},
-	}
-}
-
 // fingerprint is each file under dir with a hash of its bytes.
 func fingerprint(t *testing.T, dir string) map[string][32]byte {
 	t.Helper()
@@ -484,10 +407,10 @@ func TestBringInV1(t *testing.T) {
 		cur := w.current(t)
 		compared := map[string]bool{}
 		for _, r := range cur.Roots {
-			compared[r.Root] = r.Compared
+			compared[filepath.Base(r.Path)] = r.Compared
 		}
-		if want := map[string]bool{w.movies: false, w.series: true}; !maps.Equal(compared, want) {
-			t.Fatalf("roots compared %v while the movies scan hangs, want %v", compared, want)
+		if want := map[string]bool{"shelf-movies": false, "shelf-series": true}; !maps.Equal(compared, want) {
+			t.Fatalf("roots compared %v while a shelf-movies folder hangs, want %v", compared, want)
 		}
 
 		advance(time.Hour)
@@ -736,7 +659,7 @@ func (w *world) sealed(t *testing.T) {
 	}
 	for place, texts := range places {
 		for _, text := range texts {
-			for _, s := range secrets {
+			for _, s := range fakev1.HomeSecrets {
 				if strings.Contains(text, s) {
 					t.Errorf("%s carries the secret %s: %s", place, s, text)
 				}
