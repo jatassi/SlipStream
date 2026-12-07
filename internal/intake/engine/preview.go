@@ -203,8 +203,10 @@ func (in *Intake) refuse(ctx context.Context, run Run, r Refusal) error {
 		return err
 	}
 	run.State, run.Refusal = Refused, r
+	if err := in.sweep(ctx); err != nil {
+		return err
+	}
 	in.publish(ctx, run)
-	in.poke()
 	return nil
 }
 

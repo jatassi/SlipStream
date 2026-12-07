@@ -168,7 +168,7 @@ func serve(t *testing.T) *server {
 	}
 	s.root = made.ID
 
-	taking, err := noding.New(t.TempDir(), layout, "jo")
+	taking, err := noding.New(t.TempDir(), layout, "jo", storage.DefaultTimings())
 	if err != nil {
 		t.Fatal(err)
 	}
