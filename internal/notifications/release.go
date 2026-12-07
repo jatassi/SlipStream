@@ -85,12 +85,18 @@ type released struct {
 type reader struct {
 	Account  identity.AccountID
 	Disabled bool
+	// SignedIn: it has signed in at least once.
+	SignedIn bool
 	// Email is "" for none.
 	Email string
 	// Conns are its own connections, the built-in Email among them once
 	// made.
 	Conns []Connection
 }
+
+// hears is whether r gets more than its list row: it is enabled and has
+// signed in at least once.
+func (r reader) hears() bool { return !r.Disabled && r.SignedIn }
 
 // targetsOf is every filter of a release in one place. A connection gets
 // an event when it is on, it was on before the event, and it sends the
@@ -100,7 +106,8 @@ type reader struct {
 // connection was told, or has a due delivery carrying. The bell shows the
 // kinds it is on for, New Health items through its own warnings switch,
 // and clears of what it showed. An empty subset gets nothing. Every reader
-// is listed. An enabled reader's own connections get the kinds they send,
+// is listed. An enabled reader that has signed in gets more: its own
+// connections get the kinds they send,
 // its built-in Email only while mail is set up and it has an address; with
 // no built-in Email, one is made with defaults when they hold the kind.
 func targetsOf(e event, admins []Connection, bell bellView, readers []reader, mailSetUp bool, defaults []entry.Kind,
@@ -117,7 +124,7 @@ func targetsOf(e event, admins []Connection, bell bellView, readers []reader, ma
 	}
 	for _, r := range readers {
 		out.Listed = append(out.Listed, r.Account)
-		if r.Disabled {
+		if !r.hears() {
 			continue
 		}
 		mails := mailSetUp && r.Email != ""
@@ -263,7 +270,7 @@ func (a audience) of(id EventID) []reader {
 	out := make([]reader, len(a.readers[id]))
 	for i, account := range a.readers[id] {
 		c := a.contacts[account]
-		out[i] = reader{Account: account, Disabled: c.Disabled, Email: c.Email, Conns: a.owned[account]}
+		out[i] = reader{Account: account, Disabled: c.Disabled, SignedIn: c.SignedIn, Email: c.Email, Conns: a.owned[account]}
 	}
 	return out
 }

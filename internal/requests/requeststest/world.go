@@ -66,6 +66,8 @@ type World struct {
 	// openIns is the Open in each Account reads, by Account id, in place
 	// of the Media Servers'.
 	openIns map[string][]mediaservers.OpenIn
+	// allIn: every Request reads as brought in by an Intake.
+	allIn atomic.Bool
 }
 
 type stream struct {
@@ -93,6 +95,7 @@ func New(t *testing.T, opts ...Option) *World {
 		if name == controller {
 			e.Test.BeforeRequestsPass = w.beforePass
 			e.Test.OpenIn = w.openIn
+			e.Test.BroughtIn = w.broughtIn
 			w.schemas = append(node.LibrarySchemas(e.Types), e.Test.Library...)
 		}
 	}))
