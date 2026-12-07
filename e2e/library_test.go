@@ -65,8 +65,8 @@ func TestTheWorldSeedsTheScenarioLibrary(t *testing.T) {
 	})
 	root := roots.Roots[0]
 	worldtest.Expect(t, "listRoots", reply, worldtest.Reply{Status: 200, Body: `{"roots":[{"id":"` + root.ID + `","contentType":"music","nodeId":"` + m.Nodes[0].NodeID + `","path":` + strconv.Quote(folder) +
-		`,"default":true,"state":"ready","volumeId":` + strconv.Quote(root.VolumeID) + `,"works":0,"fileBytes":0,` +
-		`"scan":{"lastAt":` + strconv.Quote(*root.Scan.LastAt) + `,"summary":"Nothing changed.","stopped":null,"running":null}}]}` + "\n"})
+		`,"label":"Artists library root on home","default":true,"state":"ready","volumeId":` + strconv.Quote(root.VolumeID) + `,"works":0,"fileBytes":0,` +
+		`"scan":{"lastAt":` + strconv.Quote(*root.Scan.LastAt) + `,"summary":"Nothing changed.","stopped":null,"running":null,"held":false}}]}` + "\n"})
 	if marker, err := os.ReadFile(filepath.Join(folder, storing.MarkerName)); err != nil || strings.TrimSpace(string(marker)) != root.ID || root.VolumeID == "" {
 		t.Fatalf("the ready root's marker reads %q, %v on volume %q; want its id on a volume", marker, err, root.VolumeID)
 	}

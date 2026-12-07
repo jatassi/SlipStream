@@ -1091,8 +1091,9 @@ func TestAChangedFileIsCountedOnTheScanLine(t *testing.T) {
 // TestARootAddedInFirstSetupScansTheMediaOnIt claims a fresh Controller
 // and, with first setup still open, turns movies on and adds a movies root
 // as its media and roots steps do, through createRoot like Settings, over
-// a folder already holding a tagged movie: the root's first Ready report
-// starts Library scan, which adds the movie filled by its file.
+// a folder already holding a tagged movie. Library scan waits for the
+// SlipStream v1 step, and skipping it starts the root's first scan, which
+// adds the movie filled by its file.
 func TestARootAddedInFirstSetupScansTheMediaOnIt(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
@@ -1101,6 +1102,7 @@ func TestARootAddedInFirstSetupScansTheMediaOnIt(t *testing.T) {
 			t.Fatal(err)
 		}
 		sc.TMDB = &scenario.TMDB{Movies: films[:1]}
+		sc.V1 = nil
 		dir := t.TempDir()
 		p := &prober{dir: dir, of: mediatest.Prober{Of: map[string]media.Record{}, Fail: map[string]string{}}}
 		w := sim.Launch(t, sc, sim.WithMetadata(), sim.Edit(func(_ string, e *node.Env) {
@@ -1129,8 +1131,19 @@ func TestARootAddedInFirstSetupScansTheMediaOnIt(t *testing.T) {
 
 		type row struct{ ID, Label string }
 		var rows []row
+		listMovies := func() []row {
+			return simtest.Decode[struct{ Rows []row }](t, "listLibrary", as(http.MethodGet, "/api/v1/library?contentType=movie", "")).Rows
+		}
+		time.Sleep(time.Hour)
+		synctest.Wait()
+		if rows = listMovies(); len(rows) != 0 {
+			t.Fatalf("Library scan added %+v while the SlipStream v1 step holds it, want nothing", rows)
+		}
+		if r := as(http.MethodPut, "/api/v1/first-run/steps/slipstream-v1", `{"outcome":"skipped"}`); r.Status != http.StatusOK {
+			t.Fatalf("skip SlipStream v1 = %d %s, want 200", r.Status, r.Body)
+		}
 		simtest.Eventually(t, "Library scan adds the movie on the new root", func() bool {
-			rows = simtest.Decode[struct{ Rows []row }](t, "listLibrary", as(http.MethodGet, "/api/v1/library?contentType=movie", "")).Rows
+			rows = listMovies()
 			return len(rows) == 1 && rows[0].Label == films[0].Title
 		})
 		type cell struct{ File *struct{ Path string } }

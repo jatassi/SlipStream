@@ -34,13 +34,15 @@ func (b batchLinks) emails() []string {
 
 // TestAccountsSendResetLinksToEveryoneWhoNeverSignedIn sends from Accounts
 // to Lin, brought in with no PIN, and Grace, a Member who never signed in.
-// The Admin signed in, and Kit has no email. Without mail the links are
-// only to copy; with it they are emailed, each settling as an event.
+// The Admin signed in, Kit has no email and Ola is turned off. Without mail
+// the links are only to copy; with it they are emailed, each settling as an
+// event, and the links copied before are withdrawn.
 func TestAccountsSendResetLinksToEveryoneWhoNeverSignedIn(t *testing.T) {
 	n := newNode(t)
 	_, a := n.claimed()
 	lin := identitytest.BroughtIn(t, n.lib, identity.NewAccount{Email: "lin@example.com", DisplayName: "Lin"})
 	identitytest.BroughtIn(t, n.lib, identity.NewAccount{DisplayName: "Kit"})
+	identitytest.BroughtIn(t, n.lib, identity.NewAccount{Email: "ola@example.com", DisplayName: "Ola", Disabled: true})
 	grace := identitytest.Member(t, n.lib, "grace@example.com")
 
 	expect(t, n.as(a, http.MethodPost, "/api/v1/accounts/reset-links", ""), http.StatusConflict, addressUnset)
@@ -66,6 +68,9 @@ func TestAccountsSendResetLinksToEveryoneWhoNeverSignedIn(t *testing.T) {
 	sent := decode[batchLinks](t, n.as(a, http.MethodPost, "/api/v1/accounts/reset-links", ""), http.StatusCreated)
 	if !sent.Mail || len(sent.Links) != 2 {
 		t.Fatalf("with mail the batch = %+v, want two links emailed", sent)
+	}
+	if got := view(n, "reset", tokenOf(t, copied.Links[0].URL)); !strings.HasPrefix(got, `{"state":"dead","reason":"withdrawn"`) {
+		t.Fatalf("Lin's copied link = %s, want withdrawn by the emailed batch", got)
 	}
 	if m := n.mail.Wait(t, "lin@example.com"); m.Subject != "Set your PIN for slipstream.example.com" || !strings.Contains(m.Text, sent.Links[0].URL) {
 		t.Fatalf("Lin's email = %q\n%s", m.Subject, m.Text)

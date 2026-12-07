@@ -16,7 +16,7 @@ import { V1Choose } from "./v1-choose";
 import { V1Preview } from "./v1-preview";
 import { V1BringingIn, V1Report } from "./v1-report";
 
-/** The lookup of every Work at its metadata source, with how far it got. */
+/** The lookup of every Work at its metadata source, with how far it got and which source isn't responding. */
 function Fetching({ run, nav }: { run: IntakeRun; nav: StepNav }) {
   const types = enabledTypes(useListContentTypesSuspense().data.contentTypes);
   const kinds = listed(types.map((type) => type.work.many.toLowerCase()));
@@ -30,6 +30,9 @@ function Fetching({ run, nav }: { run: IntakeRun; nav: StepNav }) {
         value={progress.total === 0 ? null : percentOf(progress.done, progress.total, 0)}
         motion="live"
       />
+      {run.notResponding !== undefined && (
+        <p>{run.notResponding} isn&apos;t responding. SlipStream retries automatically.</p>
+      )}
       <StepFooter nav={nav} primary={false} />
     </>
   );

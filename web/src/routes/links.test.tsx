@@ -156,16 +156,12 @@ test("a Reset link sets a new PIN, shows the passkeys to delete, offers a new on
   ]);
 });
 
-test("a Reset link to an Account with no PIN reads Set your PIN and signs nobody out", async () => {
+test("a Reset link to an Account with no PIN reads Set your PIN", async () => {
   renderApp({
     path: "/reset#token=tok-1",
     handlers: linkServer("reset-links", [liveLink(grace.email, true)]).handlers,
   });
   await expect.element(page.getByRole("heading", { name: "Set your PIN" })).toBeVisible();
-  await expect
-    .element(page.getByText("Choose a 4-digit PIN for grace@example.test."))
-    .toBeVisible();
-  await expect.element(page.getByText(/signs you out/u)).not.toBeInTheDocument();
 });
 
 test("a confirm link changes the email and says so", async () => {

@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/jatassi/slipstream/internal/roots"
+	"github.com/jatassi/slipstream/internal/setting"
 	"github.com/jatassi/slipstream/internal/works"
 )
 
@@ -293,7 +294,7 @@ func (p *planner) members() {
 		var note *intake.Reason
 		for _, l := range p.s.Limits {
 			if l.Person == pe.ID && l.Quota != nil && *l.Quota > intake.MaxLimit {
-				note = intake.Because(intake.Capped, "person", pe.Username, "value", formatInt(*l.Quota))
+				note = intake.Because(intake.Capped, "person", pe.Username, "value", setting.Grouped(*l.Quota))
 			}
 		}
 		p.add(RowKey{KindMember, personKey(pe.ID)}, pe.Username, Bring, note)

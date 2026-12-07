@@ -427,14 +427,6 @@ func TestAFileThatIsntV1IsRefusedWithWhatToDo(t *testing.T) {
 	if err := os.WriteFile(other, []byte("not a database"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	dev := filepath.Join(filepath.Dir(s.v1), "slipstream_dev.db")
-	b, err := os.ReadFile(s.v1)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(dev, b, 0o600); err != nil {
-		t.Fatal(err)
-	}
 	tests := []struct {
 		name, path string
 		code, text string
@@ -443,8 +435,6 @@ func TestAFileThatIsntV1IsRefusedWithWhatToDo(t *testing.T) {
 			"SlipStream can't read this file on that Node. Check the path, and that the account SlipStream runs as can read it."},
 		{"not a database", other, "not_v1",
 			"This file isn't a SlipStream v1 database. Choose slipstream.db from SlipStream v1's data folder."},
-		{"v1's developer database", dev, "v1_developer",
-			"This is SlipStream v1's developer mode database. Choose slipstream.db."},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

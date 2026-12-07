@@ -4,10 +4,13 @@ import { isProblem } from "../../../api/errors";
 import type { IdentityAccountRow, IdentityResetLinks } from "../../../api/gen/model";
 import { useCreateResetLinks } from "../../../api/gen/query/identity/identity";
 import { ResetLinkList } from "../../../accounts/reset-link-list";
+import { counted } from "../../../intake/words";
 import { resetLinkReach } from "../../../live/reset-links";
 import { Button } from "../../../ui/button";
 import { Dialog, DialogClose } from "../../../ui/dialog";
 import { Refusal } from "./-reset-dialog";
+
+const waiting = { one: "person who hasn't", many: "people who haven't" };
 
 function NoEmail({ accounts }: { accounts: readonly IdentityAccountRow[] }) {
   return accounts.map((account) => (
@@ -34,7 +37,7 @@ function Issued({
   );
 }
 
-function Ask({
+function Confirm({
   due,
   noEmail,
   onIssued,
@@ -47,7 +50,7 @@ function Ask({
   return (
     <div className="flex flex-col gap-4">
       <p className="text-muted">
-        {`Send a link to set a PIN to the ${due} people who haven't signed in? Links sent before stop working.`}
+        {`Send a link to set a PIN to the ${counted(due, waiting)} signed in? Links sent before stop working.`}
       </p>
       <NoEmail accounts={noEmail} />
       {send.error === null ? null : (
@@ -78,7 +81,7 @@ function Body({ accounts }: { accounts: readonly IdentityAccountRow[] }) {
   const [issued, setIssued] = useState<IdentityResetLinks>();
   const { due, noEmail } = resetLinkReach(accounts);
   return issued === undefined ? (
-    <Ask due={due.length} noEmail={noEmail} onIssued={setIssued} />
+    <Confirm due={due.length} noEmail={noEmail} onIssued={setIssued} />
   ) : (
     <Issued issued={issued} noEmail={noEmail} />
   );

@@ -181,6 +181,6 @@ test("the passkey step shows only where the browser can hold a passkey", async (
   } else {
     await expect(heading(page, "Where people reach SlipStream")).toBeVisible();
     expect(page.url()).toBe(`${world.baseURL}/setup/address`);
-    await expect(page.getByText("Step 1 of 8")).toBeVisible();
+    await expect(page.getByText("Step 1 of 9")).toBeVisible();
   }
 });

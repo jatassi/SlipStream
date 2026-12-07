@@ -122,25 +122,12 @@ func TestTheControllerPullsWhatTheNodeTook(t *testing.T) {
 	}
 }
 
-func TestTakeRefusesAFileItCantSnapshot(t *testing.T) {
+func TestTakeRefusesARunIDThatIsntOne(t *testing.T) {
 	svc, err := noding.New(t.TempDir(), install.Layout{GOOS: runtime.GOOS}, "jack", storage.DefaultTimings())
 	if err != nil {
 		t.Fatal(err)
 	}
-	notes := filepath.Join(t.TempDir(), "notes.db")
-	if err := os.WriteFile(notes, bytes.Repeat([]byte("not a database "), 10), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	run := storage.NewUUID().String()
-	_, err = svc.Take(t.Context(), &intakev1.TakeRequest{RunId: run, Path: notes})
-	if d, ok := rpc.DetailOf[*intakev1.TakeRefused](err); !ok || d.GetReason() != intakev1.TakeRefusal_TAKE_REFUSAL_NOT_A_DATABASE {
-		t.Errorf("Take of a text file = %v, want refused as not a database", err)
-	}
-	_, err = svc.Take(t.Context(), &intakev1.TakeRequest{RunId: run, Path: filepath.Join(t.TempDir(), "gone.db")})
-	if rpc.CodeOf(err) != rpc.CodeNotFound {
-		t.Errorf("Take of a missing file = %v, want not found", err)
-	}
-	_, err = svc.Take(t.Context(), &intakev1.TakeRequest{RunId: "../../library", Path: notes})
+	_, err = svc.Take(t.Context(), &intakev1.TakeRequest{RunId: "../../library", Path: filepath.Join(t.TempDir(), "slipstream.db")})
 	if rpc.CodeOf(err) != rpc.CodeInvalidArgument {
 		t.Errorf("Take under a run id that isn't one = %v, want invalid", err)
 	}

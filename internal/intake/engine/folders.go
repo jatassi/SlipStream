@@ -14,8 +14,6 @@ import (
 
 func personKey(id intake.PersonID) string { return strconv.FormatInt(int64(id), 10) }
 
-func formatInt(n int64) string { return strconv.FormatInt(n, 10) }
-
 // windowsPath is a path with a drive letter or a UNC share, which v1 on
 // Windows compares without case.
 var windowsPath = regexp.MustCompile(`^([A-Za-z]:|//)`)
