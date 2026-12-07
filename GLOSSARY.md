@@ -508,6 +508,11 @@ The work of bringing a set of video files into one Work from a download, a folde
 _In UI_: "Import".
 _Avoid_: Import job, processing, post-processing
 
+**Intake**:
+One run that reads another media manager's data, such as a SlipStream v1 database, previews how it maps onto SlipStream, and writes what the Admin keeps. A Library scan matches the files afterward.
+_In UI_: "bring in", such as "Bring in SlipStream v1", "Bringing in 1,204 movies" and "Brought in".
+_Avoid_: Import (that is video files into one Work), migration, carry
+
 **Pending import**:
 An Import with a file that waits for the Admin, such as a download whose file isn't better than the one the Work has, or a folder a Library scan can't match to a Work with confidence.
 _In UI_: "Pending imports".
@@ -825,7 +830,7 @@ _Avoid_: Search by hand
 ## Identity
 
 **Account**:
-One person's identity in SlipStream, signed in by its email with a PIN or a passkey. Admins and Members are both Accounts.
+One person's identity in SlipStream, signed in by its email with a PIN or a passkey. Admins and Members are both Accounts. An Account an Intake brought in may have no email or PIN until an Admin adds an email and sends a Reset link. Until it first signs in, its notices stay in its notifications list.
 _In UI_: "Account".
 _Avoid_: User, portal user, login
 
