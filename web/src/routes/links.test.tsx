@@ -163,7 +163,7 @@ test("a Reset link to an Account with no PIN reads Set your PIN and signs nobody
   });
   await expect.element(page.getByRole("heading", { name: "Set your PIN" })).toBeVisible();
   await expect
-    .element(page.getByText("Choose a four-digit PIN for grace@example.test."))
+    .element(page.getByText("Choose a 4-digit PIN for grace@example.test."))
     .toBeVisible();
   await expect.element(page.getByText(/signs you out/u)).not.toBeInTheDocument();
 });

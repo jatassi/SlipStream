@@ -46,17 +46,19 @@ export function V1Matching({ run }: { run: IntakeRun }) {
   const kinds = listed(enabledTypes(types).map((type) => type.work.many.toLowerCase()));
   return (
     <Section title="Matching files">
-      <p>
-        Automatic searches for a root&apos;s {kinds} wait until its files are matched. A large
-        library can take a few hours.
-      </p>
-      {run.roots.length > 0 && (
-        <ul aria-label="Matching files" className="flex flex-col gap-1">
-          {run.roots.map((root) => (
-            <RootMatched key={root.root} root={root} />
-          ))}
-        </ul>
-      )}
+      <div className="flex flex-col gap-3">
+        <p>
+          Automatic searches for a root&apos;s {kinds} wait until its files are matched. A large
+          library can take a few hours.
+        </p>
+        {run.roots.length > 0 && (
+          <ul aria-label="Matching files" className="flex flex-col gap-1">
+            {run.roots.map((root) => (
+              <RootMatched key={root.root} root={root} />
+            ))}
+          </ul>
+        )}
+      </div>
     </Section>
   );
 }

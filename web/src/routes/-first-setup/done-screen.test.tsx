@@ -48,7 +48,7 @@ test("after bringing in SlipStream v1, a next step finishes first setup and open
     path: "/setup/done",
     handlers: [...server.handlers, ...intake.handlers, ...addServer().handlers, nodesAre(media)],
   });
-  await userEvent.click(page.getByRole("link", { name: "Add your indexers in Indexers" }));
+  await userEvent.click(page.getByRole("link", { name: "Add your indexers in Indexers." }));
   await expect.poll(() => app.router.state.location.href).toBe("/settings/indexers");
   expect(server.finishes).toHaveLength(1);
 });

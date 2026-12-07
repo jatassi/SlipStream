@@ -215,7 +215,7 @@ test("the report says what came over, lists the Reset links it issued, and only 
     .toHaveAccessibleDescription("Not sent. Copy the link.");
   await expect.element(page.getByRole("button", { name: "Download the list" })).toBeVisible();
   await expect
-    .element(page.getByText("Turn on automatic search when SlipStream v1 is stopped"))
+    .element(page.getByText("Turn on automatic search when SlipStream v1 is stopped."))
     .toBeVisible();
   expect(page.getByRole("button", { name: "Skip" }).query()).toBeNull();
   await userEvent.click(page.getByRole("button", { name: "Continue" }));

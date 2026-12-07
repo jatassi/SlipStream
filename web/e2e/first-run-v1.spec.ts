@@ -159,7 +159,7 @@ test("a new Admin brings in SlipStream v1 from where it was found, sends Reset l
 
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(heading(page, "First setup")).toBeVisible();
-  await page.getByRole("link", { name: "1 folder waits in Pending imports" }).click();
+  await page.getByRole("link", { name: "1 folder waits in Pending imports." }).click();
   const stray = page.getByRole("listitem", { name: "Copper Kettle (2012) {tmdb-9000105}" });
   await expect(stray.getByText("Copper Kettle (2012) wasn't in SlipStream v1.")).toBeVisible();
   await stray.getByRole("button", { name: "Add", exact: true }).click();

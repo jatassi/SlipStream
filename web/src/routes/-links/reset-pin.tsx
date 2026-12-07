@@ -48,11 +48,11 @@ export function NewPin({ flow, next }: StepProps<Flow>) {
     >
       {flow.setPin ? (
         <p>
-          Choose a four-digit PIN for <span className="text-text">{flow.email}</span>.
+          Choose a 4-digit PIN for <span className="text-text">{flow.email}</span>.
         </p>
       ) : (
         <p>
-          Choose a new four-digit PIN for <span className="text-text">{flow.email}</span>. Saving it
+          Choose a new 4-digit PIN for <span className="text-text">{flow.email}</span>. Saving it
           signs you out on every device.
         </p>
       )}

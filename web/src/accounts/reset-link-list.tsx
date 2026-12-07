@@ -61,6 +61,7 @@ export function ResetLinkList({
           key={link.account}
           label={`${link.name} (${link.email})`}
           value={link.url}
+          showEnd
           {...withState(stateOf(issued.mail, settled[link.account]))}
         />
       ))}
