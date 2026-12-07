@@ -51,6 +51,9 @@ func (s *Store) Browse(ctx context.Context, req *storagev1.BrowseRequest) (*stor
 	for _, f := range l.Folders {
 		res.Folders = append(res.Folders, &storagev1.Folder{Name: f.Name, Path: f.Path, Readable: f.Readable})
 	}
+	for _, f := range l.Files {
+		res.Files = append(res.Files, &storagev1.File{Name: f.Name, Path: f.Path})
+	}
 	for _, p := range l.Places {
 		place := &storagev1.Place{Name: p.Name, Path: p.Path, Kind: kindWire(p.Kind), Free: p.Free, Total: p.Total}
 		if !p.Root.IsZero() {
@@ -540,14 +543,18 @@ func (s *Store) browse(ctx context.Context, path string, showHidden bool, purpos
 	}
 	for _, e := range es {
 		switch {
-		case !e.Dir:
 		case e.Hidden && !showHidden:
-			l.Hidden++
-		default:
+			if e.Dir {
+				l.Hidden++
+			}
+		case e.Dir:
 			l.Folders = append(l.Folders, Folder{Name: e.Name, Path: s.host.Style.Join(dir, e.Name), Readable: e.Readable})
+		case purpose == PurposeDatabase && strings.HasSuffix(strings.ToLower(e.Name), ".db"):
+			l.Files = append(l.Files, DatabaseFile{Name: e.Name, Path: s.host.Style.Join(dir, e.Name)})
 		}
 	}
 	slices.SortFunc(l.Folders, func(a, b Folder) int { return naturalOrder(a.Name, b.Name) })
+	slices.SortFunc(l.Files, func(a, b DatabaseFile) int { return naturalOrder(a.Name, b.Name) })
 	if v, err := timed(ctx, s, dir, func(ctx context.Context) (Volume, error) { return s.cfg.Disk.Volume(ctx, dir) }); err == nil {
 		l.Volume = &v
 	}
@@ -696,7 +703,9 @@ func (s *Store) JudgeProgram(ctx context.Context, path string) (string, Unrunnab
 }
 
 // writes is whether Check tries a write in a folder for p.
-func (p Purpose) writes() bool { return p != PurposeClientFolder && p != PurposeImport }
+func (p Purpose) writes() bool {
+	return p != PurposeClientFolder && p != PurposeImport && p != PurposeDatabase
+}
 
 // JudgeClientFolder is Judge for an external client's download folder,
 // writable too when write is set: the Node deletes the files of a kind
@@ -736,6 +745,9 @@ func (s *Store) check(ctx context.Context, path string, purpose Purpose, others 
 		}
 		return c, nil
 	}
+	if purpose == PurposeDatabase {
+		return c, nil
+	}
 	if r := judge(s.host.Style, dir, s.reserved(purpose, others), s.identity(ctx)); r != nil {
 		c.Refusal = r
 		return c, nil
@@ -772,7 +784,7 @@ func (s *Store) reserved(purpose Purpose, others []Other) []reserved {
 		return append(apartFrom(s.held()), downloadsFolders(s.cfg.Downloads())...)
 	case PurposeConverting:
 		return append(append(apartFrom(s.held()), downloadsFolders(s.cfg.Downloads())...), reserved{path: s.cfg.Backups(), inside: ReasonInsideBackups, contains: ReasonContainsBackups})
-	case PurposeImport:
+	case PurposeImport, PurposeDatabase:
 	}
 	panic(fmt.Sprintf("storing: purpose %d has no rules", purpose))
 }

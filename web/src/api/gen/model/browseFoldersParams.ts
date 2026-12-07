@@ -11,7 +11,7 @@ export type BrowseFoldersParams = {
    */
   hidden?: boolean;
   /**
-   * import: browse only the Node's library roots and download folders, which are then its places
+   * import: browse only the Node's library roots and download folders, which are then its places; database: browse anywhere and list each folder's .db files too
    */
   purpose?: BrowseFoldersPurpose;
 };

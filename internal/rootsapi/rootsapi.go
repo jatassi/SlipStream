@@ -294,7 +294,7 @@ type browseInput struct {
 	NodeID  string `path:"id" format:"uuid"`
 	Path    string `query:"path" maxLength:"4096" doc:"An absolute folder in the Node's path style; empty for its places"`
 	Hidden  bool   `query:"hidden" doc:"List hidden and system folders too"`
-	Purpose string `query:"purpose" enum:"import" doc:"import: browse only the Node's library roots and download folders, which are then its places"`
+	Purpose string `query:"purpose" enum:"import,database" doc:"import: browse only the Node's library roots and download folders, which are then its places; database: browse anywhere and list each folder's .db files too"`
 }
 
 type segment struct {
@@ -306,6 +306,11 @@ type folder struct {
 	Name     string `json:"name"`
 	Path     string `json:"path"`
 	Readable bool   `json:"readable" doc:"SlipStream can list it"`
+}
+
+type file struct {
+	Name string `json:"name"`
+	Path string `json:"path"`
 }
 
 type place struct {
@@ -323,6 +328,7 @@ type listing struct {
 	Segments []segment `json:"segments" nullable:"false" doc:"Its breadcrumbs as its Node splits it; a drive or a share is one"`
 	Volume   *volume   `json:"volume,omitempty" doc:"The volume it sits on, when the Node read it"`
 	Folders  []folder  `json:"folders" nullable:"false" doc:"Its subfolders, in natural order without case"`
+	Files    []file    `json:"files" nullable:"false" doc:"For purpose database: its .db files, in natural order without case"`
 	Hidden   int       `json:"hidden" doc:"The hidden subfolders left out"`
 	Places   []place   `json:"places" nullable:"false" doc:"For the empty path: the roots on the Node, then its drives or mounts"`
 	Service  bool      `json:"service" doc:"SlipStream runs as a Windows service there, which sees no mapped drive letters"`
@@ -331,13 +337,16 @@ type listing struct {
 func listingOf(l storing.Listing) listing {
 	out := listing{
 		Path: l.Path, Parent: l.Parent, Volume: volumeOf(l.Volume), Hidden: l.Hidden, Service: l.Service,
-		Segments: []segment{}, Folders: []folder{}, Places: []place{},
+		Segments: []segment{}, Folders: []folder{}, Files: []file{}, Places: []place{},
 	}
 	for _, s := range l.Segments {
 		out.Segments = append(out.Segments, segment(s))
 	}
 	for _, f := range l.Folders {
 		out.Folders = append(out.Folders, folder(f))
+	}
+	for _, f := range l.Files {
+		out.Files = append(out.Files, file(f))
 	}
 	for _, p := range l.Places {
 		pl := place{Name: p.Name, Path: p.Path, Free: p.Free, Total: p.Total}

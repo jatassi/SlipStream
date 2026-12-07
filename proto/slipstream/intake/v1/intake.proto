@@ -1,0 +1,74 @@
+// The Node half of an Intake, S54 (Import engine and import from v1): it
+// finds a SlipStream v1 database, snapshots it, and lets the Controller
+// pull the snapshot in chunks, acked as Handover's are.
+syntax = "proto3";
+
+package slipstream.intake.v1;
+
+import "slipstream/node/v1/options.proto";
+
+service IntakeService {
+  option (slipstream.node.v1.served_by) = {every_node: true};
+  // Find lists v1's database at its default place for this Node's OS and
+  // account, when it is there.
+  rpc Find(FindRequest) returns (FindResponse);
+  // Take snapshots a database on this Node into its own intake folder,
+  // replacing any snapshot of the run. A file it can't snapshot is
+  // FAILED_PRECONDITION with a TakeRefused detail.
+  rpc Take(TakeRequest) returns (TakeResponse);
+  // Read answers one chunk of a run's snapshot. Asking for the next offset
+  // acks the chunk before it.
+  rpc Read(ReadRequest) returns (ReadResponse);
+  // Drop removes a run's snapshot; one already gone is dropped.
+  rpc Drop(DropRequest) returns (DropResponse);
+}
+
+message FindRequest {}
+
+message FindResponse {
+  // paths are absolute, in this Node's path style.
+  repeated string paths = 1;
+  // account is the account SlipStream runs as here.
+  string account = 2;
+}
+
+message TakeRequest {
+  string run_id = 1;
+  // path is the database's absolute path on this Node.
+  string path = 2;
+}
+
+message TakeResponse {
+  int64 size = 1;
+}
+
+enum TakeRefusal {
+  TAKE_REFUSAL_UNSPECIFIED = 0;
+  // NOT_A_DATABASE: not SQLite, or its copy fails quick_check.
+  TAKE_REFUSAL_NOT_A_DATABASE = 1;
+  // WAL_WITHOUT_SHM: a -wal file sits beside it with no -shm, which a
+  // read would have to create in the database's folder.
+  TAKE_REFUSAL_WAL_WITHOUT_SHM = 2;
+}
+
+// TakeRefused is the detail of a Take failed with FAILED_PRECONDITION.
+message TakeRefused {
+  TakeRefusal reason = 1;
+}
+
+message ReadRequest {
+  string run_id = 1;
+  int64 offset = 2;
+}
+
+message ReadResponse {
+  // at most 1 MiB; empty at the end
+  bytes data = 1;
+  int64 size = 2;
+}
+
+message DropRequest {
+  string run_id = 1;
+}
+
+message DropResponse {}

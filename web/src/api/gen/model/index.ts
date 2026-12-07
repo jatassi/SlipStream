@@ -6178,6 +6178,7 @@ export * from "./rollBackInputBody.ts";
 export * from "./rootsBusy.ts";
 export * from "./rootsChanged.ts";
 export * from "./rootSettingsInputBody.ts";
+export * from "./rootsFile.ts";
 export * from "./rootsFolder.ts";
 export * from "./rootsFolderProblem.ts";
 export * from "./rootsFolderProblemKind.ts";

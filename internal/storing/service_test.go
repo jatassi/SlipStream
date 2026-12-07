@@ -166,6 +166,7 @@ type listing struct {
 	Disk
 	style   PathStyle
 	folders map[string][]string
+	files   map[string][]string
 }
 
 type folderInfo struct{}
@@ -179,6 +180,10 @@ func (folderInfo) Volume() string     { return "" }
 
 func (l listing) Host() Host { return Host{Style: l.style} }
 
+func (listing) Volume(context.Context, string) (Volume, error) {
+	return Volume{}, errors.ErrUnsupported
+}
+
 func (l listing) Stat(_ context.Context, p string) (Info, error) {
 	if _, ok := l.folders[p]; !ok {
 		return nil, &fs.PathError{Op: "stat", Path: p, Err: fs.ErrNotExist}
@@ -191,7 +196,39 @@ func (l listing) ReadDir(_ context.Context, p string) ([]Entry, error) {
 	for _, name := range l.folders[p] {
 		es = append(es, Entry{Name: name, Dir: true, Hidden: hidden(l.style, name, 0), Readable: true})
 	}
+	for _, name := range l.files[p] {
+		es = append(es, Entry{Name: name, Hidden: hidden(l.style, name, 0), Readable: true})
+	}
 	return es, nil
+}
+
+func TestBrowseForADatabaseListsItsDBFiles(t *testing.T) {
+	remote := foldersOf(NewStore(Config{Disk: listing{style: Windows,
+		folders: map[string][]string{`C:\Users\jack\AppData\Local\SlipStream`: {"logs"}},
+		files: map[string][]string{`C:\Users\jack\AppData\Local\SlipStream`: {
+			"slipstream.db", "slipstream.db-wal", "Old.DB", "config.yaml", "slipstream_dev.db",
+		}},
+	}, Timings: Timings{Stat: time.Second}}))
+	at := `C:\Users\jack\AppData\Local\SlipStream`
+	for _, c := range []struct {
+		purpose Purpose
+		want    []DatabaseFile
+	}{
+		{PurposeDatabase, []DatabaseFile{
+			{Name: "Old.DB", Path: at + `\Old.DB`},
+			{Name: "slipstream.db", Path: at + `\slipstream.db`},
+			{Name: "slipstream_dev.db", Path: at + `\slipstream_dev.db`},
+		}},
+		{0, nil},
+	} {
+		l, err := remote.Browse(t.Context(), node, at, false, c.purpose)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !slices.Equal(l.Files, c.want) || len(l.Folders) != 1 {
+			t.Errorf("Browse for %d = files %+v, folders %+v; want files %+v and the logs folder", c.purpose, l.Files, l.Folders, c.want)
+		}
+	}
 }
 
 func TestSuggestKeepsTheTypedSeparators(t *testing.T) {

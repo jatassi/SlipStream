@@ -49,6 +49,8 @@ const (
 	StorageServiceSampleProcedure = "/slipstream.storage.v1.StorageService/Sample"
 	// StorageServiceWalkProcedure is the procedure name of the StorageService's Walk RPC.
 	StorageServiceWalkProcedure = "/slipstream.storage.v1.StorageService/Walk"
+	// StorageServiceLocateProcedure is the procedure name of the StorageService's Locate RPC.
+	StorageServiceLocateProcedure = "/slipstream.storage.v1.StorageService/Locate"
 	// StorageServiceProbeProcedure is the procedure name of the StorageService's Probe RPC.
 	StorageServiceProbeProcedure = "/slipstream.storage.v1.StorageService/Probe"
 	// StorageServiceProbeMoveProcedure is the procedure name of the StorageService's ProbeMove RPC.
@@ -133,6 +135,13 @@ var (
 			Procedure:  StorageServiceWalkProcedure,
 		}
 	})
+	storageServiceLocateSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_slipstream_storage_v1_storage_proto.Services().ByName("StorageService").Methods().ByName("Locate"),
+			Procedure:  StorageServiceLocateProcedure,
+		}
+	})
 	storageServiceProbeSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeUnary,
@@ -185,6 +194,9 @@ type StorageServiceClient interface {
 	Sample(context.Context, *v1.SampleRequest) (*v1.SampleResponse, error)
 	// Walk lists one page of a root's video files.
 	Walk(context.Context, *v1.WalkRequest) (*v1.WalkResponse, error)
+	// Locate answers which of a Ready root's relative folders exist, as its
+	// disk spells them. A Windows Node takes \ for / and ignores case.
+	Locate(context.Context, *v1.LocateRequest) (*v1.LocateResponse, error)
 	// Probe reads one root file's media record with the bundled ffprobe. A
 	// file ffprobe can't read is FAILED_PRECONDITION with an Unprobed detail.
 	Probe(context.Context, *v1.ProbeRequest) (*v1.ProbeResponse, error)
@@ -232,6 +244,9 @@ type StorageServiceHandler interface {
 	Sample(context.Context, *v1.SampleRequest) (*v1.SampleResponse, error)
 	// Walk lists one page of a root's video files.
 	Walk(context.Context, *v1.WalkRequest) (*v1.WalkResponse, error)
+	// Locate answers which of a Ready root's relative folders exist, as its
+	// disk spells them. A Windows Node takes \ for / and ignores case.
+	Locate(context.Context, *v1.LocateRequest) (*v1.LocateResponse, error)
 	// Probe reads one root file's media record with the bundled ffprobe. A
 	// file ffprobe can't read is FAILED_PRECONDITION with an Unprobed detail.
 	Probe(context.Context, *v1.ProbeRequest) (*v1.ProbeResponse, error)
@@ -258,6 +273,7 @@ func RegisterStorageServiceHandler(server *connect.Server, svc StorageServiceHan
 		connect.Method{Spec: storageServiceListSpec(), Handler: adapter.list},
 		connect.Method{Spec: storageServiceSampleSpec(), Handler: adapter.sample},
 		connect.Method{Spec: storageServiceWalkSpec(), Handler: adapter.walk},
+		connect.Method{Spec: storageServiceLocateSpec(), Handler: adapter.locate},
 		connect.Method{Spec: storageServiceProbeSpec(), Handler: adapter.probe},
 		connect.Method{Spec: storageServiceProbeMoveSpec(), Handler: adapter.probeMove},
 		connect.Method{Spec: storageServiceRemoveIfSpec(), Handler: adapter.removeIf},
@@ -301,6 +317,10 @@ func (UnimplementedStorageServiceHandler) Sample(context.Context, *v1.SampleRequ
 
 func (UnimplementedStorageServiceHandler) Walk(context.Context, *v1.WalkRequest) (*v1.WalkResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "slipstream.storage.v1.StorageService.Walk is not implemented")
+}
+
+func (UnimplementedStorageServiceHandler) Locate(context.Context, *v1.LocateRequest) (*v1.LocateResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "slipstream.storage.v1.StorageService.Locate is not implemented")
 }
 
 func (UnimplementedStorageServiceHandler) Probe(context.Context, *v1.ProbeRequest) (*v1.ProbeResponse, error) {
@@ -386,6 +406,14 @@ func (c *storageServiceClient) Sample(ctx context.Context, req *v1.SampleRequest
 func (c *storageServiceClient) Walk(ctx context.Context, req *v1.WalkRequest) (*v1.WalkResponse, error) {
 	var res v1.WalkResponse
 	if err := c.client.CallUnary(ctx, storageServiceWalkSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *storageServiceClient) Locate(ctx context.Context, req *v1.LocateRequest) (*v1.LocateResponse, error) {
+	var res v1.LocateResponse
+	if err := c.client.CallUnary(ctx, storageServiceLocateSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -519,6 +547,18 @@ func (h storageServiceHandler) walk(ctx context.Context, _ connect.Spec, stream 
 		return err
 	}
 	res, err := h.svc.Walk(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h storageServiceHandler) locate(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.LocateRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.Locate(ctx, &req)
 	if err != nil {
 		return err
 	}

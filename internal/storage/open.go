@@ -131,6 +131,9 @@ const (
 	// roleInspect reads a file it must not change, so it sets no
 	// journal_mode and opens the file read-only.
 	roleInspect
+	// roleForeign runs one VACUUM INTO from another program's file, which
+	// it opens read-only with no journal_mode.
+	roleForeign
 )
 
 // foreign_keys is off on the migration connection, because SQLite's table-rebuild
@@ -144,7 +147,7 @@ func dsn(path string, p policy, t Timings, r role) string {
 	busy := (t.BusyTimeout + time.Millisecond - 1) / time.Millisecond
 	q := url.Values{}
 	q.Add("_pragma", "busy_timeout("+strconv.FormatInt(int64(busy), 10)+")")
-	if r != roleInspect {
+	if r != roleInspect && r != roleForeign {
 		q.Add("_pragma", "journal_mode(WAL)")
 	}
 	q.Add("_pragma", "reverse_unordered_selects(1)")
@@ -165,6 +168,8 @@ func dsn(path string, p policy, t Timings, r role) string {
 	case roleInspect:
 		q.Set("mode", "ro")
 		q.Add("_pragma", "query_only(1)")
+	case roleForeign:
+		q.Set("mode", "ro")
 	}
 	slashed := filepath.ToSlash(path)
 	if filepath.VolumeName(path) != "" {
