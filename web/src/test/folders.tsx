@@ -27,6 +27,8 @@ export type FakeEntry =
       readonly parent: string;
       readonly segments: readonly RootsSegment[];
       readonly folders: FakeFolder[];
+      /** Its .db files, which only purpose database lists. */
+      readonly files?: readonly string[];
       readonly join: (name: string) => string;
     }
   | { readonly problem: RootsFolderProblem };
@@ -35,14 +37,25 @@ const named = (names: readonly (string | FakeFolder)[]) =>
   names.map((name) => (typeof name === "string" ? { name } : name));
 
 /** A folder on a Unix Node, split as the Node would split it. */
-export function unixFolder(path: string, names: readonly (string | FakeFolder)[] = []): FakeEntry {
+export function unixFolder(
+  path: string,
+  names: readonly (string | FakeFolder)[] = [],
+  files: readonly string[] = [],
+): FakeEntry {
   const parts = path.split("/").filter(Boolean);
   const segments = [
     { name: "/", path: "/" },
     ...parts.map((name, index) => ({ name, path: `/${parts.slice(0, index + 1).join("/")}` })),
   ];
   const join = (name: string) => (path === "/" ? `/${name}` : `${path}/${name}`);
-  return { path, parent: segments.at(-2)?.path ?? "", segments, folders: named(names), join };
+  return {
+    path,
+    parent: segments.at(-2)?.path ?? "",
+    segments,
+    folders: named(names),
+    files,
+    join,
+  };
 }
 
 /** A folder on a Windows Node under a drive such as D:\. */
@@ -89,8 +102,9 @@ const refusal = (status: number, code: string, title: string, members: object = 
 function listingOf(
   node: FakeNode,
   path: string,
-  hidden: boolean,
+  params: URLSearchParams,
 ): RootsListing | RootsFolderProblem {
+  const hidden = params.get("hidden") === "true";
   if (path === "") {
     return {
       path: "",
@@ -119,7 +133,10 @@ function listingOf(
       path: entry.join(folder.name),
       readable: folder.readable ?? true,
     })),
-    files: [],
+    files:
+      params.get("purpose") === "database"
+        ? (entry.files ?? []).map((name) => ({ name, path: entry.join(name) }))
+        : [],
     hidden: entry.folders.length - shown.length,
     places: [],
     service: node.service ?? false,
@@ -138,7 +155,7 @@ export function serveFolders(nodes: Readonly<Record<string, FakeNode>>, offline?
       if (node === undefined || params["id"] === offline) {
         return refusal(503, "node_offline", "The Node is offline");
       }
-      const listing = listingOf(node, path, url.searchParams.get("hidden") === "true");
+      const listing = listingOf(node, path, url.searchParams);
       return "kind" in listing
         ? refusal(422, "folder_unreadable", "The Node can't read the folder", { problem: listing })
         : HttpResponse.json(listing);

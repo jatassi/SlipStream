@@ -1,21 +1,25 @@
-import type { RootsFolder, RootsListing, RootsPlace } from "../api/gen/model";
+import type { RootsFile, RootsFolder, RootsListing, RootsPlace } from "../api/gen/model";
 import { type BrowserState, isPath } from "./browser-state";
 
 /** One row of the browser's list: what the field and the folder on show offer. */
 export type Row =
   | { readonly kind: "place"; readonly place: RootsPlace }
   | { readonly kind: "folder"; readonly folder: RootsFolder }
+  /** A database file, listed only when browsing for one: choosing it picks it. */
+  | { readonly kind: "file"; readonly file: RootsFile }
   | { readonly kind: "suggestion"; readonly path: string }
   /** The trailing row that counts the folders Show hidden would add. */
   | { readonly kind: "hidden"; readonly count: number };
 
-/** The folder a row opens; the hidden row opens none. */
+/** The folder a row opens, or the file it picks; the hidden row has none. */
 export function pathOf(row: Row): string | null {
   switch (row.kind) {
     case "place":
       return row.place.path;
     case "folder":
       return row.folder.path;
+    case "file":
+      return row.file.path;
     case "suggestion":
       return row.path;
     case "hidden":
@@ -65,6 +69,12 @@ export function rowsOf(
   }
   const rows: Row[] = matching(listing.folders, (folder) => folder.name, state.field).map(
     (folder) => ({ kind: "folder", folder }),
+  );
+  rows.push(
+    ...matching(listing.files, (file) => file.name, state.field).map((file): Row => ({
+      kind: "file",
+      file,
+    })),
   );
   if (state.field === "" && listing.hidden > 0) {
     rows.push({ kind: "hidden", count: listing.hidden });

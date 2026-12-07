@@ -8,4 +8,5 @@ export type FirstrunStepID =
   | "downloads"
   | "trash"
   | "targets"
-  | "remote-access";
+  | "remote-access"
+  | "slipstream-v1";

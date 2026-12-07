@@ -61,7 +61,7 @@ const testSentence: {
   "not-set-up": () => "Email isn't set up. Save a server first.",
 };
 
-function TestEmail() {
+export function TestEmail() {
   const { email } = useAccount();
   const test = useSendTestMail();
   return (
