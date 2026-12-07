@@ -42,7 +42,7 @@ async function toTheV1Step(page: Page): Promise<void> {
   await page.goto("/");
   await expect(heading(page, "Where people reach SlipStream")).toBeVisible();
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page).not.toHaveURL(/\/setup\/address$/u);
+  await expect(heading(page, "Where people reach SlipStream")).toBeHidden();
   const steps = [
     "passkey",
     "backup",
