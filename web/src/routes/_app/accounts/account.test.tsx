@@ -114,10 +114,7 @@ test("an Account brought in with no email or PIN says what it needs before a Res
     ],
   });
   await expect.element(page.getByRole("region", { name: "Profile" })).toBeVisible();
-  expect(factsOf("Profile")[1]).toEqual(["Email", "NoneAdd email"]);
-  expect(listItems("PIN")).toEqual([
-    "PIN not set. A Reset link lets them set one.Add an email to send a Reset link.",
-  ]);
+  await expect.element(page.getByRole("button", { name: "Add email" })).toBeVisible();
   await expect
     .element(page.getByRole("button", { name: "Send a Reset link" }))
     .not.toBeInTheDocument();

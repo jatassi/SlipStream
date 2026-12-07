@@ -78,21 +78,12 @@ function accountsPage() {
 const dialog = page.getByRole("dialog", { name: "Send Reset links" });
 const field = (name: string) => dialog.getByRole("textbox", { name });
 
-test("Send Reset links asks for who never signed in and names who has no email", async () => {
-  const { app } = accountsPage();
-  await userEvent.click(page.getByRole("button", { name: "Send Reset links" }));
-  await expect
-    .element(dialog)
-    .toMatchTextContent(
-      "Send a link to set a PIN to the 2 people who haven't signed in? Links sent before stop working.Kit: Add an email to send a Reset link.",
-    );
-  await expect.poll(() => app.live.getState()).toBe("open");
-});
-
-test("the sent list marks each email as it settles, with each link to copy and the list to download", async () => {
+test("Send Reset links counts who never signed in, names who has no email, and marks each email as it settles", async () => {
   const { app, posts, settle } = accountsPage();
   await expect.poll(() => app.live.getState()).toBe("open");
   await userEvent.click(page.getByRole("button", { name: "Send Reset links" }));
+  await expect.element(dialog.getByText(/the 2 people who haven't signed in/u)).toBeVisible();
+  await expect.element(dialog.getByText("Kit: Add an email to send a Reset link.")).toBeVisible();
   await userEvent.click(dialog.getByRole("button", { name: "Send Reset links" }));
 
   await expect.element(dialog.getByRole("status")).toHaveTextContent("Sent 0 of 2 emails.");
