@@ -12,6 +12,7 @@ import { ProgressBar, percentOf } from "../../ui/progress";
 import { Section } from "../../ui/section";
 import { StepFooter, type StepNav } from "./frame";
 import { V1Matching } from "./v1-matching";
+// oxlint-disable-next-line import/max-dependencies -- bringing in loads what the report reads
 import { V1NextSteps } from "./v1-next-steps";
 import { V1ResetLinks } from "./v1-reset-links";
 import { V1StaysBehind } from "./v1-rows";

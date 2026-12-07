@@ -8,8 +8,8 @@ import { useListContentTypesSuspense } from "../../api/gen/query/works/works";
 import { counted, leadWords, nounOf } from "../../intake/words";
 import { LibraryRootDialog } from "../../roots/root-dialog";
 import { useAttempt } from "../../targets/attempt";
-// oxlint-disable-next-line import/max-dependencies -- the preview edits every mapping a run has
 import { Button } from "../../ui/button";
+// oxlint-disable-next-line import/max-dependencies -- the preview edits every mapping a run has
 import { useClock } from "../../ui/clock";
 import { Data } from "../../ui/data";
 import { Section } from "../../ui/section";

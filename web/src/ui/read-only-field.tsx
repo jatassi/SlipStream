@@ -49,7 +49,7 @@ export function ReadOnlyField({
     if (showEnd && input.current) {
       input.current.scrollLeft = input.current.scrollWidth;
     }
-  }, [showEnd, value]);
+  }, [showEnd]);
   return (
     <Field label={label} help={description}>
       <div className="flex items-center gap-2">

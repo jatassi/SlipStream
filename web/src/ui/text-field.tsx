@@ -30,7 +30,11 @@ export function TextField({
 }) {
   const field = useFieldContext<string>();
   return (
-    <Field label={labelHidden ? <span className="sr-only">{label}</span> : label} help={description} error={errorText(field.state.meta.errors)}>
+    <Field
+      label={labelHidden ? <span className="sr-only">{label}</span> : label}
+      help={description}
+      error={errorText(field.state.meta.errors)}
+    >
       <div className="flex items-center gap-2">
         <Input
           {...input}
