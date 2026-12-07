@@ -1165,11 +1165,12 @@ func (n *Node) startController(ctx context.Context) error {
 			Library: composer, Requests: reqs, Notifications: n.notifications, Grabs: pipeline, Naming: names, Mail: lib.mail,
 			Clients: clients, Identity: lib.ids, Accounts: identity.AccountsChangedEvent.Bind(n.hub), Sealer: lib.sealer,
 		},
-		Gate:     n.wide(),
-		Changed:  engine.ChangedEvent.Bind(n.hub),
-		Parallel: intakeParallel,
-		Retry:    intakeRetry,
-		Log:      n.rootLog.With("subsystem", "intake"),
+		Gate:        n.wide(),
+		Changed:     engine.ChangedEvent.Bind(n.hub),
+		Parallel:    intakeParallel,
+		Retry:       intakeRetry,
+		Log:         n.rootLog.With("subsystem", "intake"),
+		BeforeBatch: n.env.Test.BeforeIntakeBatch,
 	})
 	h.firstRun = n.openFirstRun(lib, h)
 	n.setHalf(h)

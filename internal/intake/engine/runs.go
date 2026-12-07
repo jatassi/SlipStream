@@ -8,10 +8,10 @@ import (
 	"slices"
 	"time"
 
-	"github.com/jatassi/slipstream/internal/intake"
 	"github.com/jatassi/slipstream/internal/files"
 	"github.com/jatassi/slipstream/internal/firstrun"
 	"github.com/jatassi/slipstream/internal/identity"
+	"github.com/jatassi/slipstream/internal/intake"
 	"github.com/jatassi/slipstream/internal/intake/engine/internal/db"
 	"github.com/jatassi/slipstream/internal/mail"
 	"github.com/jatassi/slipstream/internal/nodes"
@@ -316,15 +316,9 @@ func (in *Intake) matchingIn(ctx context.Context, r storage.Reader[file]) ([]Roo
 	out := make([]RootMatching, 0, len(carried))
 	at := map[roots.ID]int{}
 	for _, c := range carried {
-		root, err := roots.Get(ctx, r, c.RootID)
+		m, err := in.matchingOf(ctx, r, c, named)
 		if err != nil {
 			return nil, err
-		}
-		m := RootMatching{Root: root, Compared: !c.ComparedAt.IsZero()}
-		if !m.Compared && !in.cfg.Roster.InStep(root.Node) {
-			if i := slices.IndexFunc(named, func(n nodes.Named) bool { return n.ID == root.Node }); i >= 0 {
-				m.Waiting = named[i].Name
-			}
 		}
 		at[c.RootID] = len(out)
 		out = append(out, m)
@@ -338,6 +332,22 @@ func (in *Intake) matchingIn(ctx context.Context, r storage.Reader[file]) ([]Roo
 		}
 	}
 	return out, nil
+}
+
+// matchingOf is carried root c before its Works are counted, with the
+// name of the Node its comparison waits for.
+func (in *Intake) matchingOf(ctx context.Context, r storage.Reader[file], c db.IntakeRoot, named []nodes.Named) (RootMatching, error) {
+	root, err := roots.Get(ctx, r, c.RootID)
+	if err != nil {
+		return RootMatching{}, err
+	}
+	m := RootMatching{Root: root, Compared: !c.ComparedAt.IsZero()}
+	if !m.Compared && !in.cfg.Roster.InStep(root.Node) {
+		if i := slices.IndexFunc(named, func(n nodes.Named) bool { return n.ID == root.Node }); i >= 0 {
+			m.Waiting = named[i].Name
+		}
+	}
+	return m, nil
 }
 
 // unsentIn is each Account run brought in that a Reset link reaches,

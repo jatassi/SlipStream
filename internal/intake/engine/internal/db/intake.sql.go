@@ -294,6 +294,7 @@ func (q *Queries) IsBroughtWork(ctx context.Context, targetID *storage.UUID) (in
 const listBroughtFolders = `-- name: ListBroughtFolders :many
 SELECT target_id, folder FROM intake_row
 WHERE kind LIKE 'work:%' AND target_id IS NOT NULL AND folder IS NOT NULL
+ORDER BY target_id
 `
 
 type ListBroughtFoldersRow struct {
@@ -325,7 +326,7 @@ func (q *Queries) ListBroughtFolders(ctx context.Context) ([]ListBroughtFoldersR
 }
 
 const listBroughtRequests = `-- name: ListBroughtRequests :many
-SELECT target_id FROM intake_row WHERE kind = 'request' AND target_id IN (/*SLICE:ids*/?)
+SELECT target_id FROM intake_row WHERE kind = 'request' AND target_id IN (/*SLICE:ids*/?) ORDER BY target_id
 `
 
 func (q *Queries) ListBroughtRequests(ctx context.Context, ids []*storage.UUID) ([]*storage.UUID, error) {
@@ -362,7 +363,7 @@ func (q *Queries) ListBroughtRequests(ctx context.Context, ids []*storage.UUID) 
 }
 
 const listBroughtWorks = `-- name: ListBroughtWorks :many
-SELECT target_id FROM intake_row WHERE kind LIKE 'work:%' AND target_id IS NOT NULL
+SELECT target_id FROM intake_row WHERE kind LIKE 'work:%' AND target_id IS NOT NULL ORDER BY target_id
 `
 
 func (q *Queries) ListBroughtWorks(ctx context.Context) ([]*storage.UUID, error) {
@@ -517,40 +518,6 @@ func (q *Queries) ListRunIDs(ctx context.Context) ([]ListRunIDsRow, error) {
 	for rows.Next() {
 		var i ListRunIDsRow
 		if err := rows.Scan(&i.ID, &i.State); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listTargets = `-- name: ListTargets :many
-SELECT kind, source_key, target_id FROM intake_row
-WHERE run_id = ?1 AND target_id IS NOT NULL ORDER BY kind, source_key
-`
-
-type ListTargetsRow struct {
-	Kind      string
-	SourceKey string
-	TargetID  *storage.UUID
-}
-
-func (q *Queries) ListTargets(ctx context.Context, runID storage.UUID) ([]ListTargetsRow, error) {
-	rows, err := q.db.QueryContext(ctx, listTargets, runID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListTargetsRow
-	for rows.Next() {
-		var i ListTargetsRow
-		if err := rows.Scan(&i.Kind, &i.SourceKey, &i.TargetID); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

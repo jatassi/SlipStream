@@ -78,10 +78,6 @@ WHERE run_id = sqlc.arg(run_id) AND kind = sqlc.arg(kind) AND source_key = sqlc.
 SELECT kind, count(*) AS total, count(target_id) AS done FROM intake_row
 WHERE run_id = sqlc.arg(run_id) AND outcome = 'bring' GROUP BY kind ORDER BY kind;
 
--- name: ListTargets :many
-SELECT kind, source_key, target_id FROM intake_row
-WHERE run_id = sqlc.arg(run_id) AND target_id IS NOT NULL ORDER BY kind, source_key;
-
 -- name: SetSent :exec
 UPDATE intake_row SET sent = sqlc.arg(sent)
 WHERE run_id = sqlc.arg(run_id) AND kind = 'account' AND target_id = sqlc.arg(target_id);
@@ -106,16 +102,17 @@ UPDATE intake_root SET compared_at = sqlc.arg(compared_at) WHERE root_id = sqlc.
 
 -- name: ListBroughtFolders :many
 SELECT target_id, folder FROM intake_row
-WHERE kind LIKE 'work:%' AND target_id IS NOT NULL AND folder IS NOT NULL;
+WHERE kind LIKE 'work:%' AND target_id IS NOT NULL AND folder IS NOT NULL
+ORDER BY target_id;
 
 -- name: IsBroughtWork :one
 SELECT count(*) FROM intake_row WHERE kind LIKE 'work:%' AND target_id = sqlc.arg(target_id);
 
 -- name: ListBroughtWorks :many
-SELECT target_id FROM intake_row WHERE kind LIKE 'work:%' AND target_id IS NOT NULL;
+SELECT target_id FROM intake_row WHERE kind LIKE 'work:%' AND target_id IS NOT NULL ORDER BY target_id;
 
 -- name: ListBroughtRequests :many
-SELECT target_id FROM intake_row WHERE kind = 'request' AND target_id IN (sqlc.slice(ids));
+SELECT target_id FROM intake_row WHERE kind = 'request' AND target_id IN (sqlc.slice(ids)) ORDER BY target_id;
 
 -- name: GetBringingIn :one
 SELECT * FROM intake_run WHERE state = 'bringing-in';

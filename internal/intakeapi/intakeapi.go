@@ -168,24 +168,23 @@ type plex struct {
 }
 
 type run struct {
-	ID         string           `json:"id" format:"uuid"`
-	Source     string           `json:"source" enum:"slipstream-v1"`
-	Node       string           `json:"node" format:"uuid"`
-	Path       string           `json:"path"`
-	State      string           `json:"state" enum:"reading,refused,fetching,ready,bringing-in,brought-in"`
-	SnapshotAt *time.Time       `json:"snapshotAt,omitempty" doc:"When the snapshot was taken; absent while reading"`
-	Refusal    *refusal         `json:"refusal,omitempty" doc:"Why the file isn't read; only while refused"`
-	Progress   *engine.Progress `json:"progress,omitempty" doc:"Records read so far; only while fetching"`
-	Counts     []count          `json:"counts" nullable:"false"`
-	Folders    []folder         `json:"folders" nullable:"false" doc:"SlipStream v1's library folders; empty until ready"`
-	Profiles   []profile        `json:"profiles" nullable:"false" doc:"SlipStream v1's quality profiles; empty until ready"`
-	People     []person         `json:"people" nullable:"false" doc:"SlipStream v1's users; empty until ready"`
-	Plex       *plex            `json:"plex,omitempty" doc:"SlipStream v1's Plex server, which Connect Plex chooses"`
-	// NotResponding names the source a fetching run waits for.
-	NotResponding string         `json:"notResponding,omitempty" doc:"The metadata source that didn't answer the last read while fetching, such as TMDB; SlipStream retries automatically"`
-	Kinds         []kindProgress `json:"kinds" nullable:"false" doc:"Rows brought in so far per kind, once bringing in started"`
-	Roots         []rootMatching `json:"roots" nullable:"false" doc:"How matching files goes on each library root, once brought in"`
-	Unsent        int            `json:"unsent" doc:"People brought in a Reset link reaches who weren't sent one"`
+	ID            string           `json:"id" format:"uuid"`
+	Source        string           `json:"source" enum:"slipstream-v1"`
+	Node          string           `json:"node" format:"uuid"`
+	Path          string           `json:"path"`
+	State         string           `json:"state" enum:"reading,refused,fetching,ready,bringing-in,brought-in"`
+	SnapshotAt    *time.Time       `json:"snapshotAt,omitempty" doc:"When the snapshot was taken; absent while reading"`
+	Refusal       *refusal         `json:"refusal,omitempty" doc:"Why the file isn't read; only while refused"`
+	Progress      *engine.Progress `json:"progress,omitempty" doc:"Records read so far; only while fetching"`
+	Counts        []count          `json:"counts" nullable:"false"`
+	Folders       []folder         `json:"folders" nullable:"false" doc:"SlipStream v1's library folders; empty until ready"`
+	Profiles      []profile        `json:"profiles" nullable:"false" doc:"SlipStream v1's quality profiles; empty until ready"`
+	People        []person         `json:"people" nullable:"false" doc:"SlipStream v1's users; empty until ready"`
+	Plex          *plex            `json:"plex,omitempty" doc:"SlipStream v1's Plex server, which Connect Plex chooses"`
+	NotResponding string           `json:"notResponding,omitempty" doc:"The metadata source that didn't answer the last read while fetching, such as TMDB; SlipStream retries automatically"`
+	Kinds         []kindProgress   `json:"kinds" nullable:"false" doc:"Rows brought in so far per kind, once bringing in started"`
+	Roots         []rootMatching   `json:"roots" nullable:"false" doc:"How matching files goes on each library root, once brought in"`
+	Unsent        int              `json:"unsent" doc:"People brought in a Reset link reaches who weren't sent one"`
 }
 
 type kindProgress struct {

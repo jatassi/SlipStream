@@ -80,20 +80,27 @@ func draftOf(c Connection, parts map[works.TypeID]intake.V1Part) (notifications.
 	}
 	d.Warnings = c.HealthWarnings
 	d.Posters, _ = c.Settings["includePosters"].(bool)
-	d.Events = []entry.Kind{}
+	d.Events = adminEvents(c.Events, parts)
+	return d, nil
+}
+
+// adminEvents is the events v1's toggles turn on for an Admin
+// connection, sorted.
+func adminEvents(toggles map[string]bool, parts map[works.TypeID]intake.V1Part) []entry.Kind {
 	events := maps.Clone(v1Events)
 	for _, part := range parts {
 		if m := part.ModuleType(); m != "" {
 			events[m+":added"], events[m+":deleted"] = "works_added", "works_deleted"
 		}
 	}
-	for toggle, on := range c.Events {
-		if k, ok := events[toggle]; ok && on && !slices.Contains(d.Events, k) {
-			d.Events = append(d.Events, k)
+	out := []entry.Kind{}
+	for toggle, on := range toggles {
+		if k, ok := events[toggle]; ok && on && !slices.Contains(out, k) {
+			out = append(out, k)
 		}
 	}
-	slices.Sort(d.Events)
-	return d, nil
+	slices.Sort(out)
+	return out
 }
 
 // addressesOf is a v1 Email connection's to, cc and bcc as one list.

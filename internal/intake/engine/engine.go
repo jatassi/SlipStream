@@ -165,6 +165,9 @@ type Config struct {
 	// answer.
 	Retry time.Duration
 	Log   *slog.Logger
+	// BeforeBatch, when set, sees each batch of kind before its Write. An
+	// error stops the run there, as a crash would.
+	BeforeBatch func(ctx context.Context, kind string) error
 }
 
 type Intake struct {

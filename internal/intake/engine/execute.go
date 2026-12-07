@@ -168,25 +168,8 @@ func (in *Intake) execute(ctx context.Context, run Run) error {
 		return err
 	}
 	for _, k := range x.kinds() {
-		for {
-			var due []db.IntakeRow
-			err := in.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[file]) (err error) {
-				due, err = db.New(r).ListDue(ctx, db.ListDueParams{RunID: run.ID.UUID, Kind: string(k), Lim: batch})
-				return err
-			})
-			if err != nil {
-				return err
-			}
-			if len(due) == 0 {
-				break
-			}
-			if err := x.read(ctx, k, due); err != nil {
-				return err
-			}
-			if err := in.bringIn(ctx, x, k, due); err != nil {
-				return err
-			}
-			in.publish(ctx, run)
+		if err := in.bringInKind(ctx, x, run, k); err != nil {
+			return err
 		}
 	}
 	err = in.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
@@ -213,6 +196,33 @@ func (in *Intake) execute(ctx context.Context, run Run) error {
 	}
 	in.publish(ctx, run)
 	return nil
+}
+
+// bringInKind brings in run's rows of kind k that have no target yet, a
+// batch at a time.
+func (in *Intake) bringInKind(ctx context.Context, x *executor, run Run, k Kind) error {
+	for {
+		var due []db.IntakeRow
+		err := in.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[file]) (err error) {
+			due, err = db.New(r).ListDue(ctx, db.ListDueParams{RunID: run.ID.UUID, Kind: string(k), Lim: batch})
+			return err
+		})
+		if err != nil || len(due) == 0 {
+			return err
+		}
+		if err := x.read(ctx, k, due); err != nil {
+			return err
+		}
+		if in.cfg.BeforeBatch != nil {
+			if err := in.cfg.BeforeBatch(ctx, string(k)); err != nil {
+				return err
+			}
+		}
+		if err := in.bringIn(ctx, x, k, due); err != nil {
+			return err
+		}
+		in.publish(ctx, run)
+	}
 }
 
 // bringIn writes rows in one Write. When that Write fails for what the
@@ -286,7 +296,6 @@ func sentenceOf(err error) string {
 
 // wrote is what one Write wrote, published once it commits.
 type wrote struct {
-	settings bool
 	grabs    setting.Patch
 	naming   []works.TypeID
 	mail     bool
@@ -528,17 +537,7 @@ func requestSettingIn(ctx context.Context, tx *storage.Tx[file], s intake.Settin
 				err = requests.SetSearchesIn(ctx, tx, n)
 			}
 		case strings.HasPrefix(key, "requests.limit."):
-			var v setting.LimitValue
-			if err = json.Unmarshal(raw, &v); err != nil {
-				break
-			}
-			l := requests.NoLimit()
-			if !v.NoLimit {
-				if l, err = requests.WeeklyOf(int(v.Count)); err != nil {
-					break
-				}
-			}
-			err = requests.SetDefaultLimitIn(ctx, tx, s.Type, l)
+			err = requestLimitIn(ctx, tx, s.Type, raw)
 		default:
 			err = &setting.UnknownKeyError{Key: key}
 		}
@@ -549,6 +548,21 @@ func requestSettingIn(ctx context.Context, tx *storage.Tx[file], s intake.Settin
 	return nil
 }
 
+func requestLimitIn(ctx context.Context, tx *storage.Tx[file], t works.TypeID, raw json.RawMessage) error {
+	var v setting.LimitValue
+	if err := json.Unmarshal(raw, &v); err != nil {
+		return fmt.Errorf("read %s's default limit: %w", t, err)
+	}
+	l := requests.NoLimit()
+	if !v.NoLimit {
+		var err error
+		if l, err = requests.WeeklyOf(int(v.Count)); err != nil {
+			return err
+		}
+	}
+	return requests.SetDefaultLimitIn(ctx, tx, t, l)
+}
+
 // mail sets SlipStream's mail server up from v1's Email connection c,
 // unless one is set up by now.
 func (x *executor) mail(ctx context.Context, tx *storage.Tx[file], w *wrote, c Connection) error {
@@ -557,10 +571,11 @@ func (x *executor) mail(ctx context.Context, tx *storage.Tx[file], w *wrote, c C
 		return &v
 	}
 	security := mail.StartTLS
+	tls, _ := c.Settings["useTLS"].(bool)
 	switch {
 	case c.Settings["encryption"] == "never":
 		security = mail.None
-	case c.Settings["useTLS"] == true:
+	case tls:
 		security = mail.TLS
 	}
 	port, _ := c.Settings["port"].(float64)
