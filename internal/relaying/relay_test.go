@@ -267,15 +267,27 @@ func (d *osNet) DialFrom(ctx context.Context, network string, _ netip.Addr, addr
 	return d.DialContext(ctx, network, address) //nolint:wrapcheck // as the Node dials
 }
 
-// freePort is a port nothing on this host listens on for TCP or UDP now.
-func freePort(t *testing.T) uint16 {
+// freePort is a port the OS hands out for transport on every address, so
+// none of its excluded ranges (Windows reserves some) holds it.
+func freePort(t *testing.T, transport linkv1.Transport) uint16 {
 	t.Helper()
-	ln, err := net.ListenPacket("udp4", "127.0.0.1:0") //nolint:noctx // a test's own socket
-	if err != nil {
-		t.Fatal(err)
+	var addr net.Addr
+	if transport == linkv1.Transport_TRANSPORT_UDP {
+		ln, err := net.ListenPacket("udp", ":0") //nolint:noctx // a test's own socket
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = ln.Close() }()
+		addr = ln.LocalAddr()
+	} else {
+		ln, err := net.Listen("tcp", ":0") //nolint:noctx,gosec // the relay binds every address too
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = ln.Close() }()
+		addr = ln.Addr()
 	}
-	defer func() { _ = ln.Close() }()
-	return netip.MustParseAddrPort(ln.LocalAddr().String()).Port()
+	return netip.MustParseAddrPort(addr.String()).Port()
 }
 
 // TestListenersBindEachFamily binds one public port as 0.0.0.0 and as
@@ -283,7 +295,7 @@ func freePort(t *testing.T) uint16 {
 // its own unmapped address. A host with no IPv6 relays on IPv4 alone.
 func TestListenersBindEachFamily(t *testing.T) {
 	r := runRelay(t, &osNet{}, relaying.DefaultTimings())
-	port := freePort(t)
+	port := freePort(t, linkv1.Transport_TRANSPORT_TCP)
 	atlas := key(t, 2)
 	facts := r.send(intent([]link.Key{atlas}, forward{id: 9, transport: linkv1.Transport_TRANSPORT_TCP, public: port, target: atlas}))
 
@@ -321,7 +333,7 @@ func TestListenersBindEachFamily(t *testing.T) {
 // back to the player as a datagram from the public port.
 func TestAUDPFlowCrossesTheRelay(t *testing.T) {
 	r := runRelay(t, &osNet{}, relaying.DefaultTimings())
-	port := freePort(t)
+	port := freePort(t, linkv1.Transport_TRANSPORT_UDP)
 	den := key(t, 3)
 	r.send(intent([]link.Key{den}, forward{id: 5, transport: linkv1.Transport_TRANSPORT_UDP, public: port, target: den}))
 

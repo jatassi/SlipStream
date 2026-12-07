@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sync"
 	"syscall"
 	"testing"
 	"time"
@@ -58,10 +59,11 @@ func TestAKilledTreeLeavesNoChild(t *testing.T) {
 			ctx, cancel := context.WithCancel(t.Context())
 			defer cancel()
 			cmd := exec.CommandContext(ctx, os.Args[0], asChild, "parent", beat)
-			end, err := proctree.Start(cmd)
+			started, err := proctree.Start(cmd)
 			if err != nil {
 				t.Fatal(err)
 			}
+			end := sync.OnceFunc(started)
 			defer end()
 			for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(20 * time.Millisecond) {
 				if b, _ := os.ReadFile(beat); len(b) > 0 {

@@ -60,8 +60,12 @@ test("a Work moves from seedbox to den with its linked torrent, its file still a
     throw new Error("the moves Scenario has no media folder");
   }
   const workId = await imported(world);
+  await expect
+    .poll(() => films(join(mediaDir, "movies-d")), {
+      message: "the import names the film in seedbox's movies-d",
+    })
+    .toHaveLength(1);
   const [before] = await films(join(mediaDir, "movies-d"));
-  expect(before, "the import placed the film in seedbox's movies-d").toBeDefined();
   expect((await stat(before ?? "")).nlink, "the film is a hard link of seedbox's payload").toBe(2);
 
   await page.goto(`/works/${workId}`);

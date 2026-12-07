@@ -7,8 +7,11 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
+	"testing/synctest"
 
+	"github.com/jatassi/slipstream/internal/link"
 	"github.com/jatassi/slipstream/internal/nodes"
 	"github.com/jatassi/slipstream/internal/role"
 	"github.com/jatassi/slipstream/internal/storage"
@@ -328,4 +331,51 @@ func TestFollowedAnswersTheRedirectorsRemainingList(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+}
+
+// TestARunCountsANodeAlreadyLive has seedbox's session live before the
+// new Controller's roster runs, as a Worker's dial can land between the
+// link admitting it and the roster's first read of the link. The roster
+// records that seedbox connected and pushes crate's list without it.
+func TestARunCountsANodeAlreadyLive(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var mu sync.Mutex
+		pushed := map[nodes.ID][]nodes.ID{}
+		c := startController(t, func(cfg *nodes.Config) {
+			cfg.Following = func(redirector nodes.ID, remaining []nodes.ID) {
+				mu.Lock()
+				defer mu.Unlock()
+				pushed[redirector] = remaining
+			}
+		})
+		_, crate := c.pair(t, c.worker(t, "crate", "127.0.0.3"), c.mint(t), "crate")
+		seedbox := c.worker(t, "seedbox", "127.0.0.4")
+		_, seedboxID := c.pair(t, seedbox, c.mint(t), "seedbox")
+		c.stop()
+		err := c.lib.Write(t.Context(), func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+			gen, _, err := nodes.ReadStamp(ctx, tx)
+			if err != nil {
+				return err
+			}
+			_, err = nodes.HandoverWrite(ctx, tx, nodes.HandoverFacts{ID: idA, Generation: gen + 1, Self: c.svc.Self(), Redirector: crate, Following: []nodes.ID{seedboxID}, By: "Ada"})
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, live := c.node.State(seedbox.Key).(link.Live); !live {
+			t.Fatal("seedbox's session isn't live before the roster runs")
+		}
+		c.open(t, &side{})
+		synctest.Wait()
+		rows, err := nodes.ListFollowing(t.Context(), c.lib)
+		if err != nil {
+			t.Fatal(err)
+		}
+		mu.Lock()
+		defer mu.Unlock()
+		if left, ok := pushed[crate]; len(rows) != 0 || !ok || len(left) != 0 {
+			t.Errorf("following rows %v and crate's pushed list %v (pushed %v), want no rows and an empty list pushed", rows, left, ok)
+		}
+	})
 }

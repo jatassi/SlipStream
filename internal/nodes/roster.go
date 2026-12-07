@@ -542,7 +542,8 @@ func (s *Service) keeps(ctx context.Context, r storage.Reader[file], node ID) (m
 	return out, nil
 }
 
-// Run follows the link and the board's clock until ctx ends: it notes
+// Run follows the link and the board's clock until ctx ends, starting
+// with each session the link made live before Run subscribed: it notes
 // which Nodes' links are live on another build, records the addresses a
 // Worker's Hello advertises, re-derives the board whenever it wakes, so
 // at each edge, settles the forfeits at its start and whenever an owner's
@@ -560,6 +561,14 @@ func (s *Service) Run(ctx context.Context) error {
 	defer edge.Stop()
 	defer s.persistSeen(context.WithoutCancel(ctx), true)
 	s.reconcileDials(ctx)
+	s.mu.Lock()
+	keys := slices.Collect(maps.Keys(s.byKey))
+	s.mu.Unlock()
+	for _, key := range keys {
+		if st, live := s.cfg.Link.State(key).(link.Live); live {
+			s.follow(ctx, link.Change{Key: key, State: st})
+		}
+	}
 	for {
 		s.refresh(func(*inputs, time.Time) {})
 		s.rmu.Lock()
