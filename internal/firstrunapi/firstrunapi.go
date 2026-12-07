@@ -28,6 +28,7 @@ func open(g Guide) *firstrun.FirstRun {
 var (
 	stepUnknown      = api.NewCode(http.StatusNotFound, "step_unknown", "No first setup step has that id")
 	firstRunFinished = api.NewCode(http.StatusConflict, "first_run_finished", "First setup is already finished")
+	bringingIn       = api.NewCode(http.StatusConflict, "bringing_in", "SlipStream is bringing in SlipStream v1. Finish setup once it's done.")
 )
 
 func answer(err error) error {
@@ -36,6 +37,8 @@ func answer(err error) error {
 		return stepUnknown
 	case errors.Is(err, firstrun.ErrFinished):
 		return firstRunFinished
+	case errors.Is(err, firstrun.ErrBusy):
+		return bringingIn
 	}
 	return err
 }
@@ -111,7 +114,7 @@ func Routes(r *api.Router, g Guide) {
 		Path:    "/first-run/steps/{id}",
 		Summary: "Mark a first setup step done or skipped",
 		Status:  http.StatusOK,
-		Errors:  []*api.Code{stepUnknown, firstRunFinished},
+		Errors:  []*api.Code{stepUnknown, firstRunFinished, bringingIn},
 	}, func(ctx context.Context, _ identity.Admin, in *firstRunStepInput) (*firstRunOutput, error) {
 		v, err := open(g).Set(ctx, firstrun.StepID(in.ID), firstrun.Outcome(in.Body.Outcome))
 		if err != nil {
@@ -126,7 +129,8 @@ func Routes(r *api.Router, g Guide) {
 		Path:    "/first-run/finish",
 		Summary: "Finish first setup for good",
 		Status:  http.StatusNoContent,
+		Errors:  []*api.Code{bringingIn},
 	}, func(ctx context.Context, _ identity.Admin, _ *struct{}) (*struct{}, error) {
-		return nil, open(g).Finish(ctx)
+		return nil, answer(open(g).Finish(ctx))
 	})
 }

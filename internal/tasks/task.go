@@ -208,7 +208,8 @@ func PortableOn(r role.Name, home role.NodeID) Place {
 // Node is the Node the unit runs on, false on the Controller.
 func (p Place) Node() (role.NodeID, bool) { return p.node, p.kind != onController }
 
-// Progress reports how far one unit is, and how it ended.
+// Progress reports how far one unit is, and how it ended. A zero Progress,
+// which a test runs a unit with, reports no step.
 type Progress struct {
 	step    func(Step)
 	note    string
@@ -228,7 +229,11 @@ func (p *Progress) Trigger() Trigger { return p.trigger }
 
 // Step reports the unit's step. Frames are throttled per unit, so a unit
 // that steps often never hides another's.
-func (p *Progress) Step(st Step) { p.step(st) }
+func (p *Progress) Step(st Step) {
+	if p.step != nil {
+		p.step(st)
+	}
+}
 
 // Note is the unit's outcome in one sentence, such as "Queued 212 groups for
 // search.". Its line shows it when the unit succeeds, and a run of that one
