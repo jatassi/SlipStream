@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"runtime"
 
+	"github.com/jatassi/slipstream/fakes/fake"
 	"github.com/jatassi/slipstream/fakes/fault"
 	"github.com/jatassi/slipstream/fakes/internal/nodeenv"
 	"github.com/jatassi/slipstream/fakes/smtp"
@@ -41,7 +42,8 @@ func (r *Run) v1File() (string, error) {
 
 // writeV1 builds the Scenario's v1 database inside the v1 home, over the
 // v1 roots under the media dir, with its Email connection at the v1
-// Node's fakes/smtp front.
+// Node's fakes/smtp front and its download client at the front of its
+// kind's fake.
 func (r *Run) writeV1(ctx context.Context, _ *unwind) error {
 	v := r.scenario.V1
 	if v == nil {
@@ -52,7 +54,11 @@ func (r *Run) writeV1(ctx context.Context, _ *unwind) error {
 		return err
 	}
 	mail, _ := r.table.Find(fault.Target(smtp.Fake.Name), v.Node)
-	if err := v1db.Build(ctx, r.v1Home(v.Node), file, v.Description(r.scenario, r.mediaDir(), mail.AddrPort), v1db.Host()); err != nil {
+	var client fake.Address
+	if c := v.DownloadClient; c != nil {
+		client, _ = r.table.Find(fault.Target(c.Kind), v.Node)
+	}
+	if err := v1db.Build(ctx, r.v1Home(v.Node), file, v.Description(r.scenario, r.mediaDir(), mail.AddrPort, client.AddrPort), v1db.Host()); err != nil {
 		return err
 	}
 	r.log.Info("v1 database written", "node", v.Node, "file", file)

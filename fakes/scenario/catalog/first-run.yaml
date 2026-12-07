@@ -5,8 +5,9 @@ description: >-
   den's first-run page. SlipStream v1 ran on home: its database waits where
   v1 keeps it, over shelf-movies and shelf-series in the media dir, with
   two movies, a series, a stray movie folder v1 never listed, three people
-  (one without an email), their Requests and an Email connection to
-  fakes/smtp, for the first setup step that brings it in.
+  (one without an email), their Requests, a Transmission that
+  fakes/transmission plays and an Email connection to fakes/smtp, for the
+  first setup step that brings it in.
 seed: first-run
 nodes:
   - name: home
@@ -75,3 +76,4 @@ v1:
     - {by: maya@example.test, content_type: movie, id: 9000102, status: available}
     - {by: maya@example.test, content_type: series, id: 9100201, status: approved}
   mail: true
+  download_client: {kind: transmission, version: "4.1"}

@@ -43,13 +43,21 @@ func V1Stays(source, label string, r *Reason) Setting {
 }
 
 // V1Takes is the v1 setting source, shown as label, as section's key =
-// value for t.
-func V1Takes(source, label string, section Section, t works.TypeID, key string, value any) Setting {
+// value for t, which words says.
+func V1Takes(source, label string, section Section, t works.TypeID, key string, value any, words string) Setting {
 	raw, err := json.Marshal(value)
 	if err != nil {
 		panic(err)
 	}
-	return Setting{SourceID: source, Label: label, Section: section, Type: t, Patch: setting.Patch{key: raw}}
+	return Setting{SourceID: source, Label: label, Value: words, Section: section, Type: t, Patch: setting.Patch{key: raw}}
+}
+
+// OnOff is a switch's value in words.
+func OnOff(on bool) string {
+	if on {
+		return "On"
+	}
+	return "Off"
 }
 
 // V1Limit is t's default weekly Request limit from v1's value raw of
@@ -63,13 +71,13 @@ func V1Limit(source, label string, t works.TypeID, raw string) Setting {
 	key := "requests.limit." + string(t)
 	switch {
 	case n == 0:
-		return V1Takes(source, label, SectionRequests, t, key, setting.LimitValue{NoLimit: true})
+		return V1Takes(source, label, SectionRequests, t, key, setting.LimitValue{NoLimit: true}, "No limit")
 	case n > MaxLimit:
-		s := V1Takes(source, label, SectionRequests, t, key, setting.LimitValue{Count: MaxLimit})
+		s := V1Takes(source, label, SectionRequests, t, key, setting.LimitValue{Count: MaxLimit}, setting.Grouped(MaxLimit))
 		s.Note = Because(Range, "sentence", fmt.Sprintf("The default limit of %d became %d, the most SlipStream allows.", n, MaxLimit))
 		return s
 	}
-	return V1Takes(source, label, SectionRequests, t, key, setting.LimitValue{Count: n})
+	return V1Takes(source, label, SectionRequests, t, key, setting.LimitValue{Count: n}, setting.Grouped(n))
 }
 
 // MonitorKeys sets each Item of Work id in on to its value, by key, in

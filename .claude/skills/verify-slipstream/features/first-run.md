@@ -29,7 +29,7 @@ After the claim, the new Admin lands on first setup at `/setup/<step>`: a short 
 Preconditions:
 
 - A `first-run` run claimed through the page as in [Setup](./setup.md), so `{runId}-admin-desktop` is signed in as Grace Hopper on `/setup/address`. The release binary registers two Content Types, Movies and TV, so the steps read `Address`, `Passkey`, `Backup passphrase`, `Kinds of media`, `Language and region`, `Library roots`, `Downloads`, `TRaSH Guides`, `What SlipStream grabs`, `SlipStream v1`.
-- The `first-run` Scenario writes a SlipStream v1 database on `home` where v1 keeps it, over `shelf-movies` and `shelf-series` in the media dir: two movies, a series, the stray folder `Copper Kettle (2012) {tmdb-9000105}`, the people `admin`, `maya@example.test` and `theo`, two Requests and an Email connection to the `smtp` fake.
+- The `first-run` Scenario writes a SlipStream v1 database on `home` where v1 keeps it, over `shelf-movies` and `shelf-series` in the media dir: two movies, a series, the stray folder `Copper Kettle (2012) {tmdb-9000105}`, the people `admin`, `maya@example.test` and `theo`, two Requests, a Transmission at home's `transmission` front and an Email connection to the `smtp` fake.
 - For the passkey step, Chromium's virtual authenticator on the session's page, added with `run-code` as in [Passkeys](./passkeys.md).
 
 Steps:

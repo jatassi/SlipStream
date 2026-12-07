@@ -115,7 +115,10 @@ type Setting struct {
 	// SourceID is v1's key, with ".field" for one field of a JSON value.
 	SourceID string
 	Label    string
-	Section  Section
+	// Value is what comes over in words, such as "50 MB", "" for a
+	// setting too long to say in a row.
+	Value   string
+	Section Section
 	Type     works.TypeID
 	Patch    setting.Patch
 	// Stays is why it stays behind, nil when Section takes it.

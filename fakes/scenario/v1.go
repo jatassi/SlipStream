@@ -1,6 +1,7 @@
 package scenario
 
 import (
+	"cmp"
 	"io/fs"
 	"net/netip"
 	"path/filepath"
@@ -10,6 +11,7 @@ import (
 	"time"
 
 	"github.com/jatassi/slipstream/fakes/v1db"
+	"github.com/jatassi/slipstream/internal/torrent/clients"
 )
 
 // V1 is a SlipStream v1 0.10.1 install on one Node, which the world writes
@@ -32,6 +34,9 @@ type V1 struct {
 	// Mail is v1's Email connection, sending through fakes/smtp with no
 	// sign-in, which becomes SlipStream's mail server.
 	Mail bool `yaml:"mail,omitempty"`
+	// DownloadClient is v1's download client, at the v1 Node's front for
+	// the fake of its kind, which plays it as it plays a Node's own.
+	DownloadClient *DownloadClient `yaml:"download_client,omitempty"`
 }
 
 // V1Root is a v1 root folder at Folder in the media dir. A Work folder in
@@ -88,6 +93,14 @@ func (s Scenario) checkV1(add func(format string, args ...any)) {
 		v.checkWork(add, s, "series", w)
 	}
 	v.checkPeople(add)
+	if c := v.DownloadClient; c != nil {
+		node := Node{Name: v.Node, Setup: SetupController, DownloadClients: []DownloadClient{*c}}
+		node.checkClients(add)
+		if i := slices.IndexFunc(s.Nodes, func(n Node) bool { return n.Name == v.Node }); i >= 0 &&
+			slices.ContainsFunc(s.Nodes[i].DownloadClients, func(o DownloadClient) bool { return o.Kind == c.Kind }) {
+			add("v1's %s download client is on node %s, which has its own", c.Kind, v.Node)
+		}
+	}
 	for i, r := range v.Requests {
 		what := "v1 request " + strconv.Itoa(i+1)
 		if !slices.ContainsFunc(v.People, func(p V1Person) bool { return p.Username == r.By }) {
@@ -149,10 +162,11 @@ func (v V1) checkPeople(add func(format string, args ...any)) {
 // each row's dates fall.
 var v1Epoch = time.Date(2026, 3, 2, 15, 11, 12, 0, time.UTC)
 
-// Description is the v1 install as v1db writes it, its roots under media
-// and its Email connection at mail. The world's media files are a few
-// kilobytes, so v1 imported files of any size.
-func (v V1) Description(s Scenario, media string, mail netip.AddrPort) v1db.Description {
+// Description is the v1 install as v1db writes it, its roots under media,
+// its Email connection at mail and its download client at client. The
+// world's media files are a few kilobytes, so v1 imported files of any
+// size.
+func (v V1) Description(s Scenario, media string, mail, client netip.AddrPort) v1db.Description {
 	at := func(days int) time.Time { return v1Epoch.AddDate(0, 0, days) }
 	admin := v.People[slices.IndexFunc(v.People, func(p V1Person) bool { return p.Admin })].Username
 	anySize := 0
@@ -187,7 +201,20 @@ func (v V1) Description(s Scenario, media string, mail netip.AddrPort) v1db.Desc
 			"from": "slipstream@v1.example.test", "to": "admin@v1.example.test",
 		}, Events: map[string]bool{"grab": true}})
 	}
+	if c := v.DownloadClient; c != nil {
+		d.Clients = append(d.Clients, v1Client(*c, client))
+	}
 	return d
+}
+
+// v1Client is c as v1 stored it, at at.
+func v1Client(c DownloadClient, at netip.AddrPort) v1db.Client {
+	out := v1db.Client{Name: cmp.Or(c.Name, clients.Kind(c.Kind).Facts().Name), Type: c.Kind, Host: at.Addr().String(), Port: int(at.Port()),
+		Username: c.Username, Password: c.Password, Category: c.Label, Enabled: true, Cleanup: "leave", ImportDelay: int(c.ImportDelay / time.Second)}
+	if c.Kind == string(clients.Transmission) {
+		out.URLBase = "/transmission/"
+	}
+	return out
 }
 
 // holds is whether any of the root's files lies in w's folder.

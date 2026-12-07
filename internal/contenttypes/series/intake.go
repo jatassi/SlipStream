@@ -152,20 +152,23 @@ func (v1Part) Settings(ctx context.Context, db *v1db.DB) ([]intake.Setting, erro
 		return nil, err
 	}
 	var out []intake.Setting
-	word := func(source, label, key string, words map[string]string) {
+	word := func(source, label, key string, words map[string]string, named func(string) string) {
 		v, ok := values[source]
 		switch {
 		case !ok:
 		case words[v] == "":
 			out = append(out, intake.V1Stays(source, label, intake.Because(intake.NoSetting)))
 		default:
-			out = append(out, intake.V1Takes(source, label, intake.SectionAddDefaults, t, key, words[v]))
+			out = append(out, intake.V1Takes(source, label, intake.SectionAddDefaults, t, key, words[v], named(words[v])))
 		}
 	}
-	word("addflow_series_search_on_add", "Search after adding a series", string(t)+".add.search", v1Searches)
-	word("addflow_series_monitor_on_add", "Episodes to monitor when adding a series", string(t)+".add.monitor", v1Presets)
+	word("addflow_series_search_on_add", "Search after adding a series", string(t)+".add.search", v1Searches,
+		func(v string) string { return Description.ScopeLabel(works.SearchScope(v)) })
+	word("addflow_series_monitor_on_add", "Episodes to monitor when adding a series", string(t)+".add.monitor", v1Presets,
+		func(v string) string { return Description.PresetLabel(works.Preset(v)) })
 	if v, ok := values["addflow_series_include_specials"]; ok {
-		out = append(out, intake.V1Takes("addflow_series_include_specials", "Include specials when adding a series", intake.SectionAddDefaults, t, string(t)+".add.asides", v == "true"))
+		out = append(out, intake.V1Takes("addflow_series_include_specials", "Include specials when adding a series", intake.SectionAddDefaults, t, string(t)+".add.asides", v == "true",
+			intake.OnOff(v == "true")))
 	}
 	if v, ok := values["requests_default_tv_quota"]; ok {
 		out = append(out, intake.V1Limit("requests_default_tv_quota", "Series Requests a week", t, v))

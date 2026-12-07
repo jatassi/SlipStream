@@ -5042,6 +5042,53 @@
         },
         "mail": {
           "type": "boolean"
+        },
+        "download_client": {
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "qbittorrent",
+                "transmission",
+                "deluge",
+                "rtorrent"
+              ]
+            },
+            "version": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "username": {
+              "type": "string"
+            },
+            "password": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "folder": {
+              "type": "string"
+            },
+            "pair": {
+              "type": "boolean"
+            },
+            "import_delay": {
+              "type": "string",
+              "pattern": "^[-+]?(0|(([0-9]+(\\.[0-9]*)?|\\.[0-9]+)(ns|us|µs|μs|ms|s|m|h))+)$"
+            },
+            "grabs_to": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "kind",
+            "version"
+          ]
         }
       },
       "additionalProperties": false,

@@ -81,7 +81,7 @@ func (v1Part) Settings(ctx context.Context, db *v1db.DB) ([]intake.Setting, erro
 	}
 	var out []intake.Setting
 	if v, ok := values["addflow_movie_search_on_add"]; ok {
-		out = append(out, intake.V1Takes("addflow_movie_search_on_add", "Search after adding a movie", intake.SectionAddDefaults, t, string(t)+".add.search", v == "true"))
+		out = append(out, intake.V1Takes("addflow_movie_search_on_add", "Search after adding a movie", intake.SectionAddDefaults, t, string(t)+".add.search", v == "true", intake.OnOff(v == "true")))
 	}
 	if v, ok := values["requests_default_movie_quota"]; ok {
 		out = append(out, intake.V1Limit("requests_default_movie_quota", "Movie Requests a week", t, v))

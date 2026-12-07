@@ -137,9 +137,15 @@ func (p *planner) chooseWith(k RowKey, label string, stays, note *intake.Reason)
 	}
 }
 
+// settings is each setting's row, labeled with the value that comes over
+// unless it stays behind for a reason of its own.
 func (p *planner) settings() {
 	for _, s := range p.s.Settings {
-		p.chooseWith(RowKey{KindSetting, s.SourceID}, s.Label, s.Stays, s.Note)
+		label := s.Label
+		if s.Stays == nil && s.Value != "" {
+			label += ", " + s.Value
+		}
+		p.chooseWith(RowKey{KindSetting, s.SourceID}, label, s.Stays, s.Note)
 	}
 }
 

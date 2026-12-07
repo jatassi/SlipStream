@@ -255,7 +255,7 @@ const counts = `{"kind":"account","outcome":"bring","n":4},{"kind":"account","ou
 	`{"kind":"email","outcome":"bring","n":4},{"kind":"indexer","outcome":"stay","n":1},{"kind":"mail","outcome":"bring","n":1},` +
 	`{"kind":"member","outcome":"bring","n":3},{"kind":"member-connection","outcome":"bring","n":2},` +
 	`{"kind":"request","outcome":"bring","n":3},{"kind":"request","outcome":"stay","n":4},` +
-	`{"kind":"setting","outcome":"bring","n":4},{"kind":"setting","outcome":"stay","n":21},` +
+	`{"kind":"setting","outcome":"bring","n":6},{"kind":"setting","outcome":"stay","n":21},` +
 	`{"kind":"work:fixture","outcome":"bring","n":1},{"kind":"work:fixture","outcome":"stay","n":1},{"kind":"work:other","outcome":"stay","n":1}`
 
 const people = `"people":[{"id":1,"username":"admin","admin":true,"disabled":false,"email":"","you":true},` +
@@ -288,6 +288,13 @@ func TestAV1DatabaseIsPreviewedRowByRow(t *testing.T) {
 		`{"kind":"request","sourceId":"4","label":"Harbor Lights (2024)","outcome":"stay","reason":{"code":"work_stays","text":"Harbor Lights (2024) stays behind, so its Request does too."}},`+
 		`{"kind":"request","sourceId":"5","label":"Paper Lanterns (2021)","outcome":"stay","reason":{"code":"no_record","text":"Fixture source has no Shelf 900002."}},`+
 		`{"kind":"request","sourceId":"6","label":"Harbor Lights (2024)","outcome":"stay","reason":{"code":"work_stays","text":"Harbor Lights (2024) stays behind, so its Request does too."}}]}`)
+	s.Expect(t, http.MethodGet, rows+"?kind=setting&outcome=bring", "", http.StatusOK, `{"rows":[`+
+		`{"kind":"setting","sourceId":"autosearch_settings.enabled","label":"Backlog search, Off","outcome":"bring"},`+
+		`{"kind":"setting","sourceId":"import_settings.minimum_file_size_mb","label":"Smallest video file, 100 MB","outcome":"bring"},`+
+		`{"kind":"setting","sourceId":"import_settings.video_extensions","label":"Video file extensions, .mkv, .mp4, .avi, .m4v, .mov, .wmv, .ts, .m2ts, .webm","outcome":"bring"},`+
+		`{"kind":"setting","sourceId":"requests_portal_enabled","label":"Take Requests, On","outcome":"bring"},`+
+		`{"kind":"setting","sourceId":"requests_search_rate_limit","label":"Member searches a minute, 30","outcome":"bring"},`+
+		`{"kind":"setting","sourceId":"rsssync_settings.enabled","label":"RSS sync, Off","outcome":"bring"}]}`)
 	s.Expect(t, http.MethodGet, rows+"?kind=member&outcome=bring&after=member%0A3", "", http.StatusOK,
 		`{"rows":[{"kind":"member","sourceId":"4","label":"june","outcome":"bring","reason":{"code":"limit_capped","text":"june's limit of 150 became 100, the most SlipStream allows."}}]}`)
 	s.Expect(t, http.MethodGet, "/api/v1/intake/runs/"+storage.NewUUID().String()+"/rows", "", http.StatusNotFound,
