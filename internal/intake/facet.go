@@ -34,6 +34,9 @@ type V1Part interface {
 	// over its record's tree and detail, through works.SetMonitoredIn, in
 	// the add's Write.
 	Monitor(ctx context.Context, tx *storage.Tx[storage.Library], w works.Summary, tree works.KeyTree, detail, own []byte) error
+	// RequestKey is the Work key of a v1 Request of the type by its
+	// tmdb_id and tvdb_id, 0 for NULL; "" when the key's id is NULL.
+	RequestKey(tmdb, tvdb int64) works.Key
 	// Picks is what a v1 Request's entity picks in the record, false when
 	// the record has none of it.
 	Picks(e Entity, tree works.KeyTree, detail []byte) (requests.Picks, bool)
@@ -53,6 +56,8 @@ func (noPart) Settings(context.Context, *v1db.DB) ([]Setting, error) { return ni
 func (noPart) Monitor(context.Context, *storage.Tx[storage.Library], works.Summary, works.KeyTree, []byte, []byte) error {
 	return nil
 }
+
+func (noPart) RequestKey(int64, int64) works.Key { return "" }
 
 func (noPart) Picks(Entity, works.KeyTree, []byte) (requests.Picks, bool) {
 	return requests.Picks{}, false
