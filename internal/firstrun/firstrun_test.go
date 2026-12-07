@@ -200,3 +200,82 @@ func TestALibraryClaimedBeforeFirstSetupExistedStartsFinished(t *testing.T) {
 		t.Errorf("IsOpen on a fresh library = %v, %v; want true", open, err)
 	}
 }
+
+// left is what one Leave read in the Write it ran in: whether first setup
+// was open and the outcome stored on its step.
+type left struct {
+	open   bool
+	stored firstrun.Outcome
+}
+
+func TestLeaveRunsInTheWriteOfFinishAndOfASkip(t *testing.T) {
+	id := firstrun.RemoteAccessID
+	for _, tt := range []struct {
+		name string
+		busy bool
+		act  func(ctx context.Context, fr *firstrun.FirstRun) error
+		err  error
+		// saw is what the Leave read, nil when it didn't run; after is
+		// what StateIn reads once the act ends.
+		saw   []left
+		after left
+	}{
+		{"a Skip while busy is refused", true, skip(id), firstrun.ErrBusy, []left{{true, firstrun.OutcomeSkipped}}, left{true, ""}},
+		{"Finish while busy is refused", true, finish, firstrun.ErrBusy, []left{{false, ""}}, left{true, ""}},
+		{"a Continue never leaves", true, cont(id), nil, nil, left{true, firstrun.OutcomeDone}},
+		{"a Skip leaves with its outcome stored", false, skip(id), nil, []left{{true, firstrun.OutcomeSkipped}}, left{true, firstrun.OutcomeSkipped}},
+		{"Finish leaves once setup is finished", false, finish, nil, []left{{false, ""}}, left{false, ""}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx := t.Context()
+			lib := storagetest.Library(t, identity.Schema(), firstrun.Schema())
+			var saw []left
+			all := steps(&atomic.Bool{}, &atomic.Bool{})
+			all[len(all)-1].Leave = func(ctx context.Context, tx *storage.Tx[storage.Library]) error {
+				open, stored, err := firstrun.StateIn(ctx, tx, id)
+				if err != nil {
+					return err
+				}
+				saw = append(saw, left{open, stored})
+				if tt.busy {
+					return firstrun.ErrBusy
+				}
+				return nil
+			}
+			hub := live.NewHub([]live.Event{pokedEvent, firstrun.ChangedEvent})
+			t.Cleanup(hub.Close)
+			fr := firstrun.New(firstrun.Config{Library: lib, Steps: all, Hub: hub, Changed: &counter{}, Log: slog.New(slog.DiscardHandler)})
+			if err := tt.act(ctx, fr); !errors.Is(err, tt.err) {
+				t.Fatalf("the act = %v, want %v", err, tt.err)
+			}
+			if !reflect.DeepEqual(saw, tt.saw) {
+				t.Errorf("Leave read %+v, want %+v", saw, tt.saw)
+			}
+			var after left
+			err := lib.Read(ctx, func(ctx context.Context, r storage.Reader[storage.Library]) error {
+				var err error
+				after.open, after.stored, err = firstrun.StateIn(ctx, r, id)
+				return err
+			})
+			if err != nil || after != tt.after {
+				t.Errorf("after the act StateIn = %+v, %v; want %+v", after, err, tt.after)
+			}
+		})
+	}
+}
+
+func skip(id firstrun.StepID) func(context.Context, *firstrun.FirstRun) error {
+	return func(ctx context.Context, fr *firstrun.FirstRun) error {
+		_, err := fr.Set(ctx, id, firstrun.OutcomeSkipped)
+		return err
+	}
+}
+
+func cont(id firstrun.StepID) func(context.Context, *firstrun.FirstRun) error {
+	return func(ctx context.Context, fr *firstrun.FirstRun) error {
+		_, err := fr.Set(ctx, id, firstrun.OutcomeDone)
+		return err
+	}
+}
+
+func finish(ctx context.Context, fr *firstrun.FirstRun) error { return fr.Finish(ctx) }

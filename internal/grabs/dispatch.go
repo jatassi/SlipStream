@@ -9,6 +9,7 @@ import (
 	"github.com/jatassi/slipstream/internal/grabs/internal/pace"
 	"github.com/jatassi/slipstream/internal/indexers"
 	"github.com/jatassi/slipstream/internal/jobs"
+	"github.com/jatassi/slipstream/internal/searches"
 	"github.com/jatassi/slipstream/internal/storage"
 	"github.com/jatassi/slipstream/internal/works"
 )
@@ -204,7 +205,9 @@ func claimOf(l pace.Lane) indexers.Claim {
 // startRuns starts queued rows lane by lane, at most StartsPerPass, each
 // once every Indexer its run would ask has room in its line. It reads at
 // most that many rows of each lane, so a row whose Indexers have no room
-// leaves the rows behind it for a later pass.
+// leaves the rows behind it for a later pass. A row it drops for a Work
+// that waits for its first comparison counts toward nothing, and the lane
+// is read again past it.
 func (gr *Grabs) startRuns(ctx context.Context, p *pass) (int, error) {
 	counts, err := p.q.CountPlanned(ctx)
 	if err != nil {
@@ -216,24 +219,71 @@ func (gr *Grabs) startRuns(ctx context.Context, p *pass) (int, error) {
 	}
 	started, most := 0, gr.cfg.Timings.StartsPerPass
 	for _, lane := range pace.Lanes {
-		rows, err := p.q.ListQueued(ctx, db.ListQueuedParams{Lane: new(int64(lane)), N: int64(most - started)})
+		n, err := gr.startLane(ctx, p, lane, most-started)
 		if err != nil {
 			return 0, err
 		}
-		for _, row := range rows {
-			ok, err := gr.tryStart(ctx, p, row, lane)
-			if err != nil {
-				return 0, err
-			}
-			if ok {
-				started++
-			}
-		}
-		if started == most {
+		if started += n; started == most {
 			break
 		}
 	}
 	return started, nil
+}
+
+// startLane starts at most budget of lane's queued rows, reading the lane
+// again past each row it drops.
+func (gr *Grabs) startLane(ctx context.Context, p *pass, lane pace.Lane, budget int) (int, error) {
+	started := 0
+	for dropped := true; dropped && started < budget; {
+		rows, err := p.q.ListQueued(ctx, db.ListQueuedParams{Lane: new(int64(lane)), N: int64(budget - started)})
+		if err != nil {
+			return 0, err
+		}
+		n, d, err := gr.startRows(ctx, p, rows, lane)
+		if err != nil {
+			return 0, err
+		}
+		started, dropped = started+n, d
+	}
+	return started, nil
+}
+
+// startRows starts each of rows, queued in lane, that may start now, and
+// reports whether it dropped any for a Work that waits.
+func (gr *Grabs) startRows(ctx context.Context, p *pass, rows []db.GrabsDue, lane pace.Lane) (started int, dropped bool, err error) {
+	for _, row := range rows {
+		waits, err := gr.dropWaiting(ctx, p, row)
+		if err != nil {
+			return 0, false, err
+		}
+		if waits {
+			dropped = true
+			continue
+		}
+		ok, err := gr.tryStart(ctx, p, row, lane)
+		if err != nil {
+			return 0, false, err
+		}
+		if ok {
+			started++
+		}
+	}
+	return started, dropped, nil
+}
+
+// dropWaiting takes row out of its lane with no run, keeping its due time,
+// when its Work waits for its first comparison after an Intake and no
+// Admin started its trigger.
+func (gr *Grabs) dropWaiting(ctx context.Context, p *pass, row db.GrabsDue) (bool, error) {
+	if laneRules[searches.Trigger(deref(row.Trigger))].asked {
+		return false, nil
+	}
+	waits, err := gr.cfg.Waits(ctx, p.tx, row.WorkID)
+	if err != nil || !waits {
+		return false, err
+	}
+	p.changed[row.WorkID] = true
+	return true, unqueue(ctx, p.q, db.UnqueueDueParams{ChangedAt: p.now, WorkID: row.WorkID, GroupKey: row.GroupKey})
 }
 
 // tryStart starts row, queued in lane, when its run may start now.

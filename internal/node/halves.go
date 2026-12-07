@@ -871,6 +871,7 @@ func (n *Node) startController(ctx context.Context) error {
 		BeforeStep:       n.env.Test.BeforeStep,
 		Tasks:            lateTasks{&scheduler},
 		GapCap:           requests.GapCap,
+		Waits:            grabs.NoneWait,
 		Requested:        func(w works.WorkID, items []works.ItemID) bool { return reqs.Requested(w, items) },
 		QueueChanged:     grabs.QueueChangedEvent.Bind(n.hub),
 		Clock:            time.Now,

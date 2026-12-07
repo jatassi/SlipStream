@@ -118,10 +118,12 @@ func Draining(tb testing.TB, lib *storage.DB[storage.Library], node role.NodeID,
 }
 
 // On is what HeldOn's Store runs on: its disk, the OS disk when nil, its
-// download folders, a fresh one when nil, and where each file of its
-// clients' torrents lies. Tune, when set, changes the roots' config.
+// download folders, a fresh one when nil, where each file of its clients'
+// torrents lies, and what reads a root file's media record. Tune, when
+// set, changes the roots' config.
 type On struct {
 	Disk      storing.Disk
+	Prober    media.Prober
 	Payloads  storing.Payloads
 	Downloads []string
 	Torrents  []string
@@ -148,7 +150,7 @@ func held(tb testing.TB, lib *storage.DB[storage.Library], node role.NodeID, on 
 	}
 	scratch := tb.TempDir()
 	store := storing.NewStore(storing.Config{
-		Disk: on.Disk, Payloads: on.Payloads, Downloads: func() []string { return on.Downloads }, Torrents: func() []string { return on.Torrents },
+		Disk: on.Disk, Prober: on.Prober, Payloads: on.Payloads, Downloads: func() []string { return on.Downloads }, Torrents: func() []string { return on.Torrents },
 		Scratch: func() string { return scratch },
 		Timings: storing.Timings{Stat: 10 * time.Second},
 	})

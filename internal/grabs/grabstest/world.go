@@ -254,7 +254,7 @@ func New(t testing.TB, o Options) *World {
 		BlocklistChanged: discard[grabs.BlocklistChanged]{}, QueueChanged: discard[grabs.QueueChanged]{},
 		Reconciling: w.isReconciling,
 		Gate:        jobs.Gate{Reconciling: w.isReconciling, Updating: jobstest.Hold()},
-		Tasks:       Cadences{Backlog: o.BacklogEvery, RSS: o.RSSEvery}, GapCap: grabs.NoGapCap, Requested: grabs.NoneRequested, Clock: time.Now, Today: time.Now, Log: log,
+		Tasks:       Cadences{Backlog: o.BacklogEvery, RSS: o.RSSEvery}, GapCap: grabs.NoGapCap, Waits: grabs.NoneWait, Requested: grabs.NoneRequested, Clock: time.Now, Today: time.Now, Log: log,
 		History: rec,
 	}
 	w.open()
