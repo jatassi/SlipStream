@@ -74,7 +74,7 @@ func V1Limit(source, label string, t works.TypeID, raw string) Setting {
 		return V1Takes(source, label, SectionRequests, t, key, setting.LimitValue{NoLimit: true}, "No limit")
 	case n > MaxLimit:
 		s := V1Takes(source, label, SectionRequests, t, key, setting.LimitValue{Count: MaxLimit}, setting.Grouped(MaxLimit))
-		s.Note = Because(Range, "sentence", fmt.Sprintf("The default limit of %d became %d, the most SlipStream allows.", n, MaxLimit))
+		s.Note = Because(Range, "sentence", fmt.Sprintf("The default limit of %s became %s, the most SlipStream allows.", setting.Grouped(n), setting.Grouped(MaxLimit)))
 		return s
 	}
 	return V1Takes(source, label, SectionRequests, t, key, setting.LimitValue{Count: n}, setting.Grouped(n))

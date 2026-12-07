@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import type { IdentityResetLinks } from "../api/gen/model";
 import { durationWords } from "../format";
+import { amount } from "../intake/words";
 import { useSettled } from "../live/reset-links";
 import { Button } from "../ui/button";
 import { ReadOnlyField } from "../ui/read-only-field";
@@ -49,12 +50,11 @@ export function ResetLinkList({
     <div className="flex flex-col gap-4">
       <output className="text-muted">
         {issued.mail
-          ? `Sent ${sent} of ${issued.links.length} emails.`
+          ? `Sent ${amount(sent)} of ${amount(issued.links.length)} emails.`
           : "Email isn't set up. Copy each link and send it yourself."}
       </output>
       <p className="text-muted">
         Each link works for {durationWords(issued.lifetime)}, the Reset link lifetime in Settings.
-        You can send again any time.
       </p>
       {issued.links.map((link) => (
         <ReadOnlyField
