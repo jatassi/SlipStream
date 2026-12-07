@@ -1,0 +1,418 @@
+package engine
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"github.com/jatassi/slipstream/internal/intake"
+	"time"
+
+	"github.com/jatassi/slipstream/internal/firstrun"
+	"github.com/jatassi/slipstream/internal/identity"
+	"github.com/jatassi/slipstream/internal/intake/engine/internal/db"
+	intakev1 "github.com/jatassi/slipstream/internal/pb/slipstream/intake/v1"
+	"github.com/jatassi/slipstream/internal/role"
+	"github.com/jatassi/slipstream/internal/roots"
+	"github.com/jatassi/slipstream/internal/storage"
+	"github.com/jatassi/slipstream/internal/targets"
+	"github.com/jatassi/slipstream/internal/works"
+)
+
+// Found is what one Ready Node found at v1's default place.
+type Found struct {
+	Node role.NodeID
+	Name string
+	// Account is the account SlipStream runs as there.
+	Account string
+	Paths   []string
+}
+
+// findWait bounds each Node's Find, so one slow Node doesn't hold the
+// answer.
+const findWait = 10 * time.Second
+
+// Found asks every Ready Node for v1's database at its default place,
+// while a v1 run may start. A Node that doesn't answer is left out.
+func (in *Intake) Found(ctx context.Context, _ identity.Admin) ([]Found, error) {
+	if err := in.cfg.Library.Read(ctx, in.mayStart); err != nil {
+		return nil, err
+	}
+	all, err := in.cfg.Roster.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var out []Found
+	for _, n := range all {
+		if !in.cfg.Roster.InStep(n.ID) {
+			continue
+		}
+		fctx, cancel := context.WithTimeout(ctx, findWait)
+		res, err := in.cfg.Nodes(n.ID).Find(fctx, &intakev1.FindRequest{})
+		cancel()
+		if err != nil {
+			in.cfg.Log.Info("a Node didn't say whether SlipStream v1 is there", "node", n.Name, "error", err)
+			continue
+		}
+		out = append(out, Found{Node: n.ID, Name: n.Name, Account: res.GetAccount(), Paths: res.GetPaths()})
+	}
+	return out, nil
+}
+
+// Create starts a run that reads the file at path on node, replacing a
+// run before bringing-in. A v1 run needs first setup open and no Work.
+func (in *Intake) Create(ctx context.Context, by identity.Admin, src Source, node role.NodeID, path string) (Run, error) {
+	if !in.cfg.Roster.InStep(node) {
+		return Run{}, ErrNodeAway
+	}
+	run := Run{ID: RunID{storage.NewUUID()}, Source: src, Node: node, Path: path, State: Reading}
+	var created *identity.AccountID
+	if a, ok := by.Account(); ok {
+		run.CreatedBy = a.Profile().ID
+		created = &run.CreatedBy
+	}
+	var replaced *Run
+	err := in.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
+		if err := in.mayStart(ctx, tx); err != nil {
+			return err
+		}
+		open, ok, err := OpenIn(ctx, tx)
+		if err != nil {
+			return err
+		}
+		q := db.New(tx)
+		if ok {
+			if !open.State.discardable() {
+				return ErrRunStarted
+			}
+			if err := q.DeleteRun(ctx, open.ID.UUID); err != nil {
+				return err
+			}
+			replaced = &open
+		}
+		return q.InsertRun(ctx, db.InsertRunParams{ID: run.ID.UUID, Source: string(src), NodeID: node, Path: path, CreatedBy: created})
+	})
+	if err != nil {
+		return Run{}, err
+	}
+	if replaced != nil {
+		in.setProgress(replaced.ID, nil)
+		in.cfg.Changed.Publish(ctx, Changed{Run: replaced.ID.UUID})
+	}
+	in.publish(ctx, run)
+	in.poke()
+	return run, nil
+}
+
+// mayStart refuses a v1 run once first setup is finished or a Work
+// exists.
+func (in *Intake) mayStart(ctx context.Context, r storage.Reader[file]) error {
+	open, err := firstrun.OpenIn(ctx, r)
+	if err != nil {
+		return err
+	}
+	if !open {
+		return ErrNotFirstSetup
+	}
+	held, err := works.AnyIn(ctx, r)
+	if err != nil {
+		return err
+	}
+	if held {
+		return ErrLibraryNotEmpty
+	}
+	return nil
+}
+
+// Discard deletes a run before bringing-in, and with it its snapshot.
+func (in *Intake) Discard(ctx context.Context, _ identity.Admin, id RunID) error {
+	err := in.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
+		run, err := getIn(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		if !run.State.discardable() {
+			return ErrRunStarted
+		}
+		return db.New(tx).DeleteRun(ctx, id.UUID)
+	})
+	if err != nil {
+		return err
+	}
+	in.setProgress(id, nil)
+	in.cfg.Changed.Publish(ctx, Changed{Run: id.UUID})
+	in.poke()
+	return nil
+}
+
+// View is a run as the step shows it. Folders, Profiles and People are
+// read from the snapshot, so only a run with one has them.
+type View struct {
+	Run      Run
+	Progress *Progress
+	Counts   []Count
+	Folders  []FolderView
+	Profiles []ProfileView
+	People   []PersonView
+}
+
+type Count struct {
+	Kind    Kind
+	Outcome Outcome
+	N       int
+}
+
+type FolderView struct {
+	Folder
+	Works int
+	To    *roots.ID
+	// Found is how many of its Works' folders are under To.
+	Found int
+}
+
+type ProfileView struct {
+	Profile
+	Works int
+	To    *targets.ProfileID
+}
+
+type PersonView struct {
+	Person
+	Choice
+}
+
+// Current is the open run, or else the run brought in; false for none.
+func (in *Intake) Current(ctx context.Context, _ identity.Admin) (View, bool, error) {
+	return in.current(ctx)
+}
+
+func (in *Intake) current(ctx context.Context) (View, bool, error) {
+	var (
+		v    View
+		rows []Row
+	)
+	err := in.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[file]) error {
+		row, err := db.New(r).GetCurrentRun(ctx)
+		if err != nil {
+			return err
+		}
+		if v.Run, err = runOf(row); err != nil {
+			return err
+		}
+		if v.Counts, err = countsIn(ctx, r, v.Run.ID); err != nil {
+			return err
+		}
+		rows, err = rowsIn(ctx, r, v.Run.ID)
+		return err
+	})
+	if errors.Is(err, storage.ErrNoRows) {
+		return View{}, false, nil
+	}
+	if err != nil {
+		return View{}, false, err
+	}
+	if p, ok := in.progressOf(v.Run.ID); ok {
+		v.Progress = &p
+	}
+	if v.Run.State != Ready && v.Run.State != BringingIn {
+		return v, true, nil
+	}
+	s, err := readV1(ctx, in.snapshotPath(v.Run.ID), in.cfg.Parts)
+	if err != nil {
+		return View{}, false, err
+	}
+	v.Folders, v.Profiles, v.People = views(s, v.Run.Mappings, rows)
+	return v, true, nil
+}
+
+func views(s Snapshot, m Mappings, rows []Row) ([]FolderView, []ProfileView, []PersonView) {
+	found := map[RowKey]bool{}
+	for _, r := range rows {
+		found[r.RowKey] = r.Folder != ""
+	}
+	folders := make([]FolderView, len(s.Folders))
+	at := map[intake.FolderID]int{}
+	for i, f := range s.Folders {
+		folders[i] = FolderView{Folder: f, To: m.Folders[f.ID]}
+		at[f.ID] = i
+	}
+	profiles := make([]ProfileView, len(s.Profiles))
+	pat := map[intake.ProfileID]int{}
+	for i, p := range s.Profiles {
+		profiles[i] = ProfileView{Profile: p}
+		if to, ok := m.Profiles[p.ID]; ok {
+			profiles[i].To = &to
+		}
+		pat[p.ID] = i
+	}
+	for _, w := range s.Works {
+		f, _, _ := folderOf(w.Work, s.Folders)
+		if i, ok := at[f.ID]; ok {
+			folders[i].Works++
+			if found[RowKey{WorkKind(w.Type), w.SourceID}] {
+				folders[i].Found++
+			}
+		}
+		if i, ok := pat[w.Profile]; ok {
+			profiles[i].Works++
+		}
+	}
+	people := make([]PersonView, len(s.People))
+	for i, pe := range s.People {
+		people[i] = PersonView{Person: pe, Choice: m.People[pe.ID]}
+	}
+	return folders, profiles, people
+}
+
+func countsIn(ctx context.Context, r storage.Reader[file], id RunID) ([]Count, error) {
+	got, err := db.New(r).CountRows(ctx, id.UUID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Count, len(got))
+	for i, c := range got {
+		out[i] = Count{Kind: Kind(c.Kind), Outcome: Outcome(c.Outcome), N: int(c.N)}
+	}
+	return out, nil
+}
+
+func rowOf(r db.IntakeRow) (Row, error) {
+	row := Row{RowKey: RowKey{Kind(r.Kind), r.SourceKey}, Label: r.Label, Outcome: Outcome(r.Outcome)}
+	if r.Reason != nil {
+		row.Reason = &intake.Reason{}
+		if err := json.Unmarshal([]byte(*r.Reason), row.Reason); err != nil {
+			return Row{}, fmt.Errorf("read row %s's reason: %w", row.RowKey, err)
+		}
+	}
+	if r.Folder != nil {
+		row.Folder = *r.Folder
+	}
+	return row, nil
+}
+
+func rowsIn(ctx context.Context, r storage.Reader[file], id RunID) ([]Row, error) {
+	got, err := db.New(r).ListRows(ctx, id.UUID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Row, len(got))
+	for i, g := range got {
+		if out[i], err = rowOf(g); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+// Page asks for rows after After in key order, of Kind and Outcome when
+// set.
+type Page struct {
+	Kind    Kind
+	Outcome Outcome
+	After   RowKey
+	Limit   int
+}
+
+// Rows is one page of a run's rows.
+func (in *Intake) Rows(ctx context.Context, _ identity.Admin, id RunID, p Page) ([]Row, error) {
+	var out []Row
+	err := in.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[file]) error {
+		if _, err := getIn(ctx, r, id); err != nil {
+			return err
+		}
+		got, err := db.New(r).PageRows(ctx, db.PageRowsParams{
+			RunID: id.UUID, Kind: string(p.Kind), Outcome: string(p.Outcome),
+			AfterKind: string(p.After.Kind), AfterSource: p.After.SourceID, Lim: int64(p.Limit),
+		})
+		if err != nil {
+			return err
+		}
+		out = make([]Row, len(got))
+		for i, g := range got {
+			if out[i], err = rowOf(g); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	return out, err
+}
+
+// Patch changes a ready run's mappings and plans its rows again. It
+// refuses a mapping that doesn't fit with *MappingError and the first
+// email that can't be its person's with *EmailError.
+func (in *Intake) Patch(ctx context.Context, _ identity.Admin, id RunID, p Patch) (View, error) {
+	var run Run
+	err := in.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[file]) (err error) {
+		run, err = getIn(ctx, r, id)
+		return err
+	})
+	if err != nil {
+		return View{}, err
+	}
+	if err := ready(run); err != nil {
+		return View{}, err
+	}
+	s, err := readV1(ctx, in.snapshotPath(id), in.cfg.Parts)
+	if err != nil {
+		return View{}, err
+	}
+	m := run.Mappings.with(p)
+	var all map[roots.ID]roots.Root
+	err = in.cfg.Library.Read(ctx, func(ctx context.Context, r storage.Reader[file]) (err error) {
+		all, err = rootsIn(ctx, r)
+		return err
+	})
+	if err != nil {
+		return View{}, err
+	}
+	found := in.locate(ctx, s, m, all)
+	err = in.cfg.Library.Write(ctx, func(ctx context.Context, tx *storage.Tx[file]) error {
+		now, err := getIn(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		if err := ready(now); err != nil {
+			return err
+		}
+		if err := p.check(ctx, tx, s); err != nil {
+			return err
+		}
+		if err := checkPeople(ctx, tx, s, m, run.CreatedBy); err != nil {
+			return err
+		}
+		rows, err := rowsIn(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		return in.plan(ctx, tx, run, s, fetchedOf(rows), found, m)
+	})
+	if err != nil {
+		return View{}, err
+	}
+	in.publish(ctx, run)
+	v, _, err := in.current(ctx)
+	return v, err
+}
+
+func ready(r Run) error {
+	switch r.State {
+	case Ready:
+		return nil
+	case BringingIn, BroughtIn:
+		return ErrRunStarted
+	case Reading, Refused, Fetching:
+	}
+	return ErrNotReady
+}
+
+// fetchedOf is the record reads' reasons rows keep.
+func fetchedOf(rows []Row) map[RowKey]*intake.Reason {
+	out := map[RowKey]*intake.Reason{}
+	for _, r := range rows {
+		if r.Reason != nil && fetchedCodes[r.Reason.Code] {
+			out[r.RowKey] = r.Reason
+		}
+	}
+	return out
+}

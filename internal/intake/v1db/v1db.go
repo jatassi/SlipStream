@@ -3,44 +3,25 @@
 package v1db
 
 import (
-	"context"
-	"database/sql"
 	"fmt"
-	"net/url"
 	"path"
-	"path/filepath"
 	"strings"
 	"time"
 
-	_ "modernc.org/sqlite" // the driver every SlipStream database is read with
+	"github.com/jatassi/slipstream/internal/storage"
 )
 
-// DB is a read-only handle on one snapshot.
-type DB struct{ db *sql.DB }
+// DB is a read-only handle on one snapshot. Read a v1 time or date column
+// as CAST(col AS TEXT) into a Time, so the driver never parses it.
+type DB struct{ *storage.Foreign }
 
 // Open opens the snapshot at file for reading. Nothing else writes it.
 func Open(file string) (*DB, error) {
-	slashed := filepath.ToSlash(file)
-	if filepath.VolumeName(file) != "" {
-		slashed = "/" + slashed
-	}
-	db, err := sql.Open("sqlite", "file:"+(&url.URL{Path: slashed}).EscapedPath()+"?mode=ro&immutable=1")
+	f, err := storage.OpenForeign(file)
 	if err != nil {
 		return nil, fmt.Errorf("open the v1 snapshot: %w", err)
 	}
-	return &DB{db: db}, nil
-}
-
-func (d *DB) Close() error { return d.db.Close() }
-
-// Query reads rows. Read a v1 time or date column as CAST(col AS TEXT)
-// into a Time, so the driver never parses it.
-func (d *DB) Query(ctx context.Context, query string, args ...any) (*sql.Rows, error) {
-	return d.db.QueryContext(ctx, query, args...)
-}
-
-func (d *DB) QueryRow(ctx context.Context, query string, args ...any) *sql.Row {
-	return d.db.QueryRowContext(ctx, query, args...)
+	return &DB{f}, nil
 }
 
 // Time is a v1 timestamp read as text. SQL defaults are UTC
@@ -73,19 +54,26 @@ func (t *Time) Scan(src any) error {
 // ParseTime reads one v1 timestamp as Time.Scan does.
 func ParseTime(s string) (time.Time, error) {
 	fields := strings.Fields(s)
+	var layout string
 	switch {
 	case len(fields) == 0:
 		return time.Time{}, nil
 	case len(fields) >= 3 && (fields[2][0] == '+' || fields[2][0] == '-'):
-		return time.Parse("2006-01-02 15:04:05.999999999 -0700", strings.Join(fields[:3], " "))
+		layout, s = "2006-01-02 15:04:05.999999999 -0700", strings.Join(fields[:3], " ")
 	case len(fields) == 2:
-		return time.Parse("2006-01-02 15:04:05.999999999", s)
+		layout = "2006-01-02 15:04:05.999999999"
 	case len(fields) == 1 && len(s) == len(time.DateOnly):
-		return time.Parse(time.DateOnly, s)
+		layout = time.DateOnly
 	case len(fields) == 1:
-		return time.Parse(time.RFC3339Nano, s)
+		layout = time.RFC3339Nano
+	default:
+		return time.Time{}, fmt.Errorf("v1 time %q has no shape v1 writes", s)
 	}
-	return time.Time{}, fmt.Errorf("v1 time %q has no shape v1 writes", s)
+	t, err := time.Parse(layout, s)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("v1 time: %w", err)
+	}
+	return t, nil
 }
 
 // Slashed is a v1 path with every \ made / and cleaned, as v1 compares
@@ -94,5 +82,9 @@ func Slashed(p string) string {
 	if p == "" {
 		return ""
 	}
-	return path.Clean(strings.ReplaceAll(p, `\`, "/"))
+	p = strings.ReplaceAll(p, `\`, "/")
+	if strings.HasPrefix(p, "//") {
+		return "/" + path.Clean(p[1:])
+	}
+	return path.Clean(p)
 }

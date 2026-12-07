@@ -36,6 +36,8 @@ import (
 	"github.com/jatassi/slipstream/internal/importsapi"
 	"github.com/jatassi/slipstream/internal/indexers"
 	"github.com/jatassi/slipstream/internal/indexersapi"
+	"github.com/jatassi/slipstream/internal/intake/engine"
+	"github.com/jatassi/slipstream/internal/intakeapi"
 	"github.com/jatassi/slipstream/internal/jobs"
 	"github.com/jatassi/slipstream/internal/live"
 	"github.com/jatassi/slipstream/internal/liveapi"
@@ -133,6 +135,7 @@ var Events = []live.Event{
 	tasks.ProgressEvent,
 	health.ChangedEvent,
 	firstrun.ChangedEvent,
+	engine.ChangedEvent,
 	mediaservers.ChangedEvent,
 	mediaservers.SessionsChangedEvent,
 	mediaservers.PlaysChangedEvent,
@@ -200,6 +203,7 @@ type Node interface {
 	servingapi.Worker
 	healthapi.Watch
 	firstrunapi.Guide
+	intakeapi.Guide
 	mediaserversapi.Servers
 	reachabilityapi.Owner
 	certificatesapi.Owner
@@ -254,6 +258,7 @@ func Mount(r *api.Router, s Services) {
 	servingapi.Routes(r, s.Node)
 	healthapi.Routes(r, s.Node)
 	firstrunapi.Routes(r, s.Node)
+	intakeapi.Routes(r, s.Node)
 	mediaserversapi.Routes(r, s.Node)
 	reachabilityapi.Routes(r, s.Node)
 	certificatesapi.Routes(r, s.Node)

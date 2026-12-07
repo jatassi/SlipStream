@@ -1,0 +1,32 @@
+import type { EngineProgress } from "./engineProgress.ts";
+import type { IntakeCount } from "./intakeCount.ts";
+import type { IntakeFolder } from "./intakeFolder.ts";
+import type { IntakePerson } from "./intakePerson.ts";
+import type { IntakePlex } from "./intakePlex.ts";
+import type { IntakeProfile } from "./intakeProfile.ts";
+import type { IntakeRefusal } from "./intakeRefusal.ts";
+import type { IntakeRunSource } from "./intakeRunSource.ts";
+import type { IntakeRunState } from "./intakeRunState.ts";
+
+export interface IntakeRun {
+  counts: IntakeCount[];
+  /** SlipStream v1's library folders; empty until ready */
+  folders: IntakeFolder[];
+  id: string;
+  node: string;
+  path: string;
+  /** SlipStream v1's users; empty until ready */
+  people: IntakePerson[];
+  /** SlipStream v1's Plex server, which Connect Plex chooses */
+  plex?: IntakePlex;
+  /** SlipStream v1's quality profiles; empty until ready */
+  profiles: IntakeProfile[];
+  /** Records read so far; only while fetching */
+  progress?: EngineProgress;
+  /** Why the file isn't read; only while refused */
+  refusal?: IntakeRefusal;
+  /** When the snapshot was taken; absent while reading */
+  snapshotAt?: string;
+  source: IntakeRunSource;
+  state: IntakeRunState;
+}

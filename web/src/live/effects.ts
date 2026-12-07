@@ -36,6 +36,7 @@ import { updatesEffects } from "./updates-effects";
 const everyAccount = everyPath(/^\/api\/v1\/accounts\/[^/]+(\/sessions)?$/u);
 const everySignupLink = everyPath(/^\/api\/v1\/signup-links\/[^/]+$/u);
 const everyNaming = everyPath(/^\/api\/v1\/naming(\/|$)/u);
+const everyIntakeRun = everyPath(/^\/api\/v1\/intake\/runs\//u);
 
 export const effects = withCalendar(
   withHome({
@@ -77,6 +78,9 @@ export const effects = withCalendar(
     },
     "identity.address-changed": (_data, { refresh }) => {
       refresh({ queryKey: getGetAddressQueryKey() });
+    },
+    "intake.changed": (_data, { refresh }) => {
+      refresh(everyIntakeRun);
     },
     "firstrun.changed": (_data, { refresh }) => {
       refresh({ queryKey: getGetFirstRunQueryKey() });

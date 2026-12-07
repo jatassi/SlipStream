@@ -21,6 +21,11 @@ sql:
             go_type:
               import: github.com/jatassi/slipstream/internal/storage
               type: UUID
+          - column: intake_row.target_id
+            go_type:
+              import: github.com/jatassi/slipstream/internal/storage
+              type: UUID
+              pointer: true
           - column: intake_run.node_id
             go_type:
               import: github.com/jatassi/slipstream/internal/role
@@ -29,3 +34,8 @@ sql:
             go_type:
               import: github.com/jatassi/slipstream/internal/identity
               type: AccountID
+              pointer: true
+          - column: intake_root.root_id
+            go_type:
+              import: github.com/jatassi/slipstream/internal/roots
+              type: ID
