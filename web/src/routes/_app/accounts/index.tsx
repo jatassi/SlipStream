@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
 import { z } from "zod";
 
 import { AccountTable } from "../../../accounts/account-table";
@@ -13,10 +14,13 @@ import {
 } from "../../../api/gen/query/identity/identity";
 import { getListMediaServerAccessSuspenseQueryOptions } from "../../../api/gen/query/mediaservers/mediaservers";
 import { getListRequestUsageSuspenseQueryOptions } from "../../../api/gen/query/requests/requests";
-import { getListContentTypesSuspenseQueryOptions } from "../../../api/gen/query/works/works";
 // oxlint-disable-next-line import/max-dependencies -- Accounts loads its table, pending links, access and this week's Requests before it draws
+import { getListContentTypesSuspenseQueryOptions } from "../../../api/gen/query/works/works";
 import { ensureQuery } from "../../../api/query-client";
+import { resetLinkReach } from "../../../live/reset-links";
 import { Page, PagePending } from "../../../shell/page";
+import { Button } from "../../../ui/button";
+import { ResetLinksDialog } from "./-reset-links-dialog";
 
 export const Route = createFileRoute("/_app/accounts/")({
   staticData: { title: "Accounts" },
@@ -38,17 +42,29 @@ function AccountsPage() {
   const { links } = useListSignupLinksSuspense().data;
   const { newLink } = Route.useSearch();
   const navigate = Route.useNavigate();
+  const [sending, setSending] = useState(false);
   const setLinkOpen = (open: boolean) => {
     void navigate({ search: open ? { newLink: true } : {}, replace: !open });
   };
   return (
     <Page
       action={
-        <NewSignupLinkButton
-          onClick={() => {
-            setLinkOpen(true);
-          }}
-        />
+        <div className="flex gap-2">
+          {resetLinkReach(accounts).due.length > 0 && (
+            <Button
+              onClick={() => {
+                setSending(true);
+              }}
+            >
+              Send Reset links
+            </Button>
+          )}
+          <NewSignupLinkButton
+            onClick={() => {
+              setLinkOpen(true);
+            }}
+          />
+        </div>
       }
     >
       <div className="flex flex-col gap-6">
@@ -57,6 +73,7 @@ function AccountsPage() {
         <PendingLinks links={links} />
       </div>
       <NewSignupLinkDialog open={newLink === true} onOpenChange={setLinkOpen} />
+      <ResetLinksDialog accounts={accounts} open={sending} onOpenChange={setSending} />
     </Page>
   );
 }

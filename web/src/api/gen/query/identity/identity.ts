@@ -43,6 +43,11 @@ import type {
   CreateResetLink422,
   CreateResetLink500,
   CreateResetLink503,
+  CreateResetLinks401,
+  CreateResetLinks403,
+  CreateResetLinks409,
+  CreateResetLinks500,
+  CreateResetLinks503,
   CreateSession401,
   CreateSession403,
   CreateSession422,
@@ -186,6 +191,7 @@ import type {
   IdentityPinChange,
   IdentityReconfirmation,
   IdentityRegeneratedAPIKey,
+  IdentityResetLinks,
   IdentitySession,
   IdentitySessionRows,
   IdentitySettings,
@@ -837,6 +843,94 @@ export function useListAccountsSuspense<
   return withQueryKey(query, queryOptions.queryKey);
 }
 
+export const getCreateResetLinksUrl = () => {
+  return `/api/v1/accounts/reset-links`;
+};
+
+/**
+ * @summary Issue a Reset link to every Account that has never signed in, has an email and isn't turned off, ending its sessions, then email the links in the background. Only this response shows the links
+ */
+export const createResetLinks = async (
+  options?: Parameters<typeof apiFetch>[1],
+): Promise<IdentityResetLinks> => {
+  return apiFetch<IdentityResetLinks>(getCreateResetLinksUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getCreateResetLinksMutationKey = () => ["createResetLinks"] as const;
+
+export const getCreateResetLinksMutationOptions = <
+  TError = ErrorType<
+    | CreateResetLinks401
+    | CreateResetLinks403
+    | CreateResetLinks409
+    | CreateResetLinks500
+    | CreateResetLinks503
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createResetLinks>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof apiFetch>;
+}): UseMutationOptions<Awaited<ReturnType<typeof createResetLinks>>, TError, void, TContext> => {
+  const mutationKey = getCreateResetLinksMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<Awaited<ReturnType<typeof createResetLinks>>, void> = () => {
+    return createResetLinks(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateResetLinksMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createResetLinks>>
+>;
+
+export type CreateResetLinksMutationError = ErrorType<
+  | CreateResetLinks401
+  | CreateResetLinks403
+  | CreateResetLinks409
+  | CreateResetLinks500
+  | CreateResetLinks503
+>;
+
+/**
+ * @summary Issue a Reset link to every Account that has never signed in, has an email and isn't turned off, ending its sessions, then email the links in the background. Only this response shows the links
+ */
+export const useCreateResetLinks = <
+  TError = ErrorType<
+    | CreateResetLinks401
+    | CreateResetLinks403
+    | CreateResetLinks409
+    | CreateResetLinks500
+    | CreateResetLinks503
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof createResetLinks>>,
+      TError,
+      void,
+      TContext
+    >;
+    request?: SecondParameter<typeof apiFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<Awaited<ReturnType<typeof createResetLinks>>, TError, void, TContext> => {
+  return useMutation(getCreateResetLinksMutationOptions(options), queryClient);
+};
 export const getDeleteAccountUrl = (id: string) => {
   return `/api/v1/accounts/${id}`;
 };

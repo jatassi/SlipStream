@@ -54,10 +54,19 @@ type AccountsChanged struct{}
 // LinksChanged reaches Admins when a Signup link is issued, used or ends.
 type LinksChanged struct{}
 
+// ResetLinkSent reaches Admins as each email of a batch of Reset links
+// settles.
+type ResetLinkSent struct {
+	Batch   string `json:"batch" format:"uuid"`
+	Account string `json:"account" format:"uuid"`
+	Sent    bool   `json:"sent" doc:"False when the email didn't go out: copy the link instead"`
+}
+
 var (
 	SessionsChangedEvent = live.AccountEvent[SessionsChanged]("identity.sessions-changed")
 	AccountsChangedEvent = live.AdminEvent[AccountsChanged]("identity.accounts-changed")
 	LinksChangedEvent    = live.AdminEvent[LinksChanged]("identity.links-changed")
+	ResetLinkSentEvent   = live.AdminEvent[ResetLinkSent]("identity.reset-link-sent")
 )
 
 const (
@@ -97,6 +106,7 @@ type Service struct {
 	passkeys   live.AccountPublisher[PasskeysChanged]
 	accounts   live.AdminPublisher[AccountsChanged]
 	links      live.AdminPublisher[LinksChanged]
+	resetSent  live.AdminPublisher[ResetLinkSent]
 	address    live.AdminPublisher[AddressChanged]
 	mail       mail.Sender
 	outbox     *mail.Outbox
@@ -120,6 +130,7 @@ func New(ctx context.Context, cfg Config) (*Service, error) {
 		passkeys:   PasskeysChangedEvent.Bind(cfg.Hub),
 		accounts:   AccountsChangedEvent.Bind(cfg.Hub),
 		links:      LinksChangedEvent.Bind(cfg.Hub),
+		resetSent:  ResetLinkSentEvent.Bind(cfg.Hub),
 		address:    AddressChangedEvent.Bind(cfg.Hub),
 		mail:       cfg.Mail,
 		outbox:     cfg.Outbox,

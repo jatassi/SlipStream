@@ -1,0 +1,9 @@
+Subject: Set your PIN for slipstream.example.com
+
+Ada Okafor moved SlipStream to a new version. Your Requests came with you. Sign in with this email and a 4-digit PIN you choose. The link works once, until Friday, October 23, 2026 at 3:04 PM UTC.
+
+Set your PIN: https://slipstream.example.com/reset#token=Zm9vYmFy
+
+If the button doesn't work, open this address: https://slipstream.example.com/reset#token=Zm9vYmFy
+
+If you didn't expect this email, you can ignore it. Nothing changes until the link is used.

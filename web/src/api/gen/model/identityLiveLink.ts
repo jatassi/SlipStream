@@ -19,5 +19,7 @@ export interface IdentityLiveLink {
   /** Signup links only: whether Members can request anything now */
   requests?: boolean;
   serverName: string;
+  /** Reset links only: the Account has no PIN yet, so the page reads Set your PIN */
+  setPin?: boolean;
   state: IdentityLiveLinkState;
 }

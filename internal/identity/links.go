@@ -117,8 +117,10 @@ type LiveLink struct {
 	ServerName string
 	ExpiresAt  time.Time
 	Mail       bool
-	Offers     *Described
-	Preview    *LinkPreview
+	// SetPIN is a Reset link to an Account with no PIN yet.
+	SetPIN  bool
+	Offers  *Described
+	Preview *LinkPreview
 	// Posters are artwork tokens bound to the link's id, one per Preview
 	// poster.
 	Posters []string
@@ -180,6 +182,13 @@ func (s *Service) Link(ctx context.Context, k LinkKind, t LinkToken) (LiveLink, 
 			return err
 		}
 		live = LiveLink{AdminName: row.IssuerName, Email: row.Email, ServerName: set.Address.Host(), ExpiresAt: row.ExpiresAt.Time(), Mail: m.Host != ""}
+		if k.k == resetKind {
+			account, err := getAccount(ctx, q, row.AccountID)
+			if err != nil {
+				return err
+			}
+			live.SetPIN = account.PinHash == nil
+		}
 		if k.k == signupKind {
 			offers, err := s.describe(ctx, r, row.Grants)
 			if err != nil {

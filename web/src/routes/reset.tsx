@@ -25,8 +25,17 @@ function Passkey({ next }: StepProps<Flow>) {
   );
 }
 
-function Done() {
-  return <OpenSlipStream sentence="Your new PIN is set, and you're signed in." to="/" />;
+function Done({ flow }: StepProps<Flow>) {
+  return (
+    <OpenSlipStream
+      sentence={
+        flow.setPin
+          ? "Your PIN is set, and you're signed in."
+          : "Your new PIN is set, and you're signed in."
+      }
+      to="/"
+    />
+  );
 }
 
 const always = () => true;
@@ -47,10 +56,28 @@ const steps: readonly Step<Flow>[] = [
 function ResetPin({ token, link, linkDied }: LiveProps) {
   const support = usePasskeySupport();
   return (
-    <Steps steps={steps} start={{ token, email: link.email, support, passkeys: [], linkDied }} />
+    <Steps
+      steps={steps}
+      start={{
+        token,
+        email: link.email,
+        setPin: link.setPin === true,
+        support,
+        passkeys: [],
+        linkDied,
+      }}
+    />
   );
 }
 
 function Reset() {
-  return <LinkPage kind="reset" title="Set a new PIN" forSomeoneNew Live={ResetPin} />;
+  return (
+    <LinkPage
+      kind="reset"
+      title="Set a new PIN"
+      titleOf={(link) => (link.setPin === true ? "Set your PIN" : "Set a new PIN")}
+      forSomeoneNew
+      Live={ResetPin}
+    />
+  );
 }
