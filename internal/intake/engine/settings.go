@@ -19,9 +19,10 @@ import (
 )
 
 // settings reads v1's settings that no part claimed, one row per key or
-// per field of a JSON value, and import_settings' columns.
+// per field of a JSON value, and import_settings' columns. RSS sync and
+// Backlog search come over off whether or not v1 saved its own.
 func (r reader) settings(ctx context.Context, claimed map[string]bool) ([]intake.Setting, error) {
-	var out []intake.Setting
+	out := []intake.Setting{off("rsssync_settings.enabled", grabs.RSSOn), off("autosearch_settings.enabled", grabs.BacklogOn)}
 	err := r.each(ctx, `SELECT key, coalesce(value, '') FROM settings ORDER BY key`, func(rows row) error {
 		var key, value string
 		if err := rows.Scan(&key, &value); err != nil {
@@ -88,7 +89,6 @@ func untyped(key, value string) ([]intake.Setting, error) {
 			return nil, fmt.Errorf("v1's %s: %w", key, err)
 		}
 		return []intake.Setting{
-			off(key+".enabled", grabs.RSSOn),
 			take(key+".intervalMin", grabs.RSSEvery.Label, intake.SectionGrabs, grabs.RSSEvery.Key, int64(time.Duration(v.IntervalMin)*time.Minute/time.Second), func(raw json.RawMessage) error {
 				_, err := grabs.RSSEvery.ParseJSON(raw)
 				return err
@@ -102,7 +102,6 @@ func untyped(key, value string) ([]intake.Setting, error) {
 			return nil, fmt.Errorf("v1's %s: %w", key, err)
 		}
 		return []intake.Setting{
-			off(key+".enabled", grabs.BacklogOn),
 			take(key+".intervalHours", grabs.BacklogEvery.Label, intake.SectionGrabs, grabs.BacklogEvery.Key, int64(time.Duration(v.IntervalHours)*time.Hour/time.Second), func(raw json.RawMessage) error {
 				_, err := grabs.BacklogEvery.ParseJSON(raw)
 				return err

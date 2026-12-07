@@ -11,7 +11,10 @@ function useNextSteps(run: IntakeRun): Step[] {
   const pending = useCounts()?.pendingImports ?? 0;
   const noEmail = run.people.filter((person) => !person.you && person.email === "").length;
   const steps: Step[] = [
-    { words: "Turn on automatic search when SlipStream v1 is stopped", href: "/tasks" },
+    {
+      words: "Turn on automatic search when SlipStream v1 is stopped",
+      href: "/settings/automatic-search",
+    },
   ];
   if (run.plex !== undefined) {
     steps.push({ words: "Connect Plex", href: "/settings/media-servers" });
