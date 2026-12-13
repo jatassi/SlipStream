@@ -31,8 +31,7 @@ cases:
             description: "1"
             "tor[browse_lang][0]": "1"
             "tor[browse_lang][1]": "36"
-            "tor[cat][]": "0"
-          noQuery: ["tor[srchIn][description]", "tor[srchIn][filenames]"]
+          noQuery: ["tor[srchIn][description]", "tor[srchIn][filenames]", "tor[cat][]"]
         response:
           headers: {Content-Type: application/json; charset=utf-8, Set-Cookie: "mam_id={{mamIdNext}}; path=/; domain=myanonamouse.fixture-site.fake.localhost; HttpOnly"}
           body: search.json
