@@ -1,5 +1,5 @@
 // Ported from Prowlarr's src/NzbDrone.Core/Indexers/Definitions/Toloka.cs
-// at ef9c182466ed04f34e6bcfedebb02c3c4af7eaf9. Copyright the Prowlarr
+// at ce202bf3d6f3cd2a689bb0f19292f4d1a640da5e. Copyright the Prowlarr
 // contributors, GPL-3.0. Modified for SlipStream: rewritten in Go.
 
 package toloka
@@ -33,7 +33,7 @@ var Port = port.Define(port.Entry{
 	Capabilities: SetCapabilities(),
 	Upstream:     port.ReadUpstream(upstream),
 }, port.Impl[TolokaSettings]{
-	Login: port.FormLogin[TolokaSettings]{DoLogin: DoLogin, CheckIfLoginNeeded: CheckIfLoginNeeded},
+	Login: port.FormLogin[TolokaSettings]{DoLogin: DoLogin, CheckIfLoginNeeded: CheckIfLoginNeeded, Rotates: true},
 	Movie: GetSearchRequests,
 	TV:    GetTvSearchRequests,
 	Basic: GetSearchRequests,
@@ -320,6 +320,8 @@ func ParseResponse(ix *ix, indexerResponse *port.IndexerResponse) ([]port.Torren
 		releaseInfos = append(releaseInfos, release)
 	}
 
+	// SlipStream: CookiesUpdater with the response's cookies is Rotates on
+	// the port's FormLogin, which keeps each cookie a response sets.
 	return releaseInfos, nil
 }
 

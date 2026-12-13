@@ -65,6 +65,7 @@
 //	TooManyRequestsException               port.TooManyRequests
 //	ReleaseUnavailableException            port.ErrReleaseUnavailable
 //	CookiesUpdater(null, null)             nothing: a logged-out response already brings a sign-in
+//	CookiesUpdater(response cookies, ...)  Rotates: true on the port's FormLogin or CookieLogin
 //
 // A line SlipStream changes on purpose carries a "// SlipStream:" comment
 // that says why, so a sync keeps it.
@@ -303,12 +304,14 @@ type Login interface {
 // which ModifyRequest or the generator puts on each request.
 type NoLogin struct{}
 
-// FormLogin is a sign-in form whose cookies are the session.
+// FormLogin is a sign-in form whose cookies are the session. Rotates
+// reports every cookie a response sets as the changed session.
 type FormLogin[S any] struct {
 	DoLogin func(in *SignIn[S]) error
 	// CheckIfLoginNeeded reads a response as logged out. Nil is
 	// Prowlarr's default, a 401.
 	CheckIfLoginNeeded func(r *IndexerResponse) bool
+	Rotates            bool
 }
 
 // TokenLogin signs in to a bearer token, which the session keeps.

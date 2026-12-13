@@ -60,7 +60,7 @@ type family[S any] struct {
 func familyOf[S any](l Login) family[S] {
 	switch l := l.(type) {
 	case FormLogin[S]:
-		return family[S]{auth: FormCookie, signIn: noToken(l.DoLogin), loggedOut: orUnauthorized(l.CheckIfLoginNeeded)}
+		return family[S]{auth: FormCookie, signIn: noToken(l.DoLogin), loggedOut: orUnauthorized(l.CheckIfLoginNeeded), rotates: l.Rotates}
 	case TokenLogin[S]:
 		return family[S]{auth: BearerToken, signIn: l.DoLogin, loggedOut: orUnauthorized(l.CheckIfLoginNeeded)}
 	case CookieLogin:
