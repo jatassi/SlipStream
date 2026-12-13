@@ -1,5 +1,5 @@
 // Ported from Prowlarr's src/NzbDrone.Core/Indexers/Definitions/XSpeeds.cs
-// at ef9c182466ed04f34e6bcfedebb02c3c4af7eaf9. Copyright the Prowlarr
+// at 08cb8e7b5e43c0668ec99eea5a327a30cd4547c1. Copyright the Prowlarr
 // contributors, GPL-3.0. Modified for SlipStream: rewritten in Go.
 
 package xspeeds
@@ -91,6 +91,7 @@ func setCapabilities() port.Capabilities {
 			port.Map(112, newznab.MoviesOther, "Anime Movies"),
 			port.Map(111, newznab.MoviesOther, "Anime TV"),
 			port.Map(150, newznab.PC, "Apps"),
+			port.Map(166, newznab.PCMac, "Apps MacOS"),
 			port.Map(153, newznab.Books, "Books"),
 			port.Map(154, newznab.AudioAudiobook, "Books Audiobooks"),
 			port.Map(155, newznab.Books, "Books eBooks & Magazines"),
@@ -138,6 +139,7 @@ func setCapabilities() port.Capabilities {
 			port.Map(138, newznab.TV, "TOTW (x2 upload)"),
 			port.Map(139, newznab.Movies, "TOTM (Freeleech)"),
 			port.Map(138, newznab.Movies, "TOTW (x2 upload)"),
+			port.Map(167, newznab.Movies, "Weekend Deluxe 4K pack"),
 			port.Map(20, newznab.TVSport, "Sports"),
 			port.Map(88, newznab.TVSport, "Sports/Football"),
 			port.Map(86, newznab.TVSport, "Sports/MotorSports"),
@@ -259,7 +261,8 @@ func parseResponse(ix *ix, indexerResponse *port.IndexerResponse) ([]port.Torren
 			Grabs:                grabs,
 			DownloadVolumeFactor: downloadVolumeFactor,
 			UploadVolumeFactor:   uploadVolumeFactor,
-			MinimumRatio:         0.8,
+			MinimumRatio:         1.0,
+			MinimumSeedTime:      259200,
 		}
 
 		if dateAddedMatch := dateAddedRegex.FindString(strings.TrimSpace(row.QuerySelector("td:nth-of-type(2) > div:last-child").TextContent())); dateAddedMatch != "" {
