@@ -16,6 +16,13 @@ cases:
         response:
           headers: {Content-Type: text/html; charset=utf-8}
           body: search.html
+  - name: renewed
+    call: {search: {mode: search, text: The Quiet Orchard}}
+    exchanges:
+      - request: {path: /tracker.php, query: {nm: The Quiet Orchard}}
+        response:
+          headers: {Content-Type: text/html; charset=utf-8, Set-Cookie: "toloka_sid={{sidNext}}; path=/; domain=toloka.fixture-site.fake.localhost; HttpOnly"}
+          body: search.html
   - name: tv
     call: {search: {mode: tvsearch, text: Harbor Lights, season: 2, episode: "3"}}
     exchanges:
