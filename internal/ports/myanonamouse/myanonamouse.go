@@ -1,5 +1,5 @@
 // Ported from Prowlarr's src/NzbDrone.Core/Indexers/Definitions/MyAnonamouse.cs
-// at 46c468c443ff3ebb86fc99347d3a15885d41d1e1. Copyright the Prowlarr
+// at 3253468044cedb4ad8dd411656bbb4d3b3411c9a. Copyright the Prowlarr
 // contributors, GPL-3.0. Modified for SlipStream: rewritten in Go.
 
 package myanonamouse
@@ -224,8 +224,6 @@ func getPagedRequests(c *ix, q port.SearchCriteria) []*port.Request {
 		for index, category := range catList {
 			parameters.Set(fmt.Sprintf("tor[cat][%d]", index), category)
 		}
-	} else {
-		parameters.Set("tor[cat][]", "0")
 	}
 
 	searchURL := c.URL("tor/js/loadSearchJSONbasic.php")
@@ -321,11 +319,11 @@ func parseResponse(c *ix, r *port.IndexerResponse) ([]port.TorrentInfo, error) {
 			title += " [" + strings.Join(flags, " / ") + "]"
 		}
 
-		if item.Vip {
+		if item.Vip > 0 {
 			title += " [VIP]"
 		}
 
-		isFreeLeech := bool(item.Free) || bool(item.PersonalFreeLeech) || (hasUserVip && bool(item.FreeVip))
+		isFreeLeech := item.Free > 0 || item.PersonalFreeLeech > 0 || (hasUserVip && item.FreeVip > 0)
 
 		publishDate, err := datetimeutil.ParseExact(item.Added, "yyyy-MM-dd HH:mm:ss", datetimeutil.AssumeUniversal, c.Clock)
 		if err != nil {
@@ -525,23 +523,23 @@ func (myAnonamouseSearchLanguage) Options() []port.Option {
 }
 
 type myAnonamouseTorrent struct {
-	ID                serializer.STJInt  `json:"id"`
-	Title             stringConverter    `json:"title"`
-	AuthorInfo        string             `json:"author_info"`
-	Description       string             `json:"description"`
-	LanguageCode      string             `json:"lang_code"`
-	Filetype          string             `json:"filetype"`
-	Vip               serializer.STJBool `json:"vip"`
-	Free              serializer.STJBool `json:"free"`
-	PersonalFreeLeech serializer.STJBool `json:"personal_freeleech"`
-	FreeVip           serializer.STJBool `json:"fl_vip"`
-	Category          serializer.STJInt  `json:"category"`
-	Added             string             `json:"added"`
-	Grabs             serializer.STJInt  `json:"times_completed"`
-	Seeders           serializer.STJInt  `json:"seeders"`
-	Leechers          serializer.STJInt  `json:"leechers"`
-	NumFiles          serializer.STJInt  `json:"numfiles"`
-	Size              string             `json:"size"`
+	ID                serializer.STJInt `json:"id"`
+	Title             stringConverter   `json:"title"`
+	AuthorInfo        string            `json:"author_info"`
+	Description       string            `json:"description"`
+	LanguageCode      string            `json:"lang_code"`
+	Filetype          string            `json:"filetype"`
+	Vip               serializer.STJInt `json:"vip"`
+	Free              serializer.STJInt `json:"free"`
+	PersonalFreeLeech serializer.STJInt `json:"personal_freeleech"`
+	FreeVip           serializer.STJInt `json:"fl_vip"`
+	Category          serializer.STJInt `json:"category"`
+	Added             string            `json:"added"`
+	Grabs             serializer.STJInt `json:"times_completed"`
+	Seeders           serializer.STJInt `json:"seeders"`
+	Leechers          serializer.STJInt `json:"leechers"`
+	NumFiles          serializer.STJInt `json:"numfiles"`
+	Size              string            `json:"size"`
 }
 
 type myAnonamouseResponse struct {

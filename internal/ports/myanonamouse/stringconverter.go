@@ -1,5 +1,5 @@
 // Ported from Prowlarr's src/NzbDrone.Core/Datastore/Converters/StringConverter.cs
-// at 46c468c443ff3ebb86fc99347d3a15885d41d1e1. Copyright the Prowlarr
+// at 3253468044cedb4ad8dd411656bbb4d3b3411c9a. Copyright the Prowlarr
 // contributors, GPL-3.0. Modified for SlipStream: rewritten in Go.
 
 package myanonamouse
