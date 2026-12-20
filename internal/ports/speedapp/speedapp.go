@@ -1,5 +1,5 @@
 // Ported from Prowlarr's src/NzbDrone.Core/Indexers/Definitions/SpeedApp.cs
-// at ef9c182466ed04f34e6bcfedebb02c3c4af7eaf9. Copyright the Prowlarr
+// at 56169a88e119abedea131fe090f4ab2dbcdb90d7. Copyright the Prowlarr
 // contributors, GPL-3.0. Modified for SlipStream: rewritten in Go.
 
 // Package speedapp is SpeedApp, on the SpeedApp family.
@@ -66,6 +66,7 @@ func setCapabilities() port.Capabilities {
 			port.Map(6, newznab.BooksEBook, "E-books"),
 			port.Map(5, newznab.Audio, "Music"),
 			port.Map(64, newznab.AudioVideo, "Music Video"),
+			port.Map(68, newznab.AudioLossless, "Music Lossless"),
 			port.Map(18, newznab.Other, "Images"),
 			port.Map(22, newznab.TVSport, "TV Sports"),
 			port.Map(58, newznab.TVSport, "TV Sports Ro"),
