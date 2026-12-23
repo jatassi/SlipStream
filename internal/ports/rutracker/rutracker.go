@@ -1,5 +1,5 @@
 // Ported from Prowlarr's src/NzbDrone.Core/Indexers/Definitions/RuTracker.cs
-// at ef9c182466ed04f34e6bcfedebb02c3c4af7eaf9. Copyright the Prowlarr
+// at 67d2bfd4e7dcaf272a3440ec66ab4c5524e93aa8. Copyright the Prowlarr
 // contributors, GPL-3.0. Modified for SlipStream: rewritten in Go.
 
 package rutracker
@@ -35,8 +35,8 @@ var Port = port.Define(port.Entry{
 	IndexerURLs: []string{
 		"https://rutracker.org/",
 		"https://rutracker.net/",
-		"https://rutracker.nl/",
 	},
+	LegacyURLs:   []string{"https://rutracker.nl/"},
 	Description:  "RuTracker.org is a semi-private Russian Tracker for movies, TV, music, books, games and software.",
 	Language:     "ru-RU",
 	Encoding:     "windows-1251",
