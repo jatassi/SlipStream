@@ -1,5 +1,5 @@
 // Ported from Prowlarr's src/NzbDrone.Core/Indexers/Definitions/GazelleGames.cs
-// at ef9c182466ed04f34e6bcfedebb02c3c4af7eaf9. Copyright the Prowlarr
+// at 7f0f5c68177f075ed83d9347965f0187ea9f5a26. Copyright the Prowlarr
 // contributors, GPL-3.0. Modified for SlipStream: rewritten in Go.
 
 package gazellegames
@@ -70,6 +70,7 @@ var Port = port.Define(port.Entry{
 			port.Map("Pokemon Mini", newznab.ConsoleOther, "Pokemon Mini"),
 			port.Map("SNES", newznab.ConsoleOther, "SNES"),
 			port.Map("Switch", newznab.ConsoleOther, "Switch"),
+			port.Map("Switch 2", newznab.ConsoleOther, "Switch 2"),
 			port.Map("Virtual Boy", newznab.ConsoleOther, "Virtual Boy"),
 			port.Map("Wii", newznab.ConsoleWii, "Wii"),
 			port.Map("Wii U", newznab.ConsoleWiiU, "Wii U"),
