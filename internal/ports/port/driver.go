@@ -1,5 +1,5 @@
 // Ported from Prowlarr's src/NzbDrone.Core/Indexers/HttpIndexerBase.cs, src/NzbDrone.Core/Indexers/IndexerBase.cs, src/NzbDrone.Core/Indexers/TorrentIndexerBase.cs
-// at 7ee91a13fa5eb6bb4d03579b2df48a96150acbfc. Copyright the Prowlarr
+// at 5cabfc8114179fd9c607bba1ef99e85b066bc044. Copyright the Prowlarr
 // contributors, GPL-3.0. Modified for SlipStream: rewritten in Go.
 
 package port
