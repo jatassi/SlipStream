@@ -1,5 +1,5 @@
 // Ported from Prowlarr's src/NzbDrone.Core/Indexers/CategoryMapping.cs, src/NzbDrone.Core/Indexers/HttpIndexerBase.cs, src/NzbDrone.Core/Indexers/IndexerBase.cs, src/NzbDrone.Core/Indexers/IndexerBaseSettings.cs, src/NzbDrone.Core/Indexers/IndexerCapabilities.cs, src/NzbDrone.Core/Indexers/IndexerCapabilitiesCategories.cs, src/NzbDrone.Core/Indexers/IndexerPrivacy.cs
-// at 7ee91a13fa5eb6bb4d03579b2df48a96150acbfc. Copyright the Prowlarr
+// at 5cabfc8114179fd9c607bba1ef99e85b066bc044. Copyright the Prowlarr
 // contributors, GPL-3.0. Modified for SlipStream: rewritten in Go.
 
 // Package port is the kit every ported site is written against, and the
